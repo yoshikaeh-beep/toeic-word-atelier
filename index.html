@@ -20,7 +20,7 @@
 <style>
   :root{
     color-scheme: light dark;
-    --bg:#faf7ff; --surface:#ffffff; --text:#4a3f55; --dim:#8a7a9e;
+    --bg:#faf7ff; --surface:#ffffff; --text:#4c4c54; --dim:#767680;
     --border:#efe6f7; --accent:#ff7ba9; --on-accent:#ffffff;
     --surface-alt:#fdf4fa; --danger:#e5537a; --ok:#38b6a5; --ok-bg:#d3f4ee; --ok-text:#14655a;
     --ng-bg:#ffe3ee; --ng-text:#a02c4e; --flag:#e2703a; --star:#ffc93c;
@@ -29,7 +29,7 @@
   }
   @media (prefers-color-scheme: dark){
     :root{
-      --bg:#241d33; --surface:#332a47; --text:#f5eefc; --dim:#b3a6cc;
+      --bg:#241d33; --surface:#332a47; --text:#ededf1; --dim:#ababb5;
       --border:#4a3d66; --accent:#ff9ec2; --surface-alt:#3b3052;
       --ok-bg:#173f3a; --ok-text:#7fe3d2; --ng-bg:#4a1f33; --ng-text:#ffb3c9;
       --shadow:0 4px 14px rgba(0,0,0,.35); --shadow-lg:0 10px 28px rgba(0,0,0,.45);
@@ -97,25 +97,45 @@
   .color-dot[aria-pressed="true"]{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--dim);transform:scale(1.1)}
 
   /* home */
-  .home-title{display:flex;align-items:center;justify-content:center;gap:.5rem;width:100%;
-    margin-bottom:1.15rem;padding:.35rem .5rem;font-size:1.45rem;font-weight:800;
-    line-height:1.3;letter-spacing:.02em;color:var(--text)}
+  .home-title{display:flex;align-items:center;justify-content:center;gap:.45rem;width:100%;
+    margin-bottom:1.15rem;padding:.35rem .5rem;font-size:clamp(1.45rem,7vw,1.85rem);font-weight:800;
+    line-height:1.3;letter-spacing:.01em;color:var(--text)}
   .home-title .sparkle{color:var(--accent);display:inline-flex}
+  .home-title .sparkle .icon{width:1.3rem;height:1.3rem}
   .home-title-door{display:inline-flex;align-items:center;justify-content:center;
     width:2rem;height:2rem;border-radius:999px;background:var(--surface);
     color:var(--accent);box-shadow:var(--shadow);flex-shrink:0}
   .home-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
-  .avatar{width:2.75rem;height:2.75rem;border-radius:999px;color:#fff;font-size:1.15rem;font-weight:800;
-    display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow);flex-shrink:0}
+  .avatar-door{position:relative;width:2.2rem;height:3rem;flex-shrink:0;overflow:hidden;
+    border-radius:999px 999px .6rem .6rem;box-shadow:var(--shadow)}
+  .avatar-door-inner{position:absolute;left:.34rem;right:.34rem;top:.62rem;bottom:.85rem;
+    border:3px solid rgba(255,255,255,.42);border-radius:999px 999px .45rem .45rem}
+  .avatar-door-inner2{position:absolute;left:.34rem;right:.34rem;bottom:.3rem;height:.4rem;
+    border:3px solid rgba(255,255,255,.42);border-radius:.4rem}
+  .avatar-door-knob{position:absolute;right:.26rem;top:52%;transform:translateY(-50%);
+    width:.74rem;height:.74rem;border-radius:999px;background:rgba(255,255,255,.92);
+    display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow)}
+  .avatar-door-knob .icon{width:.42rem;height:.42rem}
+  .mastered-row{display:flex;align-items:flex-end;justify-content:space-between;
+    gap:.8rem;flex-wrap:wrap;margin-top:.25rem}
+  .mastered-num{line-height:1.1;white-space:nowrap}
+  .mastered-big{font-size:3rem;font-weight:800;color:var(--text)}
+  @media(max-width:400px){.mastered-big{font-size:2.55rem}}
+  .level-side{flex:1 1 6.5rem;min-width:0;margin-left:auto;text-align:right;
+    padding-bottom:.3rem;max-width:11rem}
+  .level-side-main{display:flex;align-items:center;justify-content:flex-end;gap:.35rem;
+    font-size:1.08rem;font-weight:800;line-height:1.25;white-space:nowrap}
+  .level-side-sub{display:block;margin-top:.18rem;font-size:.72rem;font-weight:700;
+    color:var(--dim);line-height:1.55}
   .rainbow{display:flex;height:1.5rem;border-radius:999px;overflow:hidden;background:var(--border)}
   .rainbow>div{position:relative;height:100%}
   .rainbow .fill{height:100%;transition:width .7s ease}
   .rainbow-labels{display:flex;margin-top:.35rem;font-size:.7rem;font-weight:700;color:var(--dim)}
   .rainbow-labels span{flex:1;text-align:right}
   .placement-card{margin-top:1.25rem;border-radius:1.5rem;padding:1.25rem;box-shadow:var(--shadow);
-    background:linear-gradient(135deg,#ffe3ee 0%,#e6e1ff 100%);color:#4a3f55}
+    background:linear-gradient(135deg,#ffe3ee 0%,#e6e1ff 100%);color:#4c4c54}
   @media (prefers-color-scheme: dark){
-    .placement-card{background:linear-gradient(135deg,#4a2b40 0%,#38305c 100%);color:#f5eefc}
+    .placement-card{background:linear-gradient(135deg,#4a2b40 0%,#38305c 100%);color:#ededf1}
   }
   .big-btns{display:flex;flex-direction:column;gap:.85rem;margin-top:1.25rem}
   .big-btn{display:flex;align-items:center;gap:1rem;width:100%;text-align:left;color:#fff;
@@ -143,9 +163,9 @@
     margin-top:.9rem;font-size:.88rem;font-weight:800}
   .quote-card{display:block;width:100%;text-align:left;margin-top:1.25rem;border-radius:1.5rem;
     padding:1.2rem 1.25rem;box-shadow:var(--shadow);
-    background:linear-gradient(135deg,#fff0f6 0%,#eef3ff 100%);color:#4a3f55}
+    background:linear-gradient(135deg,#fff0f6 0%,#eef3ff 100%);color:#4c4c54}
   @media (prefers-color-scheme: dark){
-    .quote-card{background:linear-gradient(135deg,#4a2b40 0%,#2e3358 100%);color:#f5eefc}
+    .quote-card{background:linear-gradient(135deg,#4a2b40 0%,#2e3358 100%);color:#ededf1}
   }
   .quote-en{font-family:Georgia,"Times New Roman",serif;font-style:italic;
     font-size:1.18rem;font-weight:700;line-height:1.65}
@@ -1212,10 +1232,11 @@ function renderHome(){
       '👑 990点セットまで全部おぼえたよ！コンプリート！</p>';
   }
 
-  var ptHtml = '<p class="level-line">'+
-    '<span style="color:var(--star);display:inline-flex">'+icon("trophy","icon-sm")+"</span>"+
-    "<span>Level "+pLevel+"</span>"+
-    '<span class="dim">・ '+pt.toLocaleString("ja-JP")+"pt ・ 次のLevelまであと"+toNextLevel+"問</span></p>";
+  var ptHtml = '<div class="level-side">'+
+    '<span class="level-side-main"><span style="color:var(--star);display:inline-flex">'+
+      icon("trophy","icon-sm")+"</span>Level "+pLevel+"</span>"+
+    '<span class="level-side-sub">'+pt.toLocaleString("ja-JP")+
+      "pt ・ 次のLevelまであと"+toNextLevel+"問</span></div>";
 
   /* トップの名言は英語のみ。和訳と表示の切り替えは名言コレクションで */
   var quoteHtml = '<button type="button" class="frameless-quote" data-act="quotes" '+
@@ -1223,8 +1244,6 @@ function renderHome(){
     '<span class="quote-rule" style="display:block" aria-hidden="true"></span>'+
     '<span class="quote-en" style="display:block">“'+esc(dispQuote[0])+'”</span>'+
     '<span class="quote-author" style="display:block">— '+esc(dispQuote[2])+"</span>"+
-    '<span class="quote-hint">'+icon("sparkles","icon-sm")+
-      "名言コレクション（"+unlockedQuotes+" / "+QUOTES.length+"）・ 和訳はこちら</span>"+
     "</button>";
 
   var menu = '<nav class="menu-grid" aria-label="メニュー">'+
@@ -1280,7 +1299,9 @@ function renderHome(){
       '<span class="home-title-door" aria-hidden="true">'+icon("doorClosed","icon-sm")+"</span>"+
     "</button>"+
     '<div class="home-head"><div style="display:flex;align-items:center;gap:.75rem;min-width:0">'+
-      '<span class="avatar" style="background:'+p.color+'" aria-hidden="true">'+esc(p.name.slice(0,1))+"</span>"+
+      '<span class="avatar-door" style="background:'+doorColorOf(p)+'" aria-hidden="true">'+
+        '<span class="avatar-door-inner"></span><span class="avatar-door-inner2"></span>'+
+        '<span class="avatar-door-knob" style="color:'+doorColorOf(p)+'">'+icon("key")+"</span></span>"+
       '<div><p class="xbold" style="line-height:1.25">'+esc(p.name)+" のお部屋</p>"+
       '<p class="dim" style="font-size:.78rem">おかえりなさい ✨</p></div></div>'+
       '<button type="button" class="pill-btn" data-act="edit-name">'+icon("pencil","icon-sm")+"プロフィール変更</button></div>"+
@@ -1302,11 +1323,13 @@ function renderHome(){
     '<section class="card" style="margin-top:1.7rem">'+
       '<p class="small bold dim" style="display:flex;align-items:center;gap:.4rem">'+
         '<span style="color:var(--accent);display:inline-flex">'+icon("sparkles","icon-sm")+
-        "</span>おぼえた単語の進み具合</p>"+
-      '<p style="margin-top:.25rem"><span style="font-size:3rem;font-weight:800;color:'+p.color+'">'+mastered+
-        '</span><span class="dim bold" style="font-size:1.1rem;margin-left:.3rem">/ '+TOTAL_WORDS+" 語</span></p>"+
+        "</span>覚えた単語</p>"+
+      '<div class="mastered-row"><p class="mastered-num">'+
+        '<span class="mastered-big">'+mastered+"</span>"+
+        '<span class="dim bold" style="font-size:1.1rem;margin-left:.3rem">/ '+TOTAL_WORDS+" 語</span></p>"+
+        ptHtml+"</div>"+
       '<div style="margin-top:.9rem">'+rainbow+"</div>"+
-      statsLine+ptHtml+levelHtml+
+      statsLine+levelHtml+
     "</section>"+
 
     bigBtns + menu + shareHtml + resetHtml +
