@@ -173,6 +173,7 @@
   .big-title{display:block;font-size:1.35rem;font-weight:800;line-height:1.3}
   .big-sub{display:block;margin-top:.15rem;font-size:.83rem;font-weight:700;opacity:.94;line-height:1.5}
   .big-chev{display:inline-flex;opacity:.9;flex-shrink:0}
+  .review-start{margin-top:1.1rem;padding:1.15rem 1.25rem}
   .menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:1.6rem}
   .menu-btn{position:relative;display:flex;align-items:center;gap:.45rem;width:100%;text-align:left;
     border-radius:1.15rem;background:var(--surface);padding:.9rem .85rem;
@@ -1322,13 +1323,20 @@ function renderCategory(cat){
   var desc = isWord
     ? "単語そのものを覚える練習だよ。やりたいものをタップしてね。"
     : "文章の中で単語を使う練習だよ。やりたいものをタップしてね。";
+  var weakCount = isWord ? deckFor("review").length : 0;
   var rows = isWord ? [
     { act:"book", icon:"book", grad:"linear-gradient(135deg,#dfa94e,#e8c36a)",
       title:"単語帳", sub:info.label+"の単語を一覧で見る" },
     { act:"cards", icon:"image", grad:"linear-gradient(135deg,#e58bb1,#eaa27e)",
       title:"イメージフラッシュカード", sub:"絵文字が手がかり ・ 20枚" },
     { act:"quiz", icon:"list", grad:"linear-gradient(135deg,#9a8fd8,#b79ad8)",
-      title:"単語クイズ", sub:"意味を4択で答える ・ 1回10問" }
+      title:"単語クイズ", sub:"意味を4択で答える ・ 1回10問" },
+    { act:"review", set:"review", back:"category-word", icon:"rotate",
+      grad:"linear-gradient(135deg,#ff7ba9,#e58bb1)",
+      title:"苦手復習",
+      sub:weakCount > 0
+        ? "まだ覚えていない "+weakCount+" 語 ・ カード／クイズ"
+        : "苦手な単語は今はありません 🎉" }
   ] : [
     { act:"sentence", mode:"meaning", icon:"message",
       grad:"linear-gradient(135deg,#63c2b2,#7ba7d9)",
@@ -1347,7 +1355,8 @@ function renderCategory(cat){
     return '<button type="button" class="pick-row" data-act="'+r.act+'"'+
       (r.act === "book"
         ? ' data-scope="'+info.scope+'" data-cat="word"'
-        : ' data-set="'+info.scope+'"')+
+        : ' data-set="'+(r.set || info.scope)+'"')+
+      (r.back ? ' data-back="'+r.back+'"' : "")+
       (r.mode ? ' data-mode="'+r.mode+'"' : "")+">"+
       '<span class="cat-icon" style="background:'+r.grad+'">'+icon(r.icon)+"</span>"+
       '<span class="pick-main"><span class="pick-title">'+r.title+"</span>"+
@@ -1472,7 +1481,8 @@ function renderHome(){
     '<span class="quote-author" style="display:block">— '+esc(dispQuote[2])+"</span>"+
     "</button>";
 
-  var weakCount = deckFor("review").length;
+  /* 苦手復習は「単語」の中、チェック復習は「チェックした単語」ページの
+     「復習スタート！」から。トップの下メニューはすっきりさせる */
   var menu = '<nav class="menu-grid" aria-label="メニュー">'+
     '<button type="button" class="menu-btn" data-act="calendar">'+
       '<span class="menu-icon" style="color:#d99a35">'+icon("calendar")+'</span><span class="menu-label">カレンダー</span></button>'+
@@ -1484,14 +1494,6 @@ function renderHome(){
     '<button type="button" class="menu-btn" data-act="placement">'+
       '<span class="menu-icon" style="color:#9a8fd8">'+icon("target")+'</span><span class="menu-label">レベル判定</span>'+
       (isFresh ? '<span class="menu-badge" style="background:#ff7ba9">おすすめ</span>' : "")+
-      "</button>"+
-    '<button type="button" class="menu-btn" data-act="review" data-set="review">'+
-      '<span class="menu-icon" style="color:var(--accent)">'+icon("rotate")+'</span><span class="menu-label">苦手復習</span>'+
-      (weakCount > 0 ?
-        '<span class="menu-badge" style="background:var(--accent)">'+weakCount+" 語</span>" : "")+
-      "</button>"+
-    '<button type="button" class="menu-btn" data-act="review" data-set="flagged">'+
-      '<span class="menu-icon" style="color:'+FLAG_COLOR+'">'+icon("bookmark")+'</span><span class="menu-label">チェック復習</span>'+
       "</button>"+
     '<button type="button" class="menu-btn" data-act="quotes">'+
       '<span class="menu-icon" style="color:var(--star)">'+icon("sparkles")+'</span><span class="menu-label">名言コレクション</span>'+
@@ -1574,9 +1576,11 @@ function renderHome(){
   "</main>";
 }
 
-/* ===== 苦手・チェック単語の復習（下のメニューから） =====
-   練習はトップの「単語」「文章」の中から、選んだ範囲でワンタッチ開始。
-   苦手・チェック単語の復習はここからカード／クイズを選ぶ。 */
+/* ===== 苦手・チェック単語の復習 =====
+   苦手復習は「単語」の中から、チェック復習は「チェックした単語」ページの
+   「復習スタート！」から入る。ここでカード／クイズを選ぶ。
+   reviewBack は来た場所（戻るボタン用） */
+var reviewBack = null;
 function renderReview(setId){
   var p = me(); if(!p) return;
   var isFlagged = setId === "flagged";
@@ -1605,9 +1609,18 @@ function renderReview(setId){
         '<span class="pick-chev">'+icon("chevR")+"</span></button>"+
       "</div>";
   }
+  var backBtn = reviewBack === "book-flagged"
+    ? '<button type="button" class="back-btn" data-act="book" data-filter="flagged"'+
+      (bookState && bookState.scope ? ' data-scope="'+bookState.scope+'"' : "")+
+      (bookState && bookState.backCat ? ' data-cat="'+bookState.backCat+'"' : "")+
+      ' aria-label="チェックした単語にもどる">'+icon("arrowLeft")+"</button>"
+    : reviewBack === "category-word"
+    ? '<button type="button" class="back-btn" data-act="category" data-cat="word" '+
+      'aria-label="単語にもどる">'+icon("arrowLeft")+"</button>"
+    : '<button type="button" class="back-btn" data-act="home" aria-label="お部屋にもどる">'+
+      icon("arrowLeft")+"</button>";
   app.innerHTML = "<main>"+
-    '<div class="screen-head"><button type="button" class="back-btn" data-act="home" aria-label="お部屋にもどる">'+
-      icon("arrowLeft")+"</button>"+
+    '<div class="screen-head">'+backBtn+
       '<h1 style="font-size:1.3rem;margin:0;display:flex;align-items:center;gap:.5rem">'+
       '<span style="color:'+color+';display:inline-flex">'+
       icon(isFlagged ? "bookmark" : "rotate")+"</span>"+
@@ -3256,12 +3269,25 @@ function renderBook(){
         '<div class="book-list">'+rows+"</div></section>";
     }).join("");
   }
+  /* チェックした単語のページでは、上の方に大きな「復習スタート！」を置く。
+     押すとカード／クイズを選んでチェック単語の復習が始まる */
+  var flaggedTotal = filter === "flagged" ? deckFor("flagged").length : 0;
+  var reviewStart = flaggedTotal > 0
+    ? '<button type="button" class="big-btn review-start" data-act="review" '+
+      'data-set="flagged" data-back="book-flagged" '+
+      'style="background:linear-gradient(135deg,#e87f45,#d95f26)">'+
+      '<span class="big-icon">'+icon("bookmark")+"</span>"+
+      '<span class="big-text"><span class="big-title">復習スタート！</span>'+
+      '<span class="big-sub">'+flaggedTotal+' 語 ・ カード／クイズで復習</span></span>'+
+      '<span class="big-chev">'+icon("chevR")+"</span></button>"
+    : "";
   app.innerHTML = "<main>"+
     '<div class="screen-head"><button type="button" class="back-btn" '+
       'data-act="'+(bookState.backCat ? "category" : "home")+'"'+
       (bookState.backCat ? ' data-cat="'+bookState.backCat+'"' : "")+
       ' aria-label="'+(bookState.backCat ? "単語にもどる" : "お部屋にもどる")+'">'+
-      icon("arrowLeft")+'</button><h1 style="font-size:1.15rem;margin:0">単語帳</h1>'+
+      icon("arrowLeft")+'</button><h1 style="font-size:1.15rem;margin:0">'+
+      (filter === "flagged" ? "チェックした単語" : "単語帳")+"</h1>"+
       (scopeLabel
         ? '<span class="scope-chip" style="background:'+
           (bookState.scope === "all" ? "#6fc7a5" : scopeSets[0].color)+'">'+scopeLabel+"</span>"
@@ -3270,7 +3296,7 @@ function renderBook(){
       BOOK_FILTERS.map(function(f){
         return '<button type="button" class="filter-chip" data-act="book-filter" data-filter="'+f.key+
           '" aria-pressed="'+(filter === f.key)+'">'+f.label+"</button>";
-      }).join("")+"</div>"+body+"</main>";
+      }).join("")+"</div>"+reviewStart+body+"</main>";
 }
 
 /* ===== おぼえたカレンダー ===== */
@@ -3447,7 +3473,9 @@ app.addEventListener("click", function(ev){
       setPracticeScope(btn.getAttribute("data-scope"));
       renderHome();
       break;
-    case "review": renderReview(btn.getAttribute("data-set")); scrollTop(); break;
+    case "review":
+      reviewBack = btn.getAttribute("data-back") || null;
+      renderReview(btn.getAttribute("data-set")); scrollTop(); break;
     case "door-color": setDoorColor(btn.getAttribute("data-color")); break;
     case "share-progress": shareProgress(); break;
     case "share-close": homeState.shareText = null; renderHome(); break;
