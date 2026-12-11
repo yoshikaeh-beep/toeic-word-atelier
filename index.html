@@ -228,6 +228,36 @@
   .sentence-text{margin-top:.9rem;font-size:1.3rem;font-weight:700;line-height:1.85;word-break:break-word}
   @media(min-width:640px){.sentence-text{font-size:1.45rem}}
   mark.hl{color:inherit;border-radius:.35rem;padding:.05rem .2rem;font-weight:800}
+  .blank{display:inline-block;min-width:5.5rem;text-align:center;border-bottom:3px dashed var(--accent);
+    color:var(--accent);font-weight:800;padding:0 .4rem}
+  .mode-row{display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem;margin-top:1.1rem}
+  .mode-btn{border-radius:1.15rem;background:var(--surface);padding:.85rem .45rem;text-align:center;
+    box-shadow:var(--shadow);font-weight:800}
+  .mode-btn .mode-title{display:block;font-size:.98rem;line-height:1.35}
+  .mode-btn .mode-sub{display:block;margin-top:.25rem;font-size:.72rem;font-weight:700;color:var(--dim);line-height:1.5}
+  .mode-btn[aria-pressed="true"]{background:linear-gradient(135deg,#38b6a5,#5b8def);color:#fff}
+  .mode-btn[aria-pressed="true"] .mode-sub{color:rgba(255,255,255,.92)}
+  @media(max-width:380px){.mode-btn .mode-title{font-size:.88rem}}
+  .family-forms{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.7rem}
+  .family-form{border-radius:999px;background:var(--bg);padding:.35rem .75rem;font-size:.85rem;font-weight:700}
+  .family-form.correct{background:var(--ok-bg);color:var(--ok-text);box-shadow:inset 0 0 0 2px var(--ok)}
+  .family-form .pos{opacity:.7;font-size:.75rem;margin-right:.35rem}
+  .natural-note{margin-top:.55rem;font-size:.9rem;font-weight:800;line-height:1.7;color:var(--ok-text)}
+  /* 枠なし名言（ドアページ・ホーム上部） */
+  .frameless-quote{display:block;width:100%;text-align:center;margin-top:1.7rem;padding:0 .5rem;
+    background:none;box-shadow:none}
+  .quote-rule{width:2.75rem;height:3px;border-radius:999px;margin:0 auto .95rem;
+    background:linear-gradient(90deg,#ff7ba9,#f5a623,#38b6a5,#8f7ff5)}
+  .frameless-quote .quote-en{font-size:1.32rem;line-height:1.7}
+  .frameless-quote .quote-author{text-align:center;letter-spacing:.14em;text-transform:uppercase;
+    font-size:.74rem;color:var(--dim);opacity:1}
+  .frameless-quote .quote-ja-door{display:block;margin-top:.65rem;font-size:.88rem;font-weight:700;
+    line-height:1.75;color:var(--dim)}
+  .frameless-quote .quote-hint{justify-content:center}
+  .door-mastered{text-align:center;margin-top:1.55rem}
+  .door-mastered .label{font-size:.78rem;font-weight:800;letter-spacing:.18em;color:var(--dim)}
+  .door-mastered .num{font-size:2.7rem;font-weight:800;line-height:1.15}
+  .setup-door{margin-top:1.25rem}
   .pop-in{animation:pop-in .25s ease-out}
   @keyframes pop-in{0%{transform:scale(.92);opacity:0}100%{transform:scale(1);opacity:1}}
   .float-star{position:absolute;right:1.5rem;top:.5rem;z-index:2;pointer-events:none;
@@ -412,12 +442,15 @@ function randomHex(bytes){
   else for(var i=0;i<bytes;i++) buf[i] = Math.floor(Math.random()*256);
   return Array.prototype.map.call(buf, function(b){ return ("0"+b.toString(16)).slice(-2); }).join("");
 }
-/* 記録がまだ無いブラウザでは、1人分の記録を新しく作る */
+/* 記録がまだ無いブラウザでは、1人分の記録を新しく作る。
+   初回起動では名前とドアの色の初回設定画面を出し、設定が終わるまで保存しない
+   （途中で閉じたら、次回も初回設定から始まる）。 */
+var IS_FIRST_LAUNCH = false;
 function ensureProfile(db){
   if(!db.profiles || db.profiles.length === 0){
+    IS_FIRST_LAUNCH = true;
     db.profiles = [{ id:"p" + randomHex(8), name:"あなた", color:"#ff7ba9",
                      doorColor:"#8ecfff", data:emptyProfileData() }];
-    db.repaired = true;
   }
   return db;
 }
@@ -499,6 +532,10 @@ var homeState = { confirmReset:false, advancedTo:null, editingName:false,
                   editName:"", shareMsg:null, shareText:null };
 /* ドアのページの状態（ノック回数・開いている途中・その日の名言） */
 var doorPageState = { knocks:0, opening:false, quoteIndex:0 };
+/* 初回設定（名前・ドアの色）の状態 */
+var setupState = { active:false, name:"", color:"#8ecfff" };
+/* 文章で練習のモード（意味クイズ／穴埋め／品詞問題） */
+var sentenceMode = "meaning";
 var cardSession = null, quizSession = null, placeSession = null;
 var bookState = { filter:"all", openId:null };
 var calState = null;
@@ -766,6 +803,42 @@ function greetingWord(){
   var h = new Date().getHours();
   return h < 11 ? "おはよう" : h < 18 ? "こんにちは" : "こんばんは";
 }
+function renderSetup(){
+  setupState.active = true;
+  app.innerHTML = "<main>"+
+    '<div class="center">'+
+      '<p class="bold" style="color:var(--accent);display:flex;align-items:center;justify-content:center;gap:.4rem">'+
+        icon("sparkles","icon-sm")+"TOEIC Word Atelier</p>"+
+      '<h1 style="font-size:1.6rem">はじめまして！</h1>'+
+      '<p class="dim small" style="margin-top:.45rem;line-height:1.7">'+
+        "あなたのお部屋を作ろう。<br>名前とドアの色を選んでね ✨</p>"+
+    "</div>"+
+    '<div class="setup-door">'+doorVisual(setupState.color, false, false, true)+"</div>"+
+    '<section class="card" style="margin-top:1.25rem">'+
+      '<label class="field-label" for="setup-name" style="margin-top:0">あなたの名前</label>'+
+      '<input class="field" id="setup-name" type="text" maxlength="20" value="'+
+        esc(setupState.name)+'" placeholder="例：さくら" autocomplete="off" />'+
+      '<p class="field-label">ドアの色</p>'+doorColorRow(setupState.color)+
+      '<button type="button" class="btn" data-act="setup-start" '+
+        'style="margin-top:1.25rem;background:linear-gradient(135deg,#ff7ba9,#8f7ff5)">'+
+        icon("doorClosed")+"このドアで始める</button>"+
+      '<p class="small dim bold center" style="margin-top:.75rem;line-height:1.7">'+
+        "名前と色は、あとからメニューで変えられるよ。</p>"+
+    "</section>"+
+  "</main>";
+}
+function finishSetup(){
+  var p = me(); if(!p) return;
+  var nameEl = document.getElementById("setup-name");
+  var name = nameEl ? nameEl.value.trim().slice(0, 20) : setupState.name.trim();
+  p.name = name || "あなた";
+  p.doorColor = setupState.color;
+  saveDB();
+  setupState.active = false;
+  doorPageState = { knocks:0, opening:false,
+                    quoteIndex:Math.floor(Math.random() * QUOTES.length) };
+  renderDoorPage(); scrollTop();
+}
 function renderDoorPage(){
   var p = me(); if(!p) return;
   var color = doorColorOf(p);
@@ -789,25 +862,23 @@ function renderDoorPage(){
       '<p class="dim small" style="margin-top:.45rem;line-height:1.7">'+esc(p.name)+
         " のお部屋へようこそ ✨</p>"+
     "</div>"+
+    '<section class="frameless-quote" aria-label="今日の名言">'+
+      '<div class="quote-rule" aria-hidden="true"></div>'+
+      '<span class="quote-en" style="display:block">“'+esc(quote[0])+'”</span>'+
+      '<span class="quote-author" style="display:block">— '+esc(quote[2])+"</span>"+
+      '<span class="quote-ja-door">'+esc(quote[1])+"</span>"+
+    "</section>"+
+    '<div class="door-mastered">'+
+      '<p class="label">今までおぼえた単語</p>'+
+      '<p><span class="num" style="color:'+color+'">'+mastered+'</span>'+
+      '<span class="dim bold" style="font-size:1rem;margin-left:.35rem">/ '+TOTAL_WORDS+" 語</span></p>"+
+    "</div>"+
     '<button type="button" class="door-page-door" data-act="knock" '+
       'aria-label="ドアをノックする（'+knocks+' / 3回）"'+(doorPageState.opening ? " disabled" : "")+">"+
       doorVisual(color, doorPageState.opening, knocks > 0 && !doorPageState.opening, true)+
     "</button>"+
     '<div class="knock-dots" aria-hidden="true">'+dots+"</div>"+
     '<p class="center xbold" style="margin-top:.7rem" aria-live="polite">'+hint+"</p>"+
-    '<p class="center dim small bold" style="margin-top:1.4rem">ドアの色</p>'+
-    doorColorRow(color)+
-    '<section class="card center" style="margin-top:1.4rem">'+
-      '<p class="small bold dim">今までおぼえた単語</p>'+
-      '<p style="margin-top:.2rem"><span style="font-size:2.4rem;font-weight:800;color:'+color+'">'+
-        mastered+'</span><span class="dim bold" style="font-size:1rem;margin-left:.3rem">/ '+TOTAL_WORDS+" 語</span></p>"+
-    "</section>"+
-    '<section class="quote-card" style="cursor:default" aria-label="今日の名言">'+
-      '<span class="quote-en" style="display:block">“'+esc(quote[0])+'”</span>'+
-      '<span class="quote-author" style="display:block">— '+esc(quote[2])+"</span>"+
-      '<span class="small bold" style="display:block;margin-top:.7rem;line-height:1.75;opacity:.8">'+
-        esc(quote[1])+"</span>"+
-    "</section>"+
   "</main>";
 }
 function knockDoor(){
@@ -827,6 +898,13 @@ function knockDoor(){
 }
 function setDoorColor(color){
   var p = me(); if(!p || !color) return;
+  if(setupState.active){
+    var setupNameEl = document.getElementById("setup-name");
+    if(setupNameEl) setupState.name = setupNameEl.value;
+    setupState.color = color;
+    renderSetup();
+    return;
+  }
   p.doorColor = color;
   saveDB();
   if(homeState.editingName){
@@ -834,7 +912,7 @@ function setDoorColor(color){
     if(nameEl) homeState.editName = nameEl.value;
     renderHome();
   }else{
-    renderDoorPage();
+    renderHome();
   }
 }
 
@@ -1004,7 +1082,7 @@ function renderHome(){
       'style="background:linear-gradient(135deg,#38b6a5,#5b8def)">'+
       '<span class="big-icon">'+icon("message")+"</span>"+
       '<span class="big-text"><span class="big-title">文章で練習</span>'+
-      '<span class="big-sub">'+curSet.targetScore+'点レベル＋ミックス ・ 1回10問</span></span>'+
+      '<span class="big-sub">'+curSet.targetScore+'点レベル＋ミックス ・ 意味／穴埋め／品詞</span></span>'+
       '<span class="big-chev">'+icon("chevR")+"</span></button>"+
     "</div>";
 
@@ -1030,12 +1108,13 @@ function renderHome(){
     '<span class="dim">・ '+pt.toLocaleString("ja-JP")+"pt ・ 次のLevelまであと"+toNextLevel+"問</span></p>";
 
   /* トップの名言は英語のみ。和訳と表示の切り替えは名言コレクションで */
-  var quoteHtml = '<button type="button" class="quote-card" data-act="quotes" '+
+  var quoteHtml = '<button type="button" class="frameless-quote" data-act="quotes" '+
     'aria-label="名言コレクションを見る。今表示中の名言は '+esc(dispQuote[2])+' の言葉です">'+
+    '<span class="quote-rule" style="display:block" aria-hidden="true"></span>'+
     '<span class="quote-en" style="display:block">“'+esc(dispQuote[0])+'”</span>'+
     '<span class="quote-author" style="display:block">— '+esc(dispQuote[2])+"</span>"+
     '<span class="quote-hint">'+icon("sparkles","icon-sm")+
-      "名言コレクション（"+unlockedQuotes+" / "+QUOTES.length+"）・ 和訳と表示の切り替えはこちら</span>"+
+      "名言コレクション（"+unlockedQuotes+" / "+QUOTES.length+"）・ 和訳はこちら</span>"+
     "</button>";
 
   var menu = '<nav class="menu-grid" aria-label="メニュー">'+
@@ -1088,10 +1167,11 @@ function renderHome(){
       '<span class="avatar" style="background:'+p.color+'" aria-hidden="true">'+esc(p.name.slice(0,1))+"</span>"+
       '<div><p class="xbold" style="line-height:1.25">'+esc(p.name)+" のお部屋</p>"+
       '<p class="dim" style="font-size:.78rem">おかえりなさい ✨</p></div></div>'+
-      '<button type="button" class="pill-btn" data-act="edit-name">'+icon("pencil","icon-sm")+"名前を変える</button></div>"+
+      '<button type="button" class="pill-btn" data-act="edit-name">'+icon("pencil","icon-sm")+"プロフィール変更</button></div>"+
     (homeState.editingName
       ? '<section class="pop-in card" style="margin-top:1rem">'+
-          '<label class="field-label" for="edit-name" style="margin-top:0">あなたの名前</label>'+
+          '<p class="xbold">プロフィール変更</p>'+
+          '<label class="field-label" for="edit-name">あなたの名前</label>'+
           '<input class="field" id="edit-name" type="text" maxlength="20" value="'+
             esc(homeState.editName)+'" autocomplete="off" />'+
           '<p class="field-label">ドアの色</p>'+doorColorRow(doorColorOf(p))+
@@ -1102,7 +1182,8 @@ function renderHome(){
       : "")+
 
 
-    '<section class="card" style="margin-top:1.25rem">'+
+    quoteHtml +
+    '<section class="card" style="margin-top:1.7rem">'+
       '<p class="small bold dim" style="display:flex;align-items:center;gap:.4rem">'+
         '<span style="color:var(--accent);display:inline-flex">'+icon("sparkles","icon-sm")+
         "</span>おぼえた単語の進み具合</p>"+
@@ -1112,7 +1193,7 @@ function renderHome(){
       statsLine+ptHtml+levelHtml+
     "</section>"+
 
-    quoteHtml + bigBtns + menu + shareHtml + resetHtml +
+    bigBtns + menu + shareHtml + resetHtml +
   "</main>";
 }
 
@@ -1134,6 +1215,26 @@ function renderPicker(kind){
                mixGradient:"linear-gradient(135deg,#38b6a5,#5b8def)" }
   }[kind];
   if(!meta){ renderHome(); return; }
+  if(kind === "sentence" && sentenceMode === "fill"){
+    meta.desc = "文章の空欄に入る単語を4択で選ぶ穴埋め問題だよ。選択肢は品詞や意味のジャンルが違う単語から選んでいるから、前後の言葉との結びつきで考えてみてね（1回10問）。";
+  }else if(kind === "sentence" && sentenceMode === "form"){
+    meta.desc = "decide / decision / decisive / decisively のように、同じ語幹の品詞違いから空欄に合う形を選ぶ、TOEIC Part 5風の品詞問題だよ（1回10問）。";
+  }
+  var modeHtml = "";
+  if(kind === "sentence"){
+    var modes = [
+      { key:"meaning", title:"意味クイズ", sub:"ハイライト単語の意味" },
+      { key:"fill", title:"穴埋め", sub:"空欄に入る単語" },
+      { key:"form", title:"品詞問題", sub:"Part 5風・形えらび" }
+    ];
+    modeHtml = '<div class="mode-row" role="group" aria-label="文章で練習のモードを選ぶ">'+
+      modes.map(function(m){
+        return '<button type="button" class="mode-btn" data-act="sentence-mode" data-mode="'+m.key+
+          '" aria-pressed="'+(sentenceMode === m.key)+'">'+
+          '<span class="mode-title">'+m.title+'</span>'+
+          '<span class="mode-sub">'+m.sub+"</span></button>";
+      }).join("")+"</div>";
+  }
 
   var curIdx = currentLevelIndex();
   var curSet = WORD_SETS[curIdx];
@@ -1161,7 +1262,10 @@ function renderPicker(kind){
 
   /* 自分のレベル */
   var ownSub;
-  if(kind === "sentence"){
+  if(kind === "sentence" && sentenceMode === "form"){
+    ownSub = '<span class="pick-sub">'+esc(curSet.title)+" ・ 品詞ファミリー"+
+      familyPool(curSet.id).length+"組</span>";
+  }else if(kind === "sentence"){
     ownSub = '<span class="pick-sub">'+esc(curSet.title)+" ・ "+
       (SENTENCE_BANK[curSet.id] || []).length+"文</span>";
   }else{
@@ -1169,7 +1273,8 @@ function renderPicker(kind){
       'style="display:block;width:'+(curPer.ratio * 100)+"%;background:"+curSet.color+'"></span></span>'+
       '<span class="small bold dim">'+curPer.mastered+"/"+curPer.total+" 語</span></span>";
   }
-  rows += '<button type="button" class="pick-row" data-act="'+kind+'" data-set="'+curSet.id+'">'+
+  rows += '<button type="button" class="pick-row" data-act="'+kind+'" data-set="'+curSet.id+
+    (kind === "sentence" ? '" data-mode="'+sentenceMode : "")+'">'+
     '<span class="pick-dot" style="background:'+curSet.color+'" aria-hidden="true"></span>'+
     '<span class="pick-main"><span class="pick-title">自分のレベル ・ '+curSet.targetScore+"点"+
       (curComplete ? '<span style="color:var(--star);display:inline-flex" aria-label="コンプリート">'+
@@ -1179,14 +1284,17 @@ function renderPicker(kind){
 
   /* ミックス（自分のレベル以外の単語だけ） */
   var mixCount = kind === "sentence"
-    ? otherSets.reduce(function(n, set){ return n + (SENTENCE_BANK[set.id] || []).length; }, 0)
+    ? (sentenceMode === "form" ? familyPool("mix").length
+       : otherSets.reduce(function(n, set){ return n + (SENTENCE_BANK[set.id] || []).length; }, 0))
     : otherSets.reduce(function(n, set){ return n + set.words.length; }, 0);
   rows += '<button type="button" class="pick-row" data-act="'+kind+'" data-set="mix" '+
+    (kind === "sentence" ? 'data-mode="'+sentenceMode+'" ' : "")+
     'style="background:'+meta.mixGradient+';color:#fff">'+
     '<span class="pick-icon">'+icon("sparkles")+"</span>"+
     '<span class="pick-main"><span class="pick-title">ミックス</span>'+
     '<span class="pick-sub" style="color:rgba(255,255,255,.94)">自分のレベル以外の単語だけ（'+
-      otherScores+"点 ・ "+mixCount.toLocaleString("ja-JP")+(kind === "sentence" ? "文" : "語")+
+      otherScores+"点 ・ "+mixCount.toLocaleString("ja-JP")+
+      (kind === "sentence" ? (sentenceMode === "form" ? "組" : "文") : "語")+
       "）・ 記録にも反映されるよ</span></span>"+
     '<span class="pick-chev" style="color:#fff">'+icon("chevR")+"</span></button>";
 
@@ -1220,6 +1328,7 @@ function renderPicker(kind){
     '<p class="dim bold" style="margin-top:.9rem;font-size:.92rem;line-height:1.75">'+meta.desc+
       "自分のレベル（"+curSet.targetScore+"点）か、ミックス（"+curSet.targetScore+
       "点以外の単語だけ）で遊べるよ。</p>"+
+    modeHtml+
     '<div class="pick-list">'+rows+"</div>"+
   "</main>";
 }
@@ -1267,15 +1376,16 @@ function deckFor(setId){
 function deckColor(setId, kind){
   if(setId === "review") return "#ff7ba9";
   if(setId === "flagged") return FLAG_COLOR;
-  if(setId === "mix") return kind === "sentence" ? "#38b6a5" : "#8f7ff5";
+  if(setId === "mix") return (kind === "sentence" || kind === "fill" || kind === "form") ? "#38b6a5" : "#8f7ff5";
   var set = WORD_SETS.filter(function(s){ return s.id === setId; })[0];
   return set ? set.color : "#ff7ba9";
 }
 function deckTitle(setId, kind){
-  if(kind === "sentence"){
-    if(setId === "mix") return "文章クイズ（ミックス）";
+  if(kind === "sentence" || kind === "fill" || kind === "form"){
+    var label = kind === "fill" ? "穴埋めクイズ" : kind === "form" ? "品詞クイズ（Part 5）" : "文章クイズ";
+    if(setId === "mix") return label + "（ミックス）";
     var set = WORD_SETS.filter(function(s){ return s.id === setId; })[0];
-    return "文章クイズ" + (set ? "（"+set.targetScore+"点レベル）" : "");
+    return label + (set ? "（"+set.targetScore+"点レベル）" : "");
   }
   if(setId === "review") return kind === "cards" ? "イメージフラッシュカード・苦手" : "苦手リトライ（クイズ）";
   if(setId === "flagged") return kind === "cards" ? "イメージフラッシュカード・チェック" : "あやしい単語（クイズ）";
@@ -1989,9 +2099,10 @@ function startQuiz(setId){
                   picked:null, score:0, stars:false, saved:false };
   renderQuiz(); scrollTop();
 }
+function answerOf(q){ return q.answer || q.word.ja; }
 function optionsHtml(q, picked){
   return '<div class="options">'+q.options.map(function(option){
-    var isAnswer = option === q.word.ja;
+    var isAnswer = option === answerOf(q);
     var isPicked = option === picked;
     var cls = "";
     if(picked !== null){
@@ -2032,24 +2143,43 @@ function renderQuiz(){
       "</div></div>";
   }else{
     var heroHtml = s.mode === "sentence" ? sentenceHeroHtml(q, color) :
+      s.mode === "fill" ? fillHeroHtml(q, color, s.picked) :
+      s.mode === "form" ? formHeroHtml(q, color, s.picked) :
       '<div class="quiz-hero" style="background:linear-gradient(150deg,'+color+","+color+'bb)">'+
         '<p style="font-size:.78rem;font-weight:700;color:rgba(255,255,255,.85)">この単語の意味は？</p>'+
         '<p class="word-big" style="margin-top:.3rem">'+esc(q.word.en)+"</p></div>";
-    var explainHtml = s.mode === "sentence" ?
+    var explainHtml;
+    if(s.mode === "fill"){
+      explainHtml = '<p class="natural-note">この文では “'+esc(q.answer)+'” が一番自然だよ。</p>'+
         '<p class="small bold" style="margin-top:.45rem;line-height:1.7">'+
           esc(q.word.en)+" ＝ "+esc(q.word.ja)+"</p>"+
-        '<p class="small dim" style="line-height:1.7">'+esc(q.sentenceJa)+"</p>"
-      : '<p class="small bold" style="margin-top:.45rem;line-height:1.7">'+esc(q.word.exampleEn)+"</p>"+
+        '<p class="small dim" style="line-height:1.7">'+esc(q.sentenceJa)+"</p>";
+    }else if(s.mode === "form"){
+      explainHtml = '<p class="small bold" style="margin-top:.45rem;line-height:1.7">'+esc(q.note)+"</p>"+
+        '<div class="family-forms">'+familyForms(q.family).map(function(f){
+          return '<span class="family-form'+(f.form === q.answer ? " correct" : "")+'">'+
+            '<span class="pos">'+esc(f.pos)+"</span>"+esc(f.form)+"</span>";
+        }).join("")+"</div>"+
+        '<p class="small bold" style="margin-top:.65rem;line-height:1.7">'+
+          esc(q.word.en)+" ＝ "+esc(q.word.ja)+"</p>"+
+        '<p class="small dim" style="line-height:1.7">'+esc(q.sentenceJa)+"</p>";
+    }else if(s.mode === "sentence"){
+      explainHtml = '<p class="small bold" style="margin-top:.45rem;line-height:1.7">'+
+          esc(q.word.en)+" ＝ "+esc(q.word.ja)+"</p>"+
+        '<p class="small dim" style="line-height:1.7">'+esc(q.sentenceJa)+"</p>";
+    }else{
+      explainHtml = '<p class="small bold" style="margin-top:.45rem;line-height:1.7">'+esc(q.word.exampleEn)+"</p>"+
         '<p class="small dim" style="line-height:1.7">'+esc(q.word.exampleJa)+"</p>";
+    }
     body = '<div style="position:relative">'+
       (s.stars ? '<span class="float-star" aria-hidden="true">'+starIcon(true, "#ffc93c", "icon-lg")+"</span>" : "")+
       heroHtml+
       optionsHtml(q, s.picked)+
       (s.picked !== null ?
         '<div class="pop-in feedback"><p class="bold">'+
-          (s.picked === q.word.ja
+          (s.picked === answerOf(q)
             ? '<span style="color:var(--ok-text)">⭕ 正解！</span>'
-            : '<span style="color:var(--ng-text)">❌ 正解は「'+esc(q.word.ja)+"」</span>")+"</p>"+
+            : '<span style="color:var(--ng-text)">❌ 正解は「'+esc(answerOf(q))+"」</span>")+"</p>"+
           explainHtml+
           '<div style="margin-top:.8rem">'+flagButton(q.word.id)+"</div>"+
           '<button type="button" class="btn" data-act="quiz-next" style="margin-top:.8rem;background:'+color+'">'+
@@ -2057,12 +2187,12 @@ function renderQuiz(){
         : "")+
     "</div>";
   }
-  app.innerHTML = "<main>"+screenHead(deckTitle(s.setId, s.mode === "sentence" ? "sentence" : "quiz"), color, s.index, s.questions.length)+body+"</main>";
+  app.innerHTML = "<main>"+screenHead(deckTitle(s.setId, s.mode === "word" ? "quiz" : s.mode), color, s.index, s.questions.length)+body+"</main>";
 }
 function pickQuiz(option){
   var s = quizSession; if(!s || s.picked !== null) return;
   var q = s.questions[s.index]; if(!q) return;
-  var correct = option === q.word.ja;
+  var correct = option === answerOf(q);
   s.picked = option;
   if(correct){
     s.score++;
@@ -2081,7 +2211,7 @@ function nextQuiz(){
     var p = me();
     if(p){
       p.data.quizzes.push({ score:s.score, total:s.questions.length,
-                            kind:s.mode === "sentence" ? "sentence" : "word",
+                            kind:s.mode === "word" ? "word" : "sentence",
                             playedAt:new Date().toISOString() });
       saveDB();
     }
@@ -2264,6 +2394,300 @@ set4: [
 ["set4-27","旅行","Participants must sign a *waiver* before joining the tour.","参加者はツアーに参加する前に権利放棄書に署名しなければなりません。"]
 ]
 };
+/* ===== 穴埋め・品詞問題（Part 5風） =====
+   既存の3,148語・単語id・記録形式は変えず、別レイヤーとして追加する。
+   穴埋め：文章バンクのハイライト単語を空欄にし、選択肢は品詞が違う単語2つと、
+   同じ品詞でも意味のジャンル（絵文字カテゴリ）が違う単語1つから選ぶ。
+   品詞問題：下のファミリー表（代表的な語幹160組）から、同じ語幹の品詞違いを4択にする。
+   単語帳に無い形は選択肢専用で、総語数や進捗には影響しない。
+   副詞形が自然でない語幹は、代わりに-ing形などの実在の形を選択肢専用に持つ。
+   正解・不正解は対応する単語の記録とptに反映される（recordAnswer 共通）。 */
+var FILL_POS = {};
+"set1-1:n set1-10:a set1-64:n set1-71:n set1-75:v set1-121:v set1-137:n set1-148:n set1-215:n set1-220:n set2-1:n set2-2:n set2-6:n set2-11:v set2-26:v set2-34:n set2-42:n set2-53:v set2-75:n set2-78:n set2-83:n set2-88:n set2-99:v set2-114:v set2-152:a set2-193:n set2-195:n set2-201:n set2-250:a set5-5:v set5-27:v set5-18:n set5-101:v set5-95:n set5-142:a set5-249:n set5-176:n set5-179:v set5-218:n set5-227:n set5-291:n set5-294:n set5-307:n set5-308:d set5-313:a set5-314:n set5-315:n set5-328:n set5-333:n set5-345:a set5-347:n set5-348:v set3-26:n set5-357:n set5-374:a set5-384:v set5-385:n set5-414:n set5-425:v set5-437:v set5-443:v set5-444:n set5-445:n set5-504:n set5-517:n set5-519:v set5-523:v set5-543:n set5-558:n set3-27:n set3-3:n set3-4:v set3-5:n set3-6:n set3-7:n set3-8:n set3-9:n set3-11:n set3-14:v set3-22:n set6-116:a set6-120:d set6-121:v set6-122:n set6-123:n set6-128:d set6-130:n set6-132:a set6-139:n set6-142:a set6-153:a set6-167:a set6-169:a set6-172:a set6-177:n set6-178:v set6-176:a set6-185:a set6-188:n set6-196:a set6-198:n set6-199:n set6-202:n set6-452:a set6-210:n set6-212:d set6-214:n set6-247:d set6-249:n set6-252:v set6-253:v set6-257:a set6-268:n set6-265:a set6-273:v set6-280:a set6-415:v set6-392:a set6-406:d set6-408:v set6-903:n set6-904:n set6-905:n set6-906:n set6-907:n set4-108:n set6-910:n set6-911:n set6-913:a set6-917:n set6-918:n set6-920:n set6-923:d set6-924:d set6-925:d set6-927:d set6-959:n set6-960:a set6-963:n set6-967:n set6-969:v set6-974:v set6-978:n set6-981:a set6-1001:v set6-1003:n set4-14:a set4-15:a set4-16:a set4-17:a set4-18:v set4-19:n set4-20:a set4-21:n set4-22:v set4-23:a set4-24:a set4-25:a set4-26:a set4-27:n".split(" ").forEach(function(pair){
+  var p = pair.split(":"); FILL_POS[p[0]] = p[1];
+});
+var FILL_POOLS = {
+  n:"appointment department deadline brochure catalog certificate warehouse equipment facility headquarters inventory shipment baggage accommodation procedure subscription notification preparation reputation qualification inconvenience submission inquiry obligation assessment shortage courtesy expansion feedback paperwork compensation warranty delivery occupation vacancy evaluation violation removal variation breakdown achievement proximity clarity dissatisfaction scrutiny concession apprentice liaison intermission momentum conservation recipient bias entity dilemma revenue waiver apparatus budget agenda approval client announcement application candidate departure destination reminder income booking".split(" "),
+  v:"arrange cancel attend hesitate reschedule postpone identify fulfill supervise represent inspect confirm negotiate investigate substitute optimize strengthen summarize modify incorporate vanish minimize conceal renovate streamline decide apply approve collect compare create deliver develop discuss employ encourage establish evaluate expand operate prepare prevent provide qualify recommend reflect rely remove restrict revise settle translate treat verify achieve advertise advise announce apologize assist attract authorize certify concentrate conclude construct consult consume contribute cooperate demonstrate describe determine distribute divide elect enable enforce engage enhance exceed explore extend facilitate generate govern illustrate implement include increase instruct invest involve justify locate maintain manufacture observe obtain occupy oppose persuade predict prefer propose receive recognize suspect follow".split(" "),
+  a:"available convenient eligible valid flexible relevant favorable faulty identical portable supplementary persistent precise numerous stable clerical forthcoming corresponding approximate sufficient lucrative urgent attendant obsolete outstanding preliminary proficient reluctant substantial tentative versatile vigorous accessible applicable competitive creative beneficial cooperative constructive different educational effective excessive extensive informative introductory manageable negotiable persuasive preferable satisfactory specific supportive sustainable useful voluntary wasteful agreeable attentive certified concentrated dependent involved occupied opposite organized proposed suspicious unavoidable noticeable logical compatible sanitary typical waterproof rapid careful comfortable consistent definite exact necessary reasonable suitable significant appropriate accurate adequate entire responsible capable independent frequent current usual common easy difficult similar certain free private national economic legal physical social essential profitable feasible viable meticulous diligent prudent rigorous candid concise coherent ambiguous arbitrary fluent eloquent assertive diplomatic tactful courteous punctual reliable resourceful strategic tactical systematic methodical thorough intensive moderate minimal maximum fiscal monetary".split(" "),
+  d:"promptly considerably eventually routinely initially exclusively alternatively strictly mutually scarcely specifically voluntarily approximately effectively intentionally precisely relatively typically rapidly absolutely accurately actually adequately allegedly annually barely basically clearly closely consequently conservatively conveniently critically definitely deliberately delicately desperately drastically eagerly earnestly emotionally enthusiastically entirely equally especially essentially eternally evenly exactly exceptionally fairly faithfully finally formally formerly fortunately fully generally highly ideally immediately immensely importantly independently inevitably informally instantly ironically largely lastly legally literally merely meticulously necessarily occasionally particularly plainly poorly potentially practically presumably previously primarily prominently properly rarely readily regularly remarkably repeatedly reportedly respectively rigidly roughly severely shortly significantly simply slightly solely strikingly substantially supposedly swiftly temporarily terribly thoroughly tightly ultimately undoubtedly unfortunately utterly".split(" ")
+};
+var WORD_BY_EN = {};
+ALL_WORDS.forEach(function(w){ WORD_BY_EN[w.en.toLowerCase()] = w; });
+function fillDistractors(word, correctForm, sentenceEn){
+  var pos = FILL_POS[word.id] || "n";
+  var genre = wordEmoji(word);
+  var sentenceWords = {};
+  sentenceEn.toLowerCase().replace(/[^a-z' -]/g, " ").split(/\s+/).forEach(function(w){
+    if(w) sentenceWords[w] = true;
+  });
+  function candidates(poolPos, sameGenreOk){
+    return shuffle((FILL_POOLS[poolPos] || []).map(function(en){ return WORD_BY_EN[en]; })
+      .filter(function(w){
+        return w && w.id !== word.id &&
+          w.en.toLowerCase() !== correctForm.toLowerCase() &&
+          !sentenceWords[w.en.toLowerCase()] &&
+          w.en.toLowerCase().slice(0, 4) !== word.en.toLowerCase().slice(0, 4) &&
+          (sameGenreOk || wordEmoji(w) !== genre);
+      }));
+  }
+  var picked = [], seen = {};
+  function take(list, count){
+    for(var i = 0; i < list.length && count > 0; i++){
+      var en = list[i].en;
+      if(seen[en.toLowerCase()]) continue;
+      seen[en.toLowerCase()] = true;
+      picked.push(en);
+      count--;
+    }
+  }
+  var otherPos = shuffle(["n","v","a","d"].filter(function(p){ return p !== pos; }));
+  take(candidates(otherPos[0], false), 1);
+  take(candidates(otherPos[1], false), 1);
+  take(candidates(pos, false), 1);
+  if(picked.length < 3) take(candidates(otherPos[2], false), 3 - picked.length);
+  if(picked.length < 3) take(candidates(pos, true), 3 - picked.length);
+  ["n","v","a","d"].forEach(function(p){
+    if(picked.length < 3) take(candidates(p, true), 3 - picked.length);
+  });
+  return picked.slice(0, 3);
+}
+/* ファミリー表：[対応する単語id, 動詞, 名詞, 形容詞, 副詞, 選択肢専用の形, その品詞ラベル,
+   正解の品詞(v/n/a/d), 文章(____が空欄), 和訳, 解説] */
+var WORD_FAMILIES = [
+["set1-33", "access", "accessibility", "accessible", "", "accessing", "動詞（-ing形）", "a", "The office is ____ by train from the airport.", "オフィスは空港から電車でアクセスできます。", "is の後ろなので形容詞が入るよ。"],
+["set1-36", "act", "action", "active", "actively", "", "", "d", "She is ____ involved in the project.", "彼女はそのプロジェクトに積極的に関わっています。", "involved を修飾するので副詞が入るよ。"],
+["set2-33", "advise", "advice", "advisable", "advisably", "", "", "v", "Doctors ____ patients to exercise regularly.", "医師は患者に定期的な運動を勧めます。", "主語 Doctors の述語なので動詞が入るよ。"],
+["set1-72", "apply", "application", "applicable", "", "applicant", "名詞（人）", "a", "This rule is ____ to all employees.", "この規則は全従業員に適用されます。", "is の後ろなので形容詞が入るよ。"],
+["set2-41", "appropriate", "appropriateness", "appropriated", "appropriately", "", "", "a", "Please wear ____ clothes for the interview.", "面接には適切な服装をしてください。", "名詞 clothes を修飾するので形容詞が入るよ。"],
+["set2-43", "approve", "approval", "approved", "approvingly", "", "", "v", "Managers must ____ all expenses over $500.", "マネージャーは500ドルを超える経費をすべて承認しなければなりません。", "must の後ろなので動詞の原形が入るよ。"],
+["set2-56", "attract", "attraction", "attractive", "attractively", "", "", "a", "The salary is very ____ to new graduates.", "その給与は新卒者にとってとても魅力的です。", "very の後ろなので形容詞が入るよ。"],
+["set2-58", "authorize", "authorization", "authorized", "", "authorizing", "動詞（-ing形）", "v", "Only managers can ____ refunds.", "マネージャーだけが返金を許可できます。", "can の後ろなので動詞の原形が入るよ。"],
+["set1-126", "care", "carefulness", "careful", "carefully", "", "", "a", "Please be ____ with the glass.", "ガラスには注意してください。", "be の後ろなので形容詞が入るよ。"],
+["set1-159", "collect", "collection", "collective", "collectively", "", "", "d", "The team decided ____ to extend the deadline.", "チームは全員で締め切りを延ばすことに決めました。", "decided を修飾するので副詞が入るよ。"],
+["set1-162", "comfort", "comfortableness", "comfortable", "comfortably", "", "", "a", "The chair is very ____.", "その椅子はとても快適です。", "very の後ろなので形容詞が入るよ。"],
+["set5-195", "compete", "competition", "competitive", "competitively", "", "", "a", "Our prices are very ____ in this market.", "当社の価格はこの市場でとても競争力があります。", "very の後ろなので形容詞が入るよ。"],
+["set1-165", "complete", "completion", "completed", "completely", "", "", "d", "The work is ____ finished.", "その作業は完全に終わっています。", "finished を修飾するので副詞が入るよ。"],
+["set2-127", "conclude", "conclusion", "conclusive", "conclusively", "", "", "a", "The test results were ____.", "テスト結果は決定的でした。", "were の後ろなので形容詞が入るよ。"],
+["set1-170", "consider", "consideration", "considerable", "considerably", "", "", "d", "Sales rose ____ after the price cut.", "値下げの後、売上はかなり伸びました。", "動詞 rose を修飾するので副詞が入るよ。"],
+["set2-139", "consist", "consistency", "consistent", "consistently", "", "", "a", "The results are ____ with earlier data.", "結果は以前のデータと一致しています。", "are の後ろなので形容詞が入るよ。"],
+["set2-141", "construct", "construction", "constructive", "constructively", "", "", "v", "The city will ____ a new bridge next year.", "市は来年、新しい橋を建設します。", "will の後ろなので動詞の原形が入るよ。"],
+["set2-156", "cooperate", "cooperation", "cooperative", "cooperatively", "", "", "d", "The two departments worked ____ on the project.", "2つの部門はプロジェクトで協力して働きました。", "動詞 worked を修飾するので副詞が入るよ。"],
+["set1-182", "create", "creation", "creative", "creatively", "", "", "v", "Designers must ____ a logo that customers remember.", "デザイナーは顧客が覚えるロゴを作らなければなりません。", "must の後ろなので動詞の原形が入るよ。"],
+["set2-189", "define", "definition", "definite", "definitely", "", "", "d", "I will ____ attend the meeting.", "私は必ず会議に出席します。", "動詞 attend を修飾するので副詞が入るよ。"],
+["set2-191", "demonstrate", "demonstration", "demonstrated", "", "demonstrating", "動詞（-ing形）", "v", "The engineer will ____ how the machine works.", "技術者が機械の使い方を実演します。", "will の後ろなので動詞の原形が入るよ。"],
+["set1-204", "describe", "description", "descriptive", "descriptively", "", "", "v", "Please ____ the problem in your email.", "メールで問題を説明してください。", "Please の後ろなので動詞の原形が入るよ。"],
+["set2-203", "determine", "determination", "determined", "determinedly", "", "", "d", "She worked ____ to finish the report.", "彼女はレポートを終えるため決意を持って働きました。", "動詞 worked を修飾するので副詞が入るよ。"],
+["set1-208", "develop", "development", "developmental", "developmentally", "", "", "a", "The course covers ____ skills for new managers.", "そのコースは新任マネージャー向けの育成スキルを扱います。", "名詞 skills を修飾するので形容詞が入るよ。"],
+["set1-211", "differ", "difference", "different", "differently", "", "", "a", "The two models are quite ____.", "2つのモデルはかなり異なります。", "are の後ろなので形容詞が入るよ。"],
+["set1-238", "ease", "easiness", "easy", "easily", "", "", "d", "She ____ passed the exam.", "彼女は簡単に試験に合格しました。", "動詞 passed を修飾するので副詞が入るよ。"],
+["set2-243", "economize", "economy", "economic", "economically", "", "", "d", "We must use resources ____.", "資源を経済的に使わなければなりません。", "動詞 use を修飾するので副詞が入るよ。"],
+["set2-248", "elect", "election", "elective", "electively", "", "", "v", "Members will ____ a new president next month.", "会員は来月、新しい会長を選出します。", "will の後ろなので動詞の原形が入るよ。"],
+["set5-240", "exact", "exactness", "exacted", "exactly", "", "", "d", "The train left ____ on time.", "電車は正確に定刻に出発しました。", "動詞 left を修飾するので副詞が入るよ。"],
+["set1-17", "free", "freedom", "freed", "freely", "", "", "d", "You can speak ____ here.", "ここでは自由に話せます。", "動詞 speak を修飾するので副詞が入るよ。"],
+["set5-246", "frequent", "frequency", "frequented", "frequently", "", "", "d", "She ____ visits the library.", "彼女は頻繁に図書館を訪れます。", "動詞 visits を修飾するので副詞が入るよ。"],
+["set5-29", "nationalize", "nation", "national", "nationally", "", "", "d", "The product is sold ____.", "その製品は全国で販売されています。", "動詞 sold を修飾するので副詞が入るよ。"],
+["set5-141", "necessitate", "necessity", "necessary", "necessarily", "", "", "d", "Higher prices do not ____ mean better quality.", "高い価格が必ずしも良い品質を意味しません。", "動詞 mean を修飾するので副詞が入るよ。"],
+["set5-37", "prevent", "prevention", "preventive", "preventively", "", "", "v", "Regular checks ____ serious problems.", "定期的な点検は深刻な問題を防ぎます。", "主語 Regular checks の述語なので動詞が入るよ。"],
+["set5-62", "privatize", "privacy", "private", "privately", "", "", "d", "Please speak ____ with the manager.", "マネージャーと個人的に話してください。", "動詞 speak を修飾するので副詞が入るよ。"],
+["set5-214", "reason", "reasonableness", "reasonable", "reasonably", "", "", "a", "The price is ____.", "価格は手頃です。", "is の後ろなので形容詞が入るよ。"],
+["set5-82", "signify", "significance", "significant", "significantly", "", "", "d", "Sales rose ____ last year.", "売上は昨年、著しく伸びました。", "動詞 rose を修飾するので副詞が入るよ。"],
+["set5-21", "socialize", "society", "social", "socially", "", "", "v", "Coworkers often ____ after work.", "同僚は仕事の後によく交流します。", "主語 Coworkers の述語なので動詞が入るよ。"],
+["set5-38", "succeed", "success", "successful", "successfully", "", "", "d", "The team ____ launched the new service last month.", "チームは先月、新サービスを無事に開始しました。", "動詞 launched を修飾するので副詞が入るよ。"],
+["set5-47", "suit", "suitability", "suitable", "suitably", "", "", "a", "This room is ____ for meetings.", "この部屋は会議に適しています。", "is の後ろなので形容詞が入るよ。"],
+["set5-468", "apologize", "apology", "apologetic", "apologetically", "", "", "d", "She ____ explained the delay to customers.", "彼女は申し訳なさそうに顧客へ遅延を説明しました。", "動詞 explained を修飾するので副詞が入るよ。"],
+["set3-108", "certify", "certification", "certified", "", "certifying", "動詞（-ing形）", "n", "She earned a ____ in project management.", "彼女はプロジェクト管理の認定資格を取得しました。", "a の後ろなので名詞が入るよ。"],
+["set3-147", "contribute", "contribution", "contributory", "", "contributing", "動詞（-ing形）", "n", "Thank you for your ____ to the project.", "プロジェクトへの貢献ありがとうございます。", "your の後ろなので名詞が入るよ。"],
+["set3-5", "deliver", "delivery", "deliverable", "", "delivering", "動詞（-ing形）", "n", "Your ____ is scheduled to arrive tomorrow.", "配達は明日到着予定です。", "Your の後ろなので名詞が入るよ。"],
+["set3-198", "effect", "effectiveness", "effective", "effectively", "", "", "d", "The medicine works ____.", "その薬は効果的に効きます。", "動詞 works を修飾するので副詞が入るよ。"],
+["set3-210", "employ", "employment", "employable", "", "employing", "動詞（-ing形）", "n", "The factory provides ____ for 200 people.", "工場は200人に雇用を提供しています。", "provides の目的語なので名詞が入るよ。"],
+["set3-214", "encourage", "encouragement", "encouraging", "encouragingly", "", "", "d", "Sales grew ____ in the second quarter.", "第2四半期に売上は心強く伸びました。", "動詞 grew を修飾するので副詞が入るよ。"],
+["set3-218", "engage", "engagement", "engaging", "engagingly", "", "", "a", "Her presentation was very ____.", "彼女のプレゼンはとても引き込まれるものでした。", "very の後ろなので形容詞が入るよ。"],
+["set5-688", "enhance", "enhancement", "enhanced", "", "enhancing", "動詞（-ing形）", "v", "The update will ____ the app's security.", "アップデートでアプリのセキュリティが強化されます。", "will の後ろなので動詞の原形が入るよ。"],
+["set3-6", "equip", "equipment", "equipped", "", "equipping", "動詞（-ing形）", "n", "The new ____ will be installed next month.", "新しい機器は来月設置されます。", "The new の後ろなので名詞が入るよ。"],
+["set3-246", "establish", "establishment", "established", "", "establishing", "動詞（-ing形）", "v", "The company was founded to ____ a new market.", "会社は新しい市場を確立するために設立されました。", "to の後ろなので動詞の原形が入るよ。"],
+["set3-248", "estimate", "estimation", "estimable", "", "estimating", "動詞（-ing形）", "v", "Experts ____ that sales will grow by 10 percent.", "専門家は売上が10％伸びると見積もっています。", "主語 Experts の述語なので動詞が入るよ。"],
+["set3-250", "evaluate", "evaluation", "evaluative", "", "evaluating", "動詞（-ing形）", "v", "Managers ____ staff performance twice a year.", "マネージャーは年2回、スタッフの業績を評価します。", "主語 Managers の述語なので動詞が入るよ。"],
+["set5-401", "expect", "expectation", "expected", "", "expecting", "動詞（-ing形）", "n", "The results met our ____.", "結果は私たちの期待に応えました。", "our の後ろなので名詞が入るよ。"],
+["set5-562", "express", "expression", "expressive", "expressively", "", "", "d", "She spoke ____ about the new plan.", "彼女は新しい計画について表情豊かに話しました。", "動詞 spoke を修飾するので副詞が入るよ。"],
+["set5-469", "fail", "failure", "failed", "", "failing", "動詞（-ing形）", "n", "The project ended in ____.", "プロジェクトは失敗に終わりました。", "in の後ろなので名詞が入るよ。"],
+["set5-380", "generate", "generation", "generative", "", "generating", "動詞（-ing形）", "v", "Solar panels ____ electricity for the building.", "ソーラーパネルは建物の電力を生み出します。", "主語 Solar panels の述語なので動詞が入るよ。"],
+["set5-348", "identify", "identification", "identifiable", "identifiably", "", "", "v", "Please ____ yourself at the front desk.", "フロントで身分を証明してください。", "Please の後ろなので動詞の原形が入るよ。"],
+["set6-7", "illustrate", "illustration", "illustrative", "illustratively", "", "", "n", "The book contains an ____ of the new building.", "その本には新しい建物のイラストが載っています。", "an の後ろなので名詞が入るよ。"],
+["set5-597", "implement", "implementation", "implemented", "", "implementing", "動詞（-ing形）", "n", "The ____ of the new system took three months.", "新システムの導入には3か月かかりました。", "The の後ろなので名詞が入るよ。"],
+["set5-523", "inspect", "inspection", "inspected", "", "inspecting", "動詞（-ing形）", "v", "A technician will ____ the elevator next week.", "技術者が来週エレベーターを点検します。", "will の後ろなので動詞の原形が入るよ。"],
+["set6-30", "justify", "justification", "justifiable", "justifiably", "", "", "a", "The delay was ____ given the weather.", "天候を考えれば遅延は正当でした。", "was の後ろなので形容詞が入るよ。"],
+["set3-12", "manufacture", "manufacturer", "manufactured", "", "manufacturing", "動詞（-ing形）", "n", "The ____ offers a two-year warranty.", "製造業者は2年間の保証を提供しています。", "The の後ろで主語になる名詞が入るよ。"],
+["set3-14", "negotiate", "negotiation", "negotiable", "", "negotiating", "動詞（-ing形）", "a", "The price is ____.", "価格は交渉可能です。", "is の後ろなので形容詞が入るよ。"],
+["set5-657", "observe", "observation", "observable", "observably", "", "", "n", "The report is based on careful ____ of customers.", "報告書は顧客の注意深い観察に基づいています。", "careful の後ろなので名詞が入るよ。"],
+["set5-564", "oppose", "opposition", "opposite", "oppositely", "", "", "n", "The plan faced strong ____ from residents.", "計画は住民から強い反対を受けました。", "strong の後ろなので名詞が入るよ。"],
+["set3-16", "permit", "permission", "permissible", "permissibly", "", "", "n", "You need ____ to enter this area.", "このエリアに入るには許可が必要です。", "need の目的語なので名詞が入るよ。"],
+["set5-291", "prepare", "preparation", "prepared", "", "preparing", "動詞（-ing形）", "n", "Thank you for your hard work in ____ for the conference.", "会議の準備にご尽力いただきありがとうございます。", "in の後ろなので名詞が入るよ。"],
+["set5-307", "qualify", "qualification", "qualified", "", "qualifying", "動詞（-ing形）", "n", "Experience is an important ____ for this job.", "経験はこの仕事にとって重要な資格です。", "an important の後ろなので名詞が入るよ。"],
+["set5-431", "recognize", "recognition", "recognizable", "recognizably", "", "", "v", "I did not ____ him in his uniform.", "制服姿の彼だと分かりませんでした。", "did not の後ろなので動詞の原形が入るよ。"],
+["set3-17", "recommend", "recommendation", "recommended", "", "recommending", "動詞（-ing形）", "v", "I ____ this hotel to business travelers.", "出張者にはこのホテルをお勧めします。", "主語 I の述語なので動詞が入るよ。"],
+["set5-453", "reduce", "reduction", "reduced", "", "reducing", "動詞（-ing形）", "n", "We achieved a ____ in costs this year.", "今年、コストの削減を達成しました。", "a の後ろなので名詞が入るよ。"],
+["set5-432", "reflect", "reflection", "reflective", "reflectively", "", "", "v", "Prices ____ the cost of materials.", "価格は材料費を反映しています。", "主語 Prices の述語なので動詞が入るよ。"],
+["set5-443", "represent", "representation", "representative", "", "representing", "動詞（-ing形）", "v", "Ms. Lee will ____ our company at the fair.", "リーさんが展示会で当社を代表します。", "will の後ろなので動詞の原形が入るよ。"],
+["set5-630", "revise", "revision", "revised", "", "revising", "動詞（-ing形）", "v", "We need to ____ the schedule for next week.", "来週のスケジュールを改訂する必要があります。", "to の後ろなので動詞の原形が入るよ。"],
+["set5-437", "supervise", "supervision", "supervisory", "", "supervising", "動詞（-ing形）", "v", "The manager will ____ a team of ten employees.", "マネージャーは10名のチームを監督します。", "will の後ろなので動詞の原形が入るよ。"],
+["set6-262", "abound", "abundance", "abundant", "abundantly", "", "", "n", "The region has an ____ of natural resources.", "その地域には豊富な天然資源があります。", "an の後ろなので名詞が入るよ。"],
+["set6-280", "approximate", "approximation", "approximated", "approximately", "", "", "d", "The trip takes ____ two hours.", "その旅行は約2時間かかります。", "数詞 two を修飾するので副詞が入るよ。"],
+["set6-296", "assure", "assurance", "assured", "assuredly", "", "", "d", "She answered ____.", "彼女は自信を持って答えました。", "動詞 answered を修飾するので副詞が入るよ。"],
+["set6-130", "clear", "clarity", "clarified", "clearly", "", "", "n", "For ____, please use simple language in the report.", "明快さのため、報告書では平易な言葉を使ってください。", "For の後ろなので名詞が入るよ。"],
+["set6-298", "complicate", "complication", "complicated", "", "complicating", "動詞（-ing形）", "v", "Bad weather may ____ the schedule.", "悪天候でスケジュールが複雑になるかもしれません。", "may の後ろなので動詞の原形が入るよ。"],
+["set6-265", "correspond", "correspondence", "corresponding", "correspondingly", "", "", "d", "Prices rose, and demand fell ____.", "価格が上がり、需要はそれに応じて下がりました。", "動詞 fell を修飾するので副詞が入るよ。"],
+["set6-272", "criticize", "criticism", "critical", "critically", "", "", "n", "The report received ____ from investors.", "報告書は投資家から批判を受けました。", "received の目的語なので名詞が入るよ。"],
+["set6-165", "dispose", "disposal", "disposable", "", "disposing", "動詞（-ing形）", "n", "Waste ____ is handled by the city.", "廃棄物の処理は市が行います。", "Waste の後ろで主語になる名詞が入るよ。"],
+["set6-308", "diversify", "diversification", "diverse", "diversely", "", "", "a", "Our customers are ____.", "私たちの顧客は多様です。", "are の後ろなので形容詞が入るよ。"],
+["set6-382", "enforce", "enforcement", "enforceable", "", "enforcing", "動詞（-ing形）", "v", "Police ____ traffic rules in the city.", "警察は市内で交通規則を施行します。", "主語 Police の述語なので動詞が入るよ。"],
+["set6-128", "eventuate", "eventuality", "eventual", "eventually", "", "", "d", "The small shop ____ grew into a national chain.", "その小さな店は最終的には全国チェーンに成長しました。", "動詞 grew を修飾するので副詞が入るよ。"],
+["set6-325", "flatten", "flatness", "flat", "flatly", "", "", "d", "He ____ refused the offer.", "彼はきっぱりと申し出を断りました。", "動詞 refused を修飾するので副詞が入るよ。"],
+["set6-250", "impress", "impression", "impressive", "impressively", "", "", "a", "Her performance was very ____.", "彼女の業績はとても印象的でした。", "very の後ろなので形容詞が入るよ。"],
+["set6-421", "instruct", "instruction", "instructive", "instructively", "", "", "v", "Please ____ new staff on safety rules.", "新入社員に安全規則を指導してください。", "Please の後ろなので動詞の原形が入るよ。"],
+["set6-121", "investigate", "investigation", "investigative", "", "investigating", "動詞（-ing形）", "v", "The committee will ____ the cause of the delay.", "委員会は遅延の原因を調査します。", "will の後ろなので動詞の原形が入るよ。"],
+["set6-295", "manage", "management", "manageable", "manageably", "", "", "a", "The workload is ____ with two more staff members.", "あと2人いれば仕事量は扱いやすいです。", "is の後ろなので形容詞が入るよ。"],
+["set6-176", "number", "numerousness", "numerous", "", "numbering", "動詞（-ing形）", "a", "We received ____ complaints about the service.", "サービスについて多数の苦情を受けました。", "名詞 complaints を修飾するので形容詞が入るよ。"],
+["set6-162", "object", "objection", "objectionable", "", "objecting", "動詞（-ing形）", "n", "She raised an ____ to the plan.", "彼女は計画に異議を唱えました。", "an の後ろなので名詞が入るよ。"],
+["set6-139", "occupy", "occupation", "occupied", "", "occupying", "動詞（-ing形）", "n", "Please write your current ____ on the form.", "用紙に現在の職業を記入してください。", "your current の後ろなので名詞が入るよ。"],
+["set6-252", "optimize", "optimization", "optimal", "optimally", "", "", "v", "We need to ____ our delivery routes.", "配達ルートを最適化する必要があります。", "to の後ろなので動詞の原形が入るよ。"],
+["set6-153", "port", "portability", "portable", "", "porting", "動詞（-ing形）", "a", "This printer is ____ and easy to carry.", "このプリンターは携帯できて持ち運びやすいです。", "is の後ろなので形容詞が入るよ。"],
+["set6-164", "read", "readability", "readable", "readably", "", "", "a", "The report is clear and ____.", "報告書は明快で読みやすいです。", "is の後ろなので形容詞が入るよ。"],
+["set6-152", "reassure", "reassurance", "reassuring", "reassuringly", "", "", "d", "She smiled ____ at the nervous speaker.", "彼女は緊張した話者に安心させるように微笑みました。", "動詞 smiled を修飾するので副詞が入るよ。"],
+["set6-214", "remove", "removal", "removable", "", "removing", "動詞（-ing形）", "n", "The ____ of the old equipment took a day.", "古い機器の除去には1日かかりました。", "The の後ろなので名詞が入るよ。"],
+["set6-738", "restrict", "restriction", "restrictive", "restrictively", "", "", "a", "The rules are too ____ for small businesses.", "その規則は中小企業には厳しすぎます。", "too の後ろなので形容詞が入るよ。"],
+["set6-315", "sanitize", "sanitation", "sanitary", "", "sanitizing", "動詞（-ing形）", "a", "Keep the kitchen ____.", "キッチンを衛生的に保ってください。", "目的語 the kitchen の状態を表す形容詞が入るよ。"],
+["set6-397", "satisfy", "satisfaction", "satisfactory", "satisfactorily", "", "", "n", "Customer ____ is our top priority.", "顧客満足が私たちの最優先事項です。", "Customer の後ろで主語になる名詞が入るよ。"],
+["set6-246", "sense", "sensation", "sensational", "sensationally", "", "", "a", "The show was ____.", "そのショーは大評判でした。", "was の後ろなので形容詞が入るよ。"],
+["set6-185", "stabilize", "stability", "stable", "stably", "", "", "a", "Prices remained ____ throughout the year.", "価格は年間を通じて安定していました。", "remained の後ろなので形容詞が入るよ。"],
+["set6-253", "strengthen", "strength", "strong", "strongly", "", "", "a", "The company has a very ____ brand.", "その会社はとても強いブランドを持っています。", "very の後ろで名詞 brand を修飾するので形容詞が入るよ。"],
+["set6-392", "suffice", "sufficiency", "sufficient", "sufficiently", "", "", "a", "We have ____ funds to complete the project.", "プロジェクトを完了するのに十分な資金があります。", "名詞 funds を修飾するので形容詞が入るよ。"],
+["set6-326", "suspect", "suspicion", "suspicious", "suspiciously", "", "", "a", "The email looked ____, so she deleted it.", "そのメールは不審に見えたので、彼女は削除しました。", "looked の後ろなので形容詞が入るよ。"],
+["set6-305", "tolerate", "tolerance", "tolerable", "tolerably", "", "", "a", "The noise was ____.", "その騒音は我慢できる程度でした。", "was の後ろなので形容詞が入るよ。"],
+["set6-438", "translate", "translation", "translatable", "", "translating", "動詞（-ing形）", "v", "Please ____ this document into English.", "この書類を英語に翻訳してください。", "Please の後ろなので動詞の原形が入るよ。"],
+["set6-668", "treat", "treatment", "treatable", "", "treating", "動詞（-ing形）", "n", "The patient received ____ at the hospital.", "患者は病院で治療を受けました。", "received の目的語なので名詞が入るよ。"],
+["set6-340", "typify", "type", "typical", "typically", "", "", "d", "The store ____ opens at nine.", "その店は通常9時に開店します。", "動詞 opens を修飾するので副詞が入るよ。"],
+["set6-177", "vacate", "vacancy", "vacant", "", "vacating", "動詞（-ing形）", "n", "There is a ____ in the sales department.", "営業部に欠員があります。", "a の後ろなので名詞が入るよ。"],
+["set6-249", "vary", "variation", "various", "variously", "", "", "a", "The store sells ____ kinds of tea.", "その店はさまざまな種類のお茶を売っています。", "名詞 kinds を修飾するので形容詞が入るよ。"],
+["set6-202", "violate", "violation", "violative", "", "violating", "動詞（-ing形）", "n", "Parking here is a ____ of city regulations.", "ここへの駐車は市の規則違反です。", "a の後ろなので名詞が入るよ。"],
+["set6-856", "volunteer", "volunteering", "voluntary", "voluntarily", "", "", "d", "Employees ____ joined the cleanup.", "従業員は自主的に清掃に参加しました。", "動詞 joined を修飾するので副詞が入るよ。"],
+["set6-824", "waste", "wastefulness", "wasteful", "wastefully", "", "", "d", "Please do not use water ____.", "水を無駄に使わないでください。", "動詞 use を修飾するので副詞が入るよ。"],
+["set6-179", "will", "willingness", "willing", "willingly", "", "", "d", "She ____ helped her coworkers.", "彼女は進んで同僚を手伝いました。", "動詞 helped を修飾するので副詞が入るよ。"],
+["set4-1", "accomplish", "accomplishment", "accomplished", "", "accomplishing", "動詞（-ing形）", "v", "We hope to ____ our goals this year.", "今年、目標を達成したいと思います。", "to の後ろなので動詞の原形が入るよ。"],
+["set6-977", "agonize", "agony", "agonizing", "agonizingly", "", "", "d", "The decision was ____ difficult.", "その決定は苦しいほど難しかったです。", "形容詞 difficult を修飾するので副詞が入るよ。"],
+["set6-1256", "allege", "allegation", "alleged", "allegedly", "", "", "d", "The company ____ broke the rule.", "その会社は規則を破ったとされています。", "動詞 broke を修飾するので副詞が入るよ。"],
+["set6-923", "alternate", "alternation", "alternative", "alternatively", "", "", "d", "You can pay by card; ____, we accept bank transfers.", "カードで支払えます。あるいは銀行振込も受け付けています。", "文全体をつなぐ副詞が入るよ。"],
+["set6-983", "bore", "boredom", "boring", "boringly", "", "", "a", "The lecture was very ____.", "講義はとても退屈でした。", "very の後ろなので形容詞が入るよ。"],
+["set6-1147", "compel", "compulsion", "compulsory", "compulsorily", "", "", "a", "Attendance at the training is ____.", "研修への出席は義務です。", "is の後ろなので形容詞が入るよ。"],
+["set4-3", "comprehend", "comprehension", "comprehensive", "comprehensively", "", "", "a", "The report is very ____.", "報告書はとても包括的です。", "very の後ろなので形容詞が入るよ。"],
+["set6-1021", "conceive", "conception", "conceivable", "conceivably", "", "", "d", "The project could ____ finish early.", "プロジェクトはひょっとすると早く終わるかもしれません。", "動詞 finish を修飾するので副詞が入るよ。"],
+["set6-1375", "dictate", "dictation", "dictatorial", "", "dictating", "動詞（-ing形）", "v", "The manager will ____ the letter to her assistant.", "マネージャーは助手に手紙を口述します。", "will の後ろなので動詞の原形が入るよ。"],
+["set6-1072", "exaggerate", "exaggeration", "exaggerated", "", "exaggerating", "動詞（-ing形）", "v", "Do not ____ the problem.", "問題を誇張しないでください。", "Do not の後ろなので動詞の原形が入るよ。"],
+["set4-143", "exceed", "excess", "excessive", "excessively", "", "", "a", "The cost was ____ for a small company.", "その費用は小さな会社には過大でした。", "was の後ろなので形容詞が入るよ。"],
+["set6-909", "exclude", "exclusion", "exclusive", "exclusively", "", "", "d", "This item is sold ____ at our online store.", "この商品は当社のオンラインストアでのみ販売されています。", "動詞 sold を修飾するので副詞が入るよ。"],
+["set4-212", "expand", "expansion", "expansive", "expansively", "", "", "v", "The company plans to ____ into Asia.", "会社はアジアへ拡大する計画です。", "to の後ろなので動詞の原形が入るよ。"],
+["set4-141", "extend", "extension", "extensive", "extensively", "", "", "a", "The damage was ____.", "損害は広範囲に及びました。", "was の後ろなので形容詞が入るよ。"],
+["set4-248", "flex", "flexibility", "flexible", "flexibly", "", "", "a", "Our working hours are ____.", "私たちの勤務時間は柔軟です。", "are の後ろなので形容詞が入るよ。"],
+["set6-999", "glorify", "glory", "glorious", "gloriously", "", "", "a", "It was a very ____ victory.", "とても輝かしい勝利でした。", "very の後ろで名詞 victory を修飾するので形容詞が入るよ。"],
+["set6-971", "gravitate", "gravity", "gravitational", "gravitationally", "", "", "n", "____ keeps us on the ground.", "重力が私たちを地面に引きつけています。", "文の主語になる名詞が入るよ。"],
+["set6-995", "grieve", "grief", "grievous", "grievously", "", "", "v", "Families ____ after the accident.", "家族は事故の後、悲しんでいます。", "主語 Families の述語なので動詞が入るよ。"],
+["set4-54", "innovate", "innovation", "innovative", "innovatively", "", "", "a", "Their approach is very ____.", "彼らのアプローチはとても革新的です。", "very の後ろなので形容詞が入るよ。"],
+["set6-966", "judge", "judgment", "judicial", "judicially", "", "", "d", "The case was handled ____.", "その事件は司法手続きで処理されました。", "動詞 handled を修飾するので副詞が入るよ。"],
+["set6-974", "minimize", "minimization", "minimal", "minimally", "", "", "d", "The damage was ____ affected by the storm.", "損害は嵐の影響を最小限しか受けませんでした。", "形容詞 affected を修飾するので副詞が入るよ。"],
+["set4-39", "monopolize", "monopoly", "monopolistic", "", "monopolizing", "動詞（-ing形）", "v", "One company should not ____ the market.", "1社が市場を独占すべきではありません。", "should not の後ろなので動詞の原形が入るよ。"],
+["set6-1099", "persist", "persistence", "persistent", "persistently", "", "", "d", "She ____ asked for a refund.", "彼女は根気強く返金を求めました。", "動詞 asked を修飾するので副詞が入るよ。"],
+["set4-239", "predict", "prediction", "predictable", "predictably", "", "", "v", "Experts ____ that prices will rise.", "専門家は価格が上がると予測しています。", "主語 Experts の述語なので動詞が入るよ。"],
+["set4-33", "profit", "profitability", "profitable", "profitably", "", "", "a", "The business is ____.", "その事業は利益が出ています。", "is の後ろなので形容詞が入るよ。"],
+["set4-84", "promote", "promotion", "promotional", "", "promoting", "動詞（-ing形）", "a", "The ____ video was shown at the event.", "販促ビデオがイベントで上映されました。", "名詞 video を修飾するので形容詞が入るよ。"],
+["set6-914", "prosper", "prosperity", "prosperous", "prosperously", "", "", "a", "The business is very ____.", "その事業はとても繁盛しています。", "very の後ろなので形容詞が入るよ。"],
+["set6-1265", "refine", "refinement", "refined", "", "refining", "動詞（-ing形）", "v", "We need to ____ the design before launch.", "発売前にデザインを改良する必要があります。", "to の後ろなので動詞の原形が入るよ。"],
+["set4-132", "rely", "reliance", "reliable", "reliably", "", "", "a", "Our delivery service is very ____.", "当社の配達サービスはとても信頼できます。", "very の後ろなので形容詞が入るよ。"],
+["set4-111", "reserve", "reservation", "reserved", "reservedly", "", "", "d", "He spoke ____ about his plans.", "彼は計画について控えめに話しました。", "動詞 spoke を修飾するので副詞が入るよ。"],
+["set6-936", "sorrow", "sorrowfulness", "sorrowful", "sorrowfully", "", "", "d", "She spoke ____ about the loss.", "彼女は損失について悲しそうに話しました。", "動詞 spoke を修飾するので副詞が入るよ。"],
+["set4-204", "specify", "specification", "specific", "specifically", "", "", "d", "The manual ____ states the deadline.", "マニュアルには締め切りが具体的に書かれています。", "動詞 states を修飾するので副詞が入るよ。"],
+["set6-945", "stick", "stickiness", "sticky", "", "sticking", "動詞（-ing形）", "a", "The floor is ____ after the party.", "パーティーの後、床がべたべたしています。", "is の後ろなので形容詞が入るよ。"],
+["set6-990", "stiffen", "stiffness", "stiff", "stiffly", "", "", "d", "She sat ____ in her chair.", "彼女は椅子に硬く座っていました。", "動詞 sat を修飾するので副詞が入るよ。"],
+["set4-23", "substantiate", "substance", "substantial", "substantially", "", "", "d", "Sales grew ____ last year.", "売上は昨年かなり伸びました。", "動詞 grew を修飾するので副詞が入るよ。"],
+["set6-1184", "support", "supportiveness", "supportive", "supportively", "", "", "d", "The team worked ____ to finish the project.", "チームは協力的にプロジェクトを終えました。", "動詞 worked を修飾するので副詞が入るよ。"],
+["set4-250", "sustain", "sustainability", "sustainable", "sustainably", "", "", "d", "The factory operates ____ by recycling water.", "工場は水をリサイクルして持続可能に操業しています。", "動詞 operates を修飾するので副詞が入るよ。"],
+["set6-949", "sympathize", "sympathy", "sympathetic", "sympathetically", "", "", "a", "She was ____ to our problem.", "彼女は私たちの問題に同情的でした。", "was の後ろなので形容詞が入るよ。"],
+["set6-931", "theorize", "theory", "theoretical", "theoretically", "", "", "d", "____, the plan should work.", "理論的には、その計画はうまくいくはずです。", "文全体を修飾する副詞が入るよ。"],
+["set4-167", "transfer", "transference", "transferable", "", "transferring", "動詞（-ing形）", "a", "This ticket is not ____ to another person.", "このチケットは他人へ譲渡できません。", "is not の後ろなので形容詞が入るよ。"],
+["set6-960", "urge", "urgency", "urgent", "urgently", "", "", "a", "This is an ____ matter.", "これは緊急の案件です。", "an の後ろで名詞 matter を修飾するので形容詞が入るよ。"],
+["set4-52", "venture", "venturesomeness", "venturesome", "", "venturing", "動詞（-ing形）", "v", "They decided to ____ into a new market.", "彼らは新しい市場へ進出することに決めました。", "to の後ろなので動詞の原形が入るよ。"]
+];
+function familyForms(fam){
+  return [
+    { form:fam[1], pos:"動詞" }, { form:fam[2], pos:"名詞" },
+    { form:fam[3], pos:"形容詞" }, { form:fam[4], pos:"副詞" },
+    { form:fam[5], pos:fam[6] }
+  ].filter(function(x){ return x.form; });
+}
+function familyAnswer(fam){
+  return { v:fam[1], n:fam[2], a:fam[3], d:fam[4] }[fam[7]];
+}
+function familyPool(setId){
+  return WORD_FAMILIES.filter(function(fam){
+    if(!WORD_BY_ID[fam[0]]) return false;
+    var set = SET_OF_WORD[fam[0]];
+    return setId === "mix" ? set.id !== currentSet().id : set.id === setId;
+  });
+}
+function startFill(setId){
+  var pool = sentencePool(setId).slice().sort(function(a, b){
+    var d = levelOf(a[0]) - levelOf(b[0]);
+    return d !== 0 ? d : Math.random() - 0.5;
+  }).slice(0, 10);
+  var questions = shuffle(pool).map(function(item){
+    var word = WORD_BY_ID[item[0]];
+    var m = item[2].match(/\*([^*]+)\*/);
+    var answer = m ? m[1] : word.en;
+    return { word:word, answer:answer,
+             options:shuffle([answer].concat(fillDistractors(word, answer, item[2]))),
+             scene:item[1], sentenceEn:item[2], sentenceJa:item[3] };
+  });
+  quizSession = { setId:setId, mode:"fill", questions:questions, index:0,
+                  picked:null, score:0, stars:false, saved:false };
+  renderQuiz(); scrollTop();
+}
+function startForm(setId){
+  var pool = familyPool(setId).slice().sort(function(a, b){
+    var d = levelOf(a[0]) - levelOf(b[0]);
+    return d !== 0 ? d : Math.random() - 0.5;
+  }).slice(0, 10);
+  var questions = shuffle(pool).map(function(fam){
+    return { word:WORD_BY_ID[fam[0]], answer:familyAnswer(fam),
+             options:shuffle(familyForms(fam).map(function(f){ return f.form; })),
+             family:fam, sentenceEn:fam[8], sentenceJa:fam[9], note:fam[10] };
+  });
+  quizSession = { setId:setId, mode:"form", questions:questions, index:0,
+                  picked:null, score:0, stars:false, saved:false };
+  renderQuiz(); scrollTop();
+}
+function blankSentence(en){
+  return esc(en).replace(/\*([^*]+)\*/g,
+    '<span class="blank" aria-label="空欄">＿＿＿＿</span>');
+}
+function fillHeroHtml(q, color, picked){
+  return '<div class="sentence-hero"><div class="scene-row">'+
+    '<span class="scene-chip" style="background:'+color+'">'+icon("message","icon-sm")+esc(q.scene)+"</span>"+
+    '<span class="small bold dim">空欄に入る単語は？</span></div>'+
+    '<p class="sentence-text">'+
+      (picked === null ? blankSentence(q.sentenceEn) : highlightSentence(q.sentenceEn, color))+
+    "</p></div>";
+}
+function formHeroHtml(q, color, picked){
+  var text = picked === null
+    ? esc(q.sentenceEn).replace("____", '<span class="blank" aria-label="空欄">＿＿＿＿</span>')
+    : esc(q.sentenceEn).replace("____",
+        '<mark class="hl" style="background:'+color+'40;box-shadow:inset 0 -.5em 0 '+color+'59">'+
+        esc(q.answer)+"</mark>");
+  return '<div class="sentence-hero"><div class="scene-row">'+
+    '<span class="scene-chip" style="background:'+color+'">'+icon("list","icon-sm")+"Part 5・品詞</span>"+
+    '<span class="small bold dim">空欄に合う形は？</span></div>'+
+    '<p class="sentence-text">'+text+"</p></div>";
+}
+
 function sentencePool(setId){
   var items = [];
   if(setId === "mix"){
@@ -2277,7 +2701,9 @@ function sentencePool(setId){
   }
   return items.filter(function(item){ return !!WORD_BY_ID[item[0]]; });
 }
-function startSentence(setId){
+function startSentence(setId, mode){
+  if(mode === "fill"){ startFill(setId); return; }
+  if(mode === "form"){ startForm(setId); return; }
   var pool = sentencePool(setId).slice().sort(function(a, b){
     var d = levelOf(a[0]) - levelOf(b[0]);
     return d !== 0 ? d : Math.random() - 0.5;
@@ -2665,6 +3091,10 @@ app.addEventListener("click", function(ev){
   var act = btn.getAttribute("data-act");
   switch(act){
     case "knock": knockDoor(); break;
+    case "setup-start": finishSetup(); break;
+    case "sentence-mode":
+      sentenceMode = btn.getAttribute("data-mode") || "meaning";
+      renderPicker("sentence"); break;
     case "door-color": setDoorColor(btn.getAttribute("data-color")); break;
     case "share-progress": shareProgress(); break;
     case "share-close": homeState.shareText = null; renderHome(); break;
@@ -2697,7 +3127,9 @@ app.addEventListener("click", function(ev){
       renderHome(); scrollTop(); break;
     case "cards": startCards(btn.getAttribute("data-set")); break;
     case "quiz": startQuiz(btn.getAttribute("data-set")); break;
-    case "sentence": startSentence(btn.getAttribute("data-set")); break;
+    case "sentence":
+      startSentence(btn.getAttribute("data-set"), btn.getAttribute("data-mode") || sentenceMode);
+      break;
     case "pick": renderPicker(btn.getAttribute("data-kind")); scrollTop(); break;
     case "advance-level": advanceLevel(btn.getAttribute("data-kind")); break;
     case "placement": renderPlacementIntro(); scrollTop(); break;
@@ -2723,8 +3155,8 @@ app.addEventListener("click", function(ev){
     case "quiz-next": nextQuiz(); break;
     case "quiz-retry":
       if(quizSession){
-        if(quizSession.mode === "sentence") startSentence(quizSession.setId);
-        else startQuiz(quizSession.setId);
+        if(quizSession.mode === "word") startQuiz(quizSession.setId);
+        else startSentence(quizSession.setId, quizSession.mode);
       }
       break;
     case "place-pick": pickPlacement(btn.getAttribute("data-option")); break;
@@ -2773,13 +3205,16 @@ app.addEventListener("click", function(ev){
   }
 });
 /* ===== 起動 =====
+   初回起動では名前とドアの色の初回設定画面を表示する。
    その日（朝7時切り替え）最初に開いたときだけドアのページを表示し、
    2回目以降は直接ホームへ進む。 */
 (function init(){
   var lastDoorDay = null;
   try{ lastDoorDay = window.localStorage.getItem(DOOR_DAY_KEY); }catch(e){}
   try{ window.sessionStorage.removeItem("toeic-word-game-shared-session"); }catch(e){}
-  if(lastDoorDay === effectiveDayKey()){
+  if(IS_FIRST_LAUNCH){
+    renderSetup();
+  }else if(lastDoorDay === effectiveDayKey()){
     renderHome();
   }else{
     doorPageState = { knocks:0, opening:false,
