@@ -315,13 +315,8 @@
   .home-quote .quote-en{font-size:1.08rem;line-height:1.65;color:var(--quote-dim)}
   .home-quote .quote-author{color:var(--quote-dim);font-size:.68rem;
     margin-left:.5rem;white-space:nowrap}
-  .door-mastered{text-align:center;margin-top:1.55rem}
-  .door-mastered .label{font-size:.78rem;font-weight:800;letter-spacing:.18em;color:var(--dim)}
-  .door-mastered .num{font-size:2.7rem;font-weight:800;line-height:1.15}
-
   /* ドアページ：タイトルを大きく、ノック案内はドアの上に、ドアは中央に、
-     覚えた単語数はドアの下・名言の近くに大きく、名言は下に余白を持たせて
-     ゆったり（英語は大きく、和訳は小さく薄グレー） */
+     名言は下に余白を持たせてゆったり（英語は大きく、和訳は小さく薄グレー） */
   .door-page{display:flex;flex-direction:column;align-items:center;text-align:center;
     min-height:calc(100dvh - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     padding:1.7rem 1rem 1.7rem}
@@ -337,14 +332,6 @@
     font-size:clamp(2.5rem,11.5vw,3.3rem);line-height:1.15;letter-spacing:.01em}
   .door-title-rule{margin-top:.95rem;width:4.5rem;height:3px;border-radius:999px;
     background:linear-gradient(90deg,var(--accent),var(--accent-2));opacity:.85}
-  .door-page .door-mastered{margin-top:.35rem;display:flex;flex-direction:column;
-    align-items:center}
-  .door-page .door-mastered .label{font-size:.78rem;font-weight:800;
-    letter-spacing:.22em;padding-left:.22em;color:var(--dim)}
-  .door-mastered-row{margin-top:.3rem;display:flex;align-items:baseline;
-    justify-content:center;gap:.5rem;flex-wrap:wrap}
-  .door-page .door-mastered .num{font-size:clamp(2.7rem,12vw,3.5rem);font-weight:800;line-height:1.05}
-  .door-mastered-total{font-size:1.05rem;font-weight:800;color:var(--dim)}
   .door-stage{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;
     justify-content:center;width:100%;min-height:0;padding:1rem 0 .6rem}
   .door-page .door-page-door{margin:0}
@@ -369,8 +356,6 @@
   @media(max-height:760px){
     .door-page{padding-top:1.15rem;padding-bottom:1.15rem}
     .door-title-main{font-size:clamp(2.1rem,10vw,2.7rem)}
-    .door-page .door-mastered{margin-top:.2rem}
-    .door-page .door-mastered .num{font-size:clamp(2.3rem,10.5vw,3rem)}
     .door-page .door-wrap.large{width:min(10rem,48vw)}
     .door-stage{padding-top:.6rem}
     .door-page .knock-dots{margin-bottom:.75rem}
@@ -379,7 +364,6 @@
   }
   @media(max-height:640px){
     .door-title-main{font-size:1.95rem}
-    .door-page .door-mastered .num{font-size:2.1rem}
     .door-page .door-wrap.large{width:min(8.75rem,44vw)}
     .door-page .door-quote .quote-en{font-size:1.12rem;line-height:1.6}
     .door-page .door-quote .quote-ja-door{font-size:.68rem;line-height:1.75}
@@ -1039,9 +1023,9 @@ function showLevelUp(level, quoteIdx){
 }
 
 /* ===== ドアのページ（その日最初に開いたときだけ） =====
-   タイトル・挨拶・今までおぼえた単語数を上部に詰めて置き、大きなドアを
-   画面中央あたりに、ノックの○○○と案内はドアのすぐ下に、名言（全60個から
-   ランダム、未解放も含む。和訳も小さく添える）は枠なしで下の方に小さく置く。
+   タイトルを上部に、ノックの案内と○○○はドアの上に、大きなドアを
+   画面中央あたりに、名言（全60個からランダム、未解放も含む。和訳も
+   小さく添える）は枠なしで下の方に置く。
    ドアを3回ノックすると開いてホームへ進む。
    その日2回目以降は表示せず、直接ホームへ（日付は朝7時切り替え）。
    ホームの名言表示（自分で選んだ名言・英語のみ）は今まで通り別にある。 */
@@ -1154,7 +1138,6 @@ function doorQuoteLines(text){
 function renderDoorPage(){
   var p = me(); if(!p) return;
   var color = doorColorOf(p);
-  var mastered = perSetProgress().reduce(function(n, x){ return n + x.mastered; }, 0);
   var quote = QUOTES[doorPageState.quoteIndex % QUOTES.length];
   var knocks = doorPageState.knocks;
   var hint = doorPageState.opening ? "開くよ…✨"
@@ -1189,13 +1172,6 @@ function renderDoorPage(){
         doorVisual(color, doorPageState.opening, knocks > 0 && !doorPageState.opening, true)+
       "</button>"+
     "</div>"+
-    '<p class="door-mastered">'+
-      '<span class="label">今までおぼえた単語</span>'+
-      '<span class="door-mastered-row">'+
-        '<span class="num" style="color:var(--title)">'+mastered.toLocaleString("ja-JP")+"</span>"+
-        '<span class="door-mastered-total">/ '+TOTAL_WORDS.toLocaleString("ja-JP")+" 語</span>"+
-      "</span>"+
-    "</p>"+
     '<section class="frameless-quote door-quote" aria-label="今日の名言">'+
       '<div class="quote-rule" aria-hidden="true"></div>'+
       '<span class="quote-en" style="display:block">'+quoteEn+"</span>"+
