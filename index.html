@@ -21,7 +21,8 @@
   :root{
     color-scheme: light dark;
     --bg:#eaf4ee; --surface:#ffffff; --text:#4c4c54; --dim:#6d7268;
-    --border:#cfe9db; --accent:#6fc7a5; --title:#6fc7a5; --on-accent:#ffffff;
+    --border:#cfe9db; --accent:#6fc7a5; --accent-2:#5cc4b4; --accent-soft:#e2f2e9;
+    --btn-1:#6fc7a5; --btn-2:#5cc4b4; --title:#57b58f; --on-accent:#ffffff;
     --quote-dim:#98a29d;
     --surface-alt:#eff7f2; --danger:#e5537a; --ok:#38b6a5; --ok-bg:#d3f4ee; --ok-text:#14655a;
     --ng-bg:#ffe3ee; --ng-text:#a02c4e; --flag:#e2703a; --star:#ffc93c;
@@ -31,7 +32,8 @@
   @media (prefers-color-scheme: dark){
     :root{
       --bg:#1d2b24; --surface:#293a31; --text:#ededf1; --dim:#ababb5;
-      --border:#3d5547; --accent:#7fd1ae; --title:#7fd1ae; --quote-dim:#a7bab0;
+      --border:#3d5547; --accent:#7fd1ae; --accent-2:#63cdbc; --accent-soft:#2c4238;
+      --btn-1:#4fae8a; --btn-2:#45a894; --title:#7fd1ae; --quote-dim:#a7bab0;
       --surface-alt:#24362c;
       --ok-bg:#173f3a; --ok-text:#7fe3d2; --ng-bg:#4a1f33; --ng-text:#ffb3c9;
       --shadow:0 4px 14px rgba(0,0,0,.35); --shadow-lg:0 10px 28px rgba(0,0,0,.45);
@@ -43,7 +45,7 @@
     margin:0; color:var(--text);
     font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",system-ui,sans-serif;
     background:linear-gradient(180deg,var(--bg) 0%,var(--surface-alt) 55%,var(--bg) 100%);
-    min-height:100vh;
+    min-height:100vh; transition:background .45s ease;
     padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
   }
   button{font-family:inherit;color:inherit;background:none;border:none;cursor:pointer;min-height:2.25rem;padding:0}
@@ -57,7 +59,8 @@
   .icon-lg{width:1.5rem;height:1.5rem}
   .dim{color:var(--dim)} .small{font-size:.85rem} .bold{font-weight:700} .xbold{font-weight:800}
   .center{text-align:center}
-  .card{background:var(--surface);border-radius:1.5rem;padding:1.25rem;box-shadow:var(--shadow)}
+  .card{background:var(--surface);border-radius:1.5rem;padding:1.25rem;box-shadow:var(--shadow);
+    transition:background .45s ease,box-shadow .45s ease}
   .btn{display:flex;align-items:center;justify-content:center;gap:.45rem;width:100%;
     border-radius:999px;padding:.8rem 1rem;font-weight:800;font-size:1rem;color:#fff;box-shadow:var(--shadow)}
   .btn-outline{background:var(--surface);border:2px solid var(--border);color:var(--text);box-shadow:none}
@@ -76,7 +79,7 @@
   .door-wrap{width:7.5rem;margin:0 auto;perspective:700px}
   @media(min-width:640px){.door-wrap{width:8.5rem}}
   .door-panel{position:relative;height:11rem;border-radius:999px 999px 1rem 1rem;overflow:hidden;
-    box-shadow:var(--shadow-lg);transform-origin:left center}
+    box-shadow:var(--shadow-lg),inset 0 0 0 2px rgba(110,110,130,.22);transform-origin:left center}
   .door-panel.opening{animation:door-open .9s cubic-bezier(.34,1.2,.64,1) forwards}
   @keyframes door-open{0%{transform:rotateY(0)}100%{transform:rotateY(-72deg)}}
   .door-inner{position:absolute;left:.75rem;right:.75rem;top:2rem;bottom:3.5rem;
@@ -95,15 +98,20 @@
     background:var(--bg);color:var(--text);padding:.7rem 1rem;font-size:1rem;outline:none;min-height:2.9rem}
   .field:focus{border-color:var(--accent)}
   .color-row{margin-top:.5rem;display:flex;flex-wrap:wrap;gap:.55rem}
-  .color-dot{width:2.75rem;height:2.75rem;min-height:2.75rem;border-radius:999px;box-shadow:inset 0 -4px 8px rgba(0,0,0,.12)}
+  .color-dot{width:2.75rem;height:2.75rem;min-height:2.75rem;border-radius:999px;
+    box-shadow:inset 0 -4px 8px rgba(0,0,0,.12),inset 0 0 0 2px rgba(110,110,130,.28)}
   .color-dot[aria-pressed="true"]{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--dim);transform:scale(1.1)}
 
   /* home */
-  /* ホームのタイトルもドアページと同じ大きなタイポグラフィ */
-  .home-title{display:block;width:100%;margin-bottom:1.4rem;padding:.35rem .5rem .1rem}
+  /* ホームのタイトルはドアページと同じ文字組みで、中くらいの大きさ */
+  .home-title{display:block;width:100%;margin-bottom:1.05rem;padding:.35rem .5rem .1rem}
+  .home-title .door-title-toeic{font-size:.72rem;letter-spacing:.38em;padding-left:.38em}
+  .home-title .door-title-main{margin-top:.2rem;font-size:clamp(1.7rem,7.5vw,2.1rem)}
+  .home-title .door-title-rule{margin-top:.6rem;width:3rem}
   .home-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
   .avatar-door{position:relative;width:2.2rem;height:3rem;flex-shrink:0;overflow:hidden;
-    border-radius:999px 999px .6rem .6rem;box-shadow:var(--shadow)}
+    border-radius:999px 999px .6rem .6rem;
+    box-shadow:var(--shadow),inset 0 0 0 2px rgba(110,110,130,.22)}
   .avatar-door-inner{position:absolute;left:.34rem;right:.34rem;top:.62rem;bottom:.85rem;
     border:3px solid rgba(255,255,255,.42);border-radius:999px 999px .45rem .45rem}
   .avatar-door-inner2{position:absolute;left:.34rem;right:.34rem;bottom:.3rem;height:.4rem;
@@ -157,12 +165,9 @@
   .big-btns.two .big-btn{padding:1.35rem 1.25rem}
   .big-btns.two .big-title{font-size:1.55rem}
   .placement-card{margin-top:1.25rem;border-radius:1.5rem;padding:1.25rem;box-shadow:var(--shadow);
-    background:linear-gradient(135deg,#e3f2e9 0%,#e9e7f5 100%);color:#4c4c54}
-  @media (prefers-color-scheme: dark){
-    .placement-card{background:linear-gradient(135deg,#2c4238 0%,#38334f 100%);color:#ededf1}
-  }
-  /* 虹色は名言の上の小さな線だけ。バーの塗りはミントで落ち着かせる */
-  .mint-fill{background:linear-gradient(90deg,#6fc7a5,#5cc4b4)}
+    background:linear-gradient(135deg,var(--surface-alt) 0%,var(--accent-soft) 100%);color:var(--text)}
+  /* 虹色は名言の上の小さな線だけ。バーの塗りはドアの色で落ち着かせる */
+  .accent-fill{background:linear-gradient(90deg,var(--btn-1),var(--btn-2))}
   .big-btns{display:flex;flex-direction:column;gap:.85rem;margin-top:1.25rem}
   .big-btn{display:flex;align-items:center;gap:1rem;width:100%;text-align:left;color:#fff;
     border-radius:1.6rem;padding:1.2rem 1.25rem;box-shadow:var(--shadow-lg)}
@@ -190,10 +195,7 @@
     margin-top:.9rem;font-size:.88rem;font-weight:800}
   .quote-card{display:block;width:100%;text-align:left;margin-top:1.25rem;border-radius:1.5rem;
     padding:1.2rem 1.25rem;box-shadow:var(--shadow);
-    background:linear-gradient(135deg,#eef6f1 0%,#eef0f7 100%);color:#4c4c54}
-  @media (prefers-color-scheme: dark){
-    .quote-card{background:linear-gradient(135deg,#2c4238 0%,#2e3350 100%);color:#ededf1}
-  }
+    background:linear-gradient(135deg,var(--surface-alt) 0%,var(--accent-soft) 100%);color:var(--text)}
   .quote-en{font-family:Georgia,"Times New Roman",serif;font-style:italic;
     font-size:1.18rem;font-weight:700;line-height:1.65}
   .quote-author{margin-top:.55rem;text-align:right;font-size:.85rem;font-weight:800;opacity:.75}
@@ -208,7 +210,7 @@
   .levelup-card{width:100%;max-width:24rem;max-height:calc(100vh - 2.5rem);overflow-y:auto;
     background:var(--surface);border-radius:2rem;padding:1.75rem 1.5rem;text-align:center;box-shadow:var(--shadow-lg)}
   .levelup-title{font-size:2rem;font-weight:800;line-height:1.3;
-    background:linear-gradient(90deg,#6fc7a5,#5cc4b4);
+    background:linear-gradient(90deg,var(--accent),var(--accent-2));
     -webkit-background-clip:text;background-clip:text;color:transparent}
 
   /* セットえらび */
@@ -324,7 +326,7 @@
     font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:700;
     font-size:clamp(2.5rem,11.5vw,3.3rem);line-height:1.15;letter-spacing:.01em}
   .door-title-rule{margin-top:.95rem;width:4.5rem;height:3px;border-radius:999px;
-    background:linear-gradient(90deg,#b9e4cd,#6fc7a5,#5cc4b4);opacity:.85}
+    background:linear-gradient(90deg,var(--accent),var(--accent-2));opacity:.85}
   .door-page .door-mastered{margin-top:1.25rem;display:flex;flex-direction:column;
     align-items:center}
   .door-page .door-mastered .label{font-size:.78rem;font-weight:800;
@@ -435,6 +437,7 @@
     padding:.6rem 1rem}
   @media (prefers-reduced-motion: reduce){
     .door-panel.opening,.door-panel.knocking,.pop-in,.float-star{animation:none}
+    body,.card{transition:none}
     .flip-inner,.progress-fill,.rainbow .fill{transition:none}
   }
 </style>
@@ -468,14 +471,90 @@ ALL_WORDS.forEach(function(w){ WORD_BY_ID[w.id] = w; });
 var SET_OF_WORD = {};
 WORD_SETS.forEach(function(s){ s.words.forEach(function(w){ SET_OF_WORD[w.id] = s; }); });
 
-/* ドアの色（パステル系）。ドアのページと名前の編集から選べて、ブラウザに保存される。
+/* ドアの色（パステル系＋モノトーンのグレー／白）。初回設定とプロフィール変更から
+   選べて、ブラウザに保存される。選んだ色に合わせてページ全体の配色も変わる。
    ホーム画面のアイコンは水色のドアで統一（色を変えてもアイコンは変わらない）。 */
 var DOOR_COLORS = [
   { value:"#8ecfff", label:"スカイ" }, { value:"#ffb7d5", label:"さくら" },
   { value:"#ff7ba9", label:"ピンク" }, { value:"#a78bfa", label:"ラベンダー" },
   { value:"#5fd68d", label:"ミント" }, { value:"#7fe3d2", label:"アクア" },
-  { value:"#ffc93c", label:"レモン" }, { value:"#ff9e6e", label:"ピーチ" }
+  { value:"#ffc93c", label:"レモン" }, { value:"#ff9e6e", label:"ピーチ" },
+  { value:"#b9bdc7", label:"グレー" }, { value:"#ffffff", label:"白" }
 ];
+/* ドアの色ごとの配色。背景・タイトル・アクセント・影まで、その色のパステルでそろえる。
+   light: [背景, 背景(淡), 枠線, アクセント, アクセント2, タイトル, 名言グレー, 淡い面, 影RGB]
+   dark:  [背景, カード面, 背景(淡), 枠線, アクセント, アクセント2, 名言グレー, 淡い面, ボタン1, ボタン2]
+   shades: Allバーの4段階（淡→濃）。文字色はグレー基調のまま、虹色は小さな線だけ。 */
+var DOOR_THEMES = {
+  "#8ecfff":{ shades:["#bcdcf7","#93c6f0","#6db3e8","#4a90c9"],
+    light:["#eaf3fd","#f3f9fe","#cfe4f7","#6db3e8","#7fc4e8","#4a90c9","#93a5b5","#e1eefa","74,130,180"],
+    dark:["#1c2733","#26333f","#212e3a","#3a4f63","#8ecfff","#7fc8e8","#a9bfd2","#2a3d4f","#4a90c9","#5aa7d6"] },
+  "#ffb7d5":{ shades:["#f9cfe0","#f4a9c8","#ef8fb8","#d96b9c"],
+    light:["#fdf0f5","#fef7fa","#f6d7e4","#ef8fb8","#f4a9c8","#d96b9c","#b09aa4","#fbe4ee","200,110,150"],
+    dark:["#2e2129","#3d2c36","#352630","#57404d","#ffb7d5","#f2a9c6","#c9aebc","#45313d","#d96b9c","#e58bb1"] },
+  "#ff7ba9":{ shades:["#f9c3d8","#f59abb","#f06a9c","#d64f83"],
+    light:["#fdeef4","#fef6f9","#f8d3e0","#f06a9c","#f58fb4","#d64f83","#b0939e","#fbdfe9","205,90,140"],
+    dark:["#2f1f28","#3f2a35","#37242e","#5c3d4c","#ff9ec2","#ffb7d5","#cda9b8","#472f3c","#d64f83","#e56b9c"] },
+  "#a78bfa":{ shades:["#d5c8f7","#bda6f2","#9a7fe8","#7c5cd6"],
+    light:["#f1eefc","#f7f5fe","#ddd3f7","#9a7fe8","#b39df0","#7c5cd6","#a29ab2","#e7e0fa","130,105,205"],
+    dark:["#262238","#332d4a","#2c2740","#4a4170","#bda6f7","#cdbcf8","#b6add0","#3a3358","#7c5cd6","#9378e0"] },
+  "#5fd68d":{ shades:["#b9e4cd","#93d6b8","#6fc7a5","#4fb59b"],
+    light:["#eaf4ee","#eff7f2","#cfe9db","#6fc7a5","#5cc4b4","#57b58f","#98a29d","#e2f2e9","63,120,92"],
+    dark:["#1d2b24","#293a31","#24362c","#3d5547","#7fd1ae","#63cdbc","#a7bab0","#2c4238","#4fae8a","#45a894"] },
+  "#7fe3d2":{ shades:["#b2ece2","#82dccb","#4fc4b2","#35a894"],
+    light:["#e9faf7","#f2fcfa","#c8f0e8","#4fc4b2","#63d0be","#35a894","#8fa8a3","#dcf5f0","55,160,145"],
+    dark:["#1b2b2a","#263a38","#213331","#3a5754","#7fe3d2","#63d8c4","#a5c4be","#2a4441","#35a894","#3fb8a4"] },
+  "#ffc93c":{ shades:["#f7df9e","#f2cb66","#e3ac33","#bd8c1c"],
+    light:["#fdf6e0","#fefaf0","#f3e3b3","#e3ac33","#eebf4e","#bd8c1c","#ada184","#faf0d2","190,150,50"],
+    dark:["#2d281a","#3d3724","#35301f","#5a5138","#ffd166","#f2cb66","#c6bb9c","#47402a","#bd8c1c","#d9a62e"] },
+  "#ff9e6e":{ shades:["#f9cdb2","#f6ab82","#f08a54","#d96f3a"],
+    light:["#fdf1e9","#fef7f2","#f6dbc9","#f08a54","#f5a173","#d96f3a","#b09a8d","#fbe7d9","205,120,75"],
+    dark:["#2f241d","#403127","#382b22","#5c4636","#ffb287","#ff9e6e","#cbb2a2","#4a382b","#d96f3a","#e88452"] },
+  "#b9bdc7":{ shades:["#d3d7de","#b9bec8","#8a909c","#666d79"],
+    light:["#f0f1f4","#f6f7f9","#dde0e6","#8a909c","#a3a9b5","#666d79","#9aa0ab","#e6e8ed","90,95,110"],
+    dark:["#232529","#303338","#2a2c30","#45484f","#c3c8d1","#a3a9b5","#aeb3bc","#383b41","#666d79","#848b97"] },
+  "#ffffff":{ shades:["#d9d9de","#b5b5bc","#7a7b84","#3f4046"],
+    light:["#f7f7f8","#ffffff","#e3e3e8","#55565e","#7a7b84","#3f4046","#a3a3ab","#ededf0","60,60,70"],
+    dark:["#1e1e21","#2b2b2f","#252528","#414146","#f2f2f4","#c9c9cf","#b5b5bb","#333338","#3f4046","#5a5b62"] }
+};
+var currentDoorColor = "#8ecfff";
+var currentTheme = DOOR_THEMES[currentDoorColor];
+var currentBtnColor = "#6db3e8";
+function themeShades(){ return currentTheme.shades; }
+function themeBtnColor(){ return currentBtnColor; }
+/* ドアの色の配色をページ全体に反映する（ライト／ダーク両対応） */
+function applyTheme(color){
+  if(!DOOR_THEMES[color]) color = "#8ecfff";
+  currentDoorColor = color;
+  currentTheme = DOOR_THEMES[color];
+  var dark = !!(window.matchMedia &&
+    window.matchMedia("(prefers-color-scheme: dark)").matches);
+  var root = document.documentElement.style;
+  function set(name, value){ root.setProperty(name, value); }
+  if(dark){
+    var d = currentTheme.dark;
+    set("--bg", d[0]); set("--surface", d[1]); set("--surface-alt", d[2]);
+    set("--border", d[3]); set("--accent", d[4]); set("--accent-2", d[5]);
+    set("--title", d[4]); set("--quote-dim", d[6]); set("--accent-soft", d[7]);
+    set("--btn-1", d[8]); set("--btn-2", d[9]);
+    set("--shadow", "0 4px 14px rgba(0,0,0,.35)");
+    set("--shadow-lg", "0 10px 28px rgba(0,0,0,.45)");
+    currentBtnColor = d[8];
+  }else{
+    var l = currentTheme.light;
+    set("--bg", l[0]); set("--surface", "#ffffff"); set("--surface-alt", l[1]);
+    set("--border", l[2]); set("--accent", l[3]); set("--accent-2", l[4]);
+    set("--title", l[5]); set("--quote-dim", l[6]); set("--accent-soft", l[7]);
+    set("--btn-1", l[3]); set("--btn-2", l[4]);
+    set("--shadow", "0 4px 14px rgba(" + l[8] + ",.12)");
+    set("--shadow-lg", "0 10px 28px rgba(" + l[8] + ",.18)");
+    currentBtnColor = l[3];
+  }
+  var metas = document.querySelectorAll('meta[name="theme-color"]');
+  for(var i = 0; i < metas.length; i++){
+    metas[i].setAttribute("content", dark ? currentTheme.dark[0] : currentTheme.light[0]);
+  }
+}
 var FLAG_COLOR = "#e2703a";
 var MASTERED_LEVEL = 1;
 var MAX_LEVEL = 3;
@@ -950,7 +1029,7 @@ function doorVisual(color, opening, knocking, large){
     (opening ? " opening" : knocking ? " knocking" : "")+
     '" style="background:linear-gradient(160deg,'+color+' 0%,'+color+'cc 55%,'+color+'99 100%)">'+
     '<div class="door-inner"></div><div class="door-inner2"></div>'+
-    '<div class="door-knob" style="color:'+color+'">'+icon("key","icon-sm")+"</div></div>"+
+    '<div class="door-knob" style="color:var(--title)">'+icon("key","icon-sm")+"</div></div>"+
     '<div class="door-shadow"></div></div>';
 }
 function doorColorOf(p){ return (p && (p.doorColor || p.color)) || "#8ecfff"; }
@@ -970,16 +1049,16 @@ function renderSetup(){
         icon("sparkles","icon-sm")+"TOEIC Word Atelier</p>"+
       '<h1 style="font-size:1.6rem">はじめまして！</h1>'+
       '<p class="dim small" style="margin-top:.45rem;line-height:1.7">'+
-        "あなたのお部屋を作ろう。<br>名前とドアの色を選んでね ✨</p>"+
+        "あなたのお部屋を作ろう。<br>名前とドアの色を選んでね。色に合わせて<br>お部屋全体の配色も変わるよ ✨</p>"+
     "</div>"+
     '<div class="setup-door">'+doorVisual(setupState.color, false, false, true)+"</div>"+
     '<section class="card" style="margin-top:1.25rem">'+
       '<label class="field-label" for="setup-name" style="margin-top:0">あなたの名前</label>'+
       '<input class="field" id="setup-name" type="text" maxlength="20" value="'+
         esc(setupState.name)+'" placeholder="例：さくら" autocomplete="off" />'+
-      '<p class="field-label">ドアの色</p>'+doorColorRow(setupState.color)+
+      '<p class="field-label">ドアの色・お部屋の配色</p>'+doorColorRow(setupState.color)+
       '<button type="button" class="btn" data-act="setup-start" '+
-        'style="margin-top:1.25rem;background:linear-gradient(135deg,#ff7ba9,#8f7ff5)">'+
+        'style="margin-top:1.25rem;background:linear-gradient(135deg,var(--btn-1),var(--btn-2))">'+
         icon("doorClosed")+"このドアで始める</button>"+
       '<p class="small dim bold center" style="margin-top:.75rem;line-height:1.7">'+
         "名前と色は、あとからメニューで変えられるよ。</p>"+
@@ -993,6 +1072,7 @@ function finishSetup(){
   p.name = name || "あなた";
   p.doorColor = setupState.color;
   saveDB();
+  applyTheme(p.doorColor);
   setupState.active = false;
   doorPageState = { knocks:0, opening:false,
                     quoteIndex:Math.floor(Math.random() * QUOTES.length) };
@@ -1061,7 +1141,7 @@ function renderDoorPage(){
     : "トントン… あと1回";
   var dots = [0,1,2].map(function(i){
     return '<span class="knock-dot" aria-hidden="true"'+
-      (i < knocks || doorPageState.opening ? ' style="background:'+color+';border-color:'+color+'"' : "")+
+      (i < knocks || doorPageState.opening ? ' style="background:var(--accent);border-color:var(--accent)"' : "")+
       "></span>";
   }).join("");
   var quoteLines = doorQuoteLines(quote[0]);
@@ -1081,7 +1161,7 @@ function renderDoorPage(){
       '<p class="door-mastered">'+
         '<span class="label">今までおぼえた単語</span>'+
         '<span class="door-mastered-row">'+
-          '<span class="num" style="color:'+color+'">'+mastered.toLocaleString("ja-JP")+"</span>"+
+          '<span class="num" style="color:var(--title)">'+mastered.toLocaleString("ja-JP")+"</span>"+
           '<span class="door-mastered-total">/ '+TOTAL_WORDS.toLocaleString("ja-JP")+" 語</span>"+
         "</span>"+
       "</p>"+
@@ -1123,11 +1203,13 @@ function setDoorColor(color){
     var setupNameEl = document.getElementById("setup-name");
     if(setupNameEl) setupState.name = setupNameEl.value;
     setupState.color = color;
+    applyTheme(color);
     renderSetup();
     return;
   }
   p.doorColor = color;
   saveDB();
+  applyTheme(color);
   if(homeState.editingName){
     var nameEl = document.getElementById("edit-name");
     if(nameEl) homeState.editName = nameEl.value;
@@ -1262,7 +1344,7 @@ function scopeInfo(){
     label:isAll ? "All（全レベル）" : scopeSet.targetScore+"点セット",
     mastered:isAll ? masteredAll : scopePer.mastered,
     total:isAll ? TOTAL_WORDS : scopePer.total,
-    color:isAll ? "#6fc7a5" : scopeSet.color
+    color:isAll ? themeBtnColor() : scopeSet.color
   };
 }
 /* レベルボタン（トップの進捗カードだけ）：自分のレベル以下とAllが選べる。
@@ -1303,8 +1385,8 @@ function levelBtnsHtml(info){
       '" data-act="practice-scope" data-scope="all"'+
       ' aria-pressed="'+info.isAll+'" '+
       'aria-label="All（全レベル）で練習する" '+
-      'style="'+(info.isAll ? "background:linear-gradient(135deg,#6fc7a5,#5cc4b4)"
-                        : "box-shadow:inset 0 0 0 2px #6fc7a5")+'">All'+
+      'style="'+(info.isAll ? "background:linear-gradient(135deg,var(--btn-1),var(--btn-2))"
+                        : "box-shadow:inset 0 0 0 2px var(--accent)")+'">All'+
       '<span class="level-btn-sub">全レベル</span></button>'+
     "</div>"+
     '<p class="level-btn-note">'+note+"</p>";
@@ -1418,11 +1500,11 @@ function renderHome(){
 
   var levelBtns = levelBtnsHtml(info);
 
-  var mintShades = ["#b9e4cd", "#93d6b8", "#6fc7a5", "#4fb59b"];
+  var barShades = themeShades();
   var allBar = '<div class="rainbow" role="img" aria-label="全'+TOTAL_WORDS+"語のうち "+mastered+' 語おぼえました">'+
     WORD_SETS.map(function(set, i){
       return '<div style="width:'+(100 / WORD_SETS.length)+'%"><div class="fill" style="width:'+
-        (per[i].ratio * 100)+"%;background:"+mintShades[i]+'"></div></div>';
+        (per[i].ratio * 100)+"%;background:"+barShades[i]+'"></div></div>';
     }).join("")+"</div>";
 
   /* バーと語数は、選んだ範囲の中での進み具合 */
@@ -1440,13 +1522,13 @@ function renderHome(){
   /* トップの大きなボタンは「単語」と「文章」の2つだけ。中で練習が分かれる */
   var bigBtns = '<div class="big-btns two">'+
     '<button type="button" class="big-btn" data-act="category" data-cat="word" '+
-      'style="background:linear-gradient(135deg,#6fc7a5,#5cc4b4)">'+
+      'style="background:linear-gradient(135deg,var(--btn-1),var(--btn-2))">'+
       '<span class="big-icon">'+icon("layers")+"</span>"+
       '<span class="big-text"><span class="big-title">単語</span>'+
       '<span class="big-sub">'+scopeLabel+' ・ 単語帳／フラッシュカード／クイズ</span></span>'+
       '<span class="big-chev">'+icon("chevR")+"</span></button>"+
     '<button type="button" class="big-btn" data-act="category" data-cat="sentence" '+
-      'style="background:linear-gradient(135deg,#6fc7a5,#5cc4b4)">'+
+      'style="background:linear-gradient(135deg,var(--btn-1),var(--btn-2))">'+
       '<span class="big-icon">'+icon("message")+"</span>"+
       '<span class="big-text"><span class="big-title">文章</span>'+
       '<span class="big-sub">'+scopeLabel+' ・ 意味／穴埋め／品詞／和訳</span></span>'+
@@ -1539,7 +1621,7 @@ function renderHome(){
     '<div class="home-head"><div style="display:flex;align-items:center;gap:.75rem;min-width:0">'+
       '<span class="avatar-door" style="background:'+doorColorOf(p)+'" aria-hidden="true">'+
         '<span class="avatar-door-inner"></span><span class="avatar-door-inner2"></span>'+
-        '<span class="avatar-door-knob" style="color:'+doorColorOf(p)+'">'+icon("key")+"</span></span>"+
+        '<span class="avatar-door-knob" style="color:var(--title)">'+icon("key")+"</span></span>"+
       '<div><p class="xbold" style="line-height:1.25">'+esc(p.name)+" のお部屋</p>"+
       '<p class="dim" style="font-size:.78rem">おかえりなさい ✨</p></div></div>'+
       '<button type="button" class="pill-btn" data-act="edit-name">'+icon("pencil","icon-sm")+"プロフィール変更</button></div>"+
@@ -1549,7 +1631,9 @@ function renderHome(){
           '<label class="field-label" for="edit-name">あなたの名前</label>'+
           '<input class="field" id="edit-name" type="text" maxlength="20" value="'+
             esc(homeState.editName)+'" autocomplete="off" />'+
-          '<p class="field-label">ドアの色</p>'+doorColorRow(doorColorOf(p))+
+          '<p class="field-label">ドアの色・お部屋の配色</p>'+doorColorRow(doorColorOf(p))+
+          '<p class="small dim bold center" style="margin-top:.6rem;line-height:1.7">'+
+            "色を選ぶと、お部屋全体の配色もその色に変わるよ。</p>"+
           '<div class="two-btns">'+
             '<button type="button" class="btn btn-outline" data-act="name-cancel">やめておく</button>'+
             '<button type="button" class="btn" data-act="name-save" style="background:var(--accent)">保存する</button>'+
@@ -1585,7 +1669,7 @@ function renderReview(setId){
   var p = me(); if(!p) return;
   var isFlagged = setId === "flagged";
   var title = isFlagged ? "チェックした単語を復習" : "苦手な単語を復習";
-  var color = isFlagged ? FLAG_COLOR : "#6fc7a5";
+  var color = isFlagged ? FLAG_COLOR : "var(--accent)";
   var count = deckFor(setId).length;
   var desc = isFlagged
     ? "正解したけど自信がなかった単語だよ。もう一度やって、自信をつけよう。"
@@ -1630,28 +1714,6 @@ function renderReview(setId){
   "</main>";
 }
 
-/* ===== レベル判定の説明 ===== */
-function renderPlacementIntro(){
-  var p = me(); if(!p) return;
-  var isFresh = Object.keys(p.data.progress).length === 0 && p.data.quizzes.length === 0;
-  app.innerHTML = "<main>"+
-    '<div class="screen-head"><button type="button" class="back-btn" data-act="home" aria-label="お部屋にもどる">'+
-      icon("arrowLeft")+"</button>"+
-      '<h1 style="font-size:1.3rem;margin:0;display:flex;align-items:center;gap:.5rem">'+
-      '<span style="color:#ff7ba9;display:inline-flex">'+icon("target")+"</span>"+
-      (isFresh ? "はじめてのレベル判定" : "レベル判定")+"</h1></div>"+
-    '<section class="placement-card"><p class="small bold" style="line-height:1.85">'+
-      "もう知っている単語は、最初から覚え直さなくて大丈夫。"+
-      "レベル判定クイズ（全"+(WORD_SETS.length * 5)+"問）を受けると、結果画面でスタートするレベルを選べて、"+
-      "それより下のセットを「おぼえた！」にしてスキップできます（990点セット自体はスキップされません）。"+
-      "決めたレベルが「自分のレベル」になって、トップで自分のレベル以下のセットかAll（全レベル）を選んで練習できます。"+
-      "決めたセットを全部おぼえたら、次のレベルへ進めます。"+
-      (isFresh ? "" : " いつでも受け直せて、スキップ済みの単語はそのまま残ります。")+"</p>"+
-      '<button type="button" class="btn" data-act="placement-start" style="margin-top:1rem;background:#ff7ba9">'+
-        icon("sparkles")+"レベル判定クイズを受ける</button></section>"+
-  "</main>";
-}
-
 /* ===== カード・クイズ共通 ===== */
 function deckFor(setId){
   var data = myData();
@@ -1670,7 +1732,7 @@ function deckFor(setId){
 function deckColor(setId, kind){
   if(setId === "review") return "#ff7ba9";
   if(setId === "flagged") return FLAG_COLOR;
-  if(setId === "all") return "#6fc7a5";
+  if(setId === "all") return themeBtnColor();
   var set = WORD_SETS.filter(function(s){ return s.id === setId; })[0];
   return set ? set.color : "#ff7ba9";
 }
@@ -1699,7 +1761,7 @@ function screenHead(title, color, index, total){
       ' aria-label="'+(backCat ? (backCat === "word" ? "単語" : "文章")+"にもどる" : "お部屋にもどる")+'">'+
       icon("arrowLeft")+"</button>"+
     '<div class="grow"><p class="title">'+esc(title)+"</p>"+
-    '<div class="progress-track" style="margin-top:.3rem;height:.6rem"><div class="progress-fill mint-fill" style="width:'+
+    '<div class="progress-track" style="margin-top:.3rem;height:.6rem"><div class="progress-fill accent-fill" style="width:'+
       pct+'%"></div></div></div>'+
     '<span class="count">'+Math.min(index + 1, total)+" / "+total+"</span></div>";
 }
@@ -3290,7 +3352,7 @@ function renderBook(){
       (filter === "flagged" ? "チェックした単語" : "単語帳")+"</h1>"+
       (scopeLabel
         ? '<span class="scope-chip" style="background:'+
-          (bookState.scope === "all" ? "#6fc7a5" : scopeSets[0].color)+'">'+scopeLabel+"</span>"
+          (bookState.scope === "all" ? themeBtnColor() : scopeSets[0].color)+'">'+scopeLabel+"</span>"
         : "")+"</div>"+
     '<div class="filter-row" role="group" aria-label="単語の絞り込み">'+
       BOOK_FILTERS.map(function(f){
@@ -3512,8 +3574,8 @@ app.addEventListener("click", function(ev){
       startSentence(btn.getAttribute("data-set"), btn.getAttribute("data-mode") || "meaning");
       break;
     case "advance-level": advanceLevel(); break;
-    case "placement": renderPlacementIntro(); scrollTop(); break;
-    case "placement-start": startPlacement(); break;
+    /* レベル判定は解説ページなしで、そのままクイズ開始 */
+    case "placement": startPlacement(); break;
     case "book":
       bookState = { filter:btn.getAttribute("data-filter") || "all", openId:null,
                     scope:btn.getAttribute("data-scope") || null,
@@ -3591,6 +3653,13 @@ app.addEventListener("click", function(ev){
    その日（朝7時切り替え）最初に開いたときだけドアのページを表示し、
    2回目以降は直接ホームへ進む。 */
 (function init(){
+  applyTheme(IS_FIRST_LAUNCH ? setupState.color : doorColorOf(me()));
+  if(window.matchMedia){
+    var mq = window.matchMedia("(prefers-color-scheme: dark)");
+    var onSchemeChange = function(){ applyTheme(currentDoorColor); };
+    if(mq.addEventListener) mq.addEventListener("change", onSchemeChange);
+    else if(mq.addListener) mq.addListener(onSchemeChange);
+  }
   var lastDoorDay = null;
   try{ lastDoorDay = window.localStorage.getItem(DOOR_DAY_KEY); }catch(e){}
   try{ window.sessionStorage.removeItem("toeic-word-game-shared-session"); }catch(e){}
