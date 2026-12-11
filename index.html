@@ -749,7 +749,8 @@ function bookmarkIcon(filled, color){
 /* ===== 状態 ===== */
 var app = document.getElementById("app");
 var homeState = { confirmReset:false, advancedTo:null, editingName:false,
-                  editName:"", shareMsg:null, shareText:null };
+                  editName:"", shareMsg:null, shareText:null,
+                  shareImage:null, shareImageName:"", shareBlob:null };
 /* ドアのページの状態（ノック回数・開いている途中・その日の名言） */
 var doorPageState = { knocks:0, opening:false, quoteIndex:0 };
 /* 初回設定（名前・ドアの色）の状態 */
@@ -1281,7 +1282,7 @@ function copyTextFallback(text){
     return !!ok;
   }catch(e){ return false; }
 }
-function shareProgress(){
+function shareProgressText(){
   var text = buildProgressText();
   homeState.shareText = null;
   function showShareFeedback(){
@@ -1321,6 +1322,415 @@ function shareProgress(){
     });
   }else{
     copyIt();
+  }
+}
+
+/* ===== 進捗の画像共有 =====
+   共有ボタンを押すと、ホーム上部（タイトル〜単語・文章ボタン）を
+   画像にして共有する。「おかえりなさい ✨」のところだけ
+   「〇年〇月〇日の記録」に変える。画像共有ができない環境では
+   画像を表示して保存・共有できるようにし、それも無理なら
+   今までのテキスト共有に落とす。 */
+function shareDateLabel(){
+  var d = new Date();
+  return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日の記録";
+}
+function clearShareImage(){
+  if(homeState.shareImage){
+    try{ URL.revokeObjectURL(homeState.shareImage); }catch(e){}
+    homeState.shareImage = null;
+  }
+  homeState.shareBlob = null;
+}
+function drawShareImage(done){
+  var p = me();
+  if(!p){ done(null); return; }
+  try{
+    var info = scopeInfo();
+    var per = info.per;
+    var quote = QUOTES[displayedQuoteIndex()];
+    var dark = !!(window.matchMedia &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches);
+    var th = currentTheme;
+    var C = dark ? {
+      bg:th.dark[0], bgAlt:th.dark[2], surface:th.dark[1], border:th.dark[3],
+      accent:th.dark[4], accent2:th.dark[5], title:th.dark[4],
+      quoteDim:th.dark[6], btn1:th.dark[8], btn2:th.dark[9],
+      text:"#ededf1", dim:"#ababb5", shadow:"rgba(0,0,0,.35)"
+    } : {
+      bg:th.light[0], bgAlt:th.light[1], surface:"#ffffff", border:th.light[2],
+      accent:th.light[3], accent2:th.light[4], title:th.light[5],
+      quoteDim:th.light[6], btn1:th.light[3], btn2:th.light[4],
+      text:"#4c4c54", dim:"#6d7268", shadow:"rgba(" + th.light[8] + ",.20)"
+    };
+    var FONT = '"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif';
+    var SERIF = 'Georgia,"Times New Roman",serif';
+    function font(weight, size, serif){
+      return (serif ? "italic " : "") + weight + " " + size + "px " +
+        (serif ? SERIF : FONT);
+    }
+
+    var W = 900, PAD = 54, CW = W - PAD * 2;
+    /* 名言の折り返し（作者名は名言に続けて出す） */
+    var measure = document.createElement("canvas").getContext("2d");
+    measure.font = font(700, 40, true);
+    var quoteLines = [], line = "";
+    ("“" + quote[0] + "”").split(" ").forEach(function(word){
+      var next = line ? line + " " + word : word;
+      if(line && measure.measureText(next).width > CW - 24){
+        quoteLines.push(line); line = word;
+      }else{
+        line = next;
+      }
+    });
+    if(line) quoteLines.push(line);
+    var authorText = "— " + quote[2].toUpperCase();
+    measure.font = font(800, 23);
+    var authorW = measure.measureText(authorText).width + authorText.length * 3;
+    measure.font = font(700, 40, true);
+    var lastLineW = measure.measureText(quoteLines[quoteLines.length - 1]).width;
+    var authorInline = lastLineW + 18 + authorW <= CW - 24;
+    var quoteH = quoteLines.length * 56 + (authorInline ? 0 : 42);
+
+    /* レベルアップのお知らせ行（ホームに出ているときだけ画像にも入れる） */
+    var curIdx = info.curIdx;
+    var levelMsg = null, levelMsgColor = C.dim;
+    if(homeState.advancedTo){
+      levelMsg = "🎉 " + homeState.advancedTo +
+        "点レベルに進んだよ！新しい単語に挑戦しよう";
+      levelMsgColor = WORD_SETS[curIdx].color;
+    }else if(per[curIdx].ratio >= 1 && curIdx < WORD_SETS.length - 1){
+      levelMsg = "🎉 " + WORD_SETS[curIdx].targetScore +
+        "点セットを全部おぼえたよ！次の" +
+        WORD_SETS[curIdx + 1].targetScore + "点レベルへ進もう";
+      levelMsgColor = WORD_SETS[curIdx].color;
+    }else if(per[curIdx].ratio >= 1){
+      levelMsg = "👑 990点セットまで全部おぼえたよ！コンプリート！";
+      levelMsgColor = WORD_SETS[curIdx].color;
+    }
+
+    var cardH = 42 + 42 + 14 + 112 + 32 + 98 + 24 + 52 +
+      (levelMsg ? 64 : 0) + 42;
+    var H = 54 + 38 + 8 + 94 + 20 + 6 + 42 + 104 + 46 + 6 + 32 + quoteH +
+      50 + cardH + 38 + 214 + 58;
+
+    var scale = 2;
+    var canvas = document.createElement("canvas");
+    canvas.width = W * scale;
+    canvas.height = H * scale;
+    var ctx = canvas.getContext("2d");
+    ctx.scale(scale, scale);
+
+    function rr(x, y, w, h, r){
+      var tl = Array.isArray(r) ? r[0] : r, tr = Array.isArray(r) ? r[1] : r,
+          br = Array.isArray(r) ? r[2] : r, bl = Array.isArray(r) ? r[3] : r;
+      ctx.beginPath();
+      ctx.moveTo(x + tl, y);
+      ctx.lineTo(x + w - tr, y); ctx.arcTo(x + w, y, x + w, y + tr, tr);
+      ctx.lineTo(x + w, y + h - br); ctx.arcTo(x + w, y + h, x + w - br, y + h, br);
+      ctx.lineTo(x + bl, y + h); ctx.arcTo(x, y + h, x, y + h - bl, bl);
+      ctx.lineTo(x, y + tl); ctx.arcTo(x, y, x + tl, y, tl);
+      ctx.closePath();
+    }
+    function fillRR(x, y, w, h, r, fill){
+      rr(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill();
+    }
+    function text(str, x, y, f, color, align){
+      ctx.font = f; ctx.fillStyle = color;
+      ctx.textAlign = align || "left"; ctx.textBaseline = "middle";
+      ctx.fillText(str, x, y);
+    }
+    function drawIcon(name, cx, cy, size, color){
+      ctx.save();
+      ctx.translate(cx - size / 2, cy - size / 2);
+      ctx.scale(size / 24, size / 24);
+      ctx.strokeStyle = color; ctx.lineWidth = 2;
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      /* ICON_PATHS は <path d="..."/> の集まりなので、d の中身だけ取り出す */
+      var path = new Path2D();
+      (ICON_PATHS[name].match(/d="[^"]+"/g) || []).forEach(function(m){
+        path.addPath(new Path2D(m.slice(3, -1)));
+      });
+      (ICON_PATHS[name].match(/<circle[^>]*>/g) || []).forEach(function(m){
+        function attr(key){
+          var hit = m.match(new RegExp(key + '="([\\d.]+)"'));
+          return hit ? parseFloat(hit[1]) : 0;
+        }
+        path.moveTo(attr("cx") + attr("r"), attr("cy"));
+        path.arc(attr("cx"), attr("cy"), attr("r"), 0, Math.PI * 2);
+      });
+      ctx.stroke(path);
+      ctx.restore();
+    }
+    function shadowOn(){
+      ctx.shadowColor = C.shadow; ctx.shadowBlur = 34; ctx.shadowOffsetY = 12;
+    }
+    function shadowOff(){
+      ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    }
+    function diagGrad(x, y, w, h){
+      var g = ctx.createLinearGradient(x, y, x + w, y + h);
+      g.addColorStop(0, C.btn1); g.addColorStop(1, C.btn2);
+      return g;
+    }
+
+    /* 背景 */
+    var bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, C.bg);
+    bgGrad.addColorStop(0.55, C.bgAlt);
+    bgGrad.addColorStop(1, C.bg);
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    var y = 54;
+    /* タイトル */
+    try{ ctx.letterSpacing = "13px"; }catch(e){}
+    ctx.font = font(800, 29);
+    var toeicW = ctx.measureText("TOEIC").width;
+    text("TOEIC", W / 2 + 7, y + 19, font(800, 29), C.dim, "center");
+    try{ ctx.letterSpacing = "0px"; }catch(e){}
+    drawIcon("sparkles", W / 2 - toeicW / 2 - 36, y + 19, 30, C.title);
+    drawIcon("sparkles", W / 2 + toeicW / 2 + 36, y + 19, 30, C.title);
+    y += 38 + 8;
+    text("Word Atelier", W / 2, y + 47, font(700, 78, true), C.title, "center");
+    y += 94 + 20;
+    var ruleGrad = ctx.createLinearGradient(W / 2 - 56, 0, W / 2 + 56, 0);
+    ruleGrad.addColorStop(0, C.accent); ruleGrad.addColorStop(1, C.accent2);
+    ctx.globalAlpha = 0.85;
+    fillRR(W / 2 - 56, y, 112, 6, 3, ruleGrad);
+    ctx.globalAlpha = 1;
+    y += 6 + 42;
+
+    /* ドアのアイコン・名前・日付の記録 */
+    shadowOn();
+    fillRR(PAD, y, 76, 104, [38, 38, 18, 18], doorColorOf(p));
+    shadowOff();
+    ctx.strokeStyle = "rgba(255,255,255,.42)"; ctx.lineWidth = 6;
+    rr(PAD + 12, y + 24, 52, 48, [26, 26, 14, 14]); ctx.stroke();
+    rr(PAD + 12, y + 74, 52, 16, 10); ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(PAD + 56, y + 54, 15, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.fill();
+    drawIcon("key", PAD + 56, y + 54, 16, C.title);
+    var roomName = p.name + " のお部屋";
+    ctx.font = font(800, 37);
+    while(roomName.length > 2 &&
+          ctx.measureText(roomName).width > CW - 102){
+      roomName = roomName.slice(0, -2) + "…";
+    }
+    text(roomName, PAD + 102, y + 34, font(800, 37), C.text);
+    text(shareDateLabel(), PAD + 102, y + 76, font(700, 28), C.dim);
+    y += 104 + 46;
+
+    /* 虹色の線と名言 */
+    var rainbow = ["#ff8fab", "#ffb26b", "#ffd166", "#7bd88f", "#6ec6ff", "#b79ced"];
+    var rainbowGrad = ctx.createLinearGradient(W / 2 - 52, 0, W / 2 + 52, 0);
+    rainbow.forEach(function(c, i){
+      rainbowGrad.addColorStop(i / (rainbow.length - 1), c);
+    });
+    fillRR(W / 2 - 52, y, 104, 6, 3, rainbowGrad);
+    y += 6 + 32;
+    quoteLines.forEach(function(quoteLine, i){
+      var ly = y + 28 + i * 56;
+      var isLast = i === quoteLines.length - 1;
+      if(isLast && authorInline){
+        var totalW = lastLineW + 18 + authorW;
+        var startX = W / 2 - totalW / 2;
+        text(quoteLine, startX + lastLineW / 2, ly,
+             font(700, 40, true), C.quoteDim, "center");
+        try{ ctx.letterSpacing = "3px"; }catch(e){}
+        text(authorText, startX + lastLineW + 18, ly + 4,
+             font(800, 23), C.quoteDim);
+        try{ ctx.letterSpacing = "0px"; }catch(e){}
+      }else{
+        text(quoteLine, W / 2, ly, font(700, 40, true), C.quoteDim, "center");
+      }
+    });
+    if(!authorInline){
+      try{ ctx.letterSpacing = "3px"; }catch(e){}
+      text(authorText, W / 2 + 2, y + quoteLines.length * 56 + 21,
+           font(800, 23), C.quoteDim, "center");
+      try{ ctx.letterSpacing = "0px"; }catch(e){}
+    }
+    y += quoteH + 50;
+
+    /* 覚えた単語のカード */
+    shadowOn();
+    fillRR(PAD, y, CW, cardH, 48, C.surface);
+    shadowOff();
+    var ix = PAD + 42, iw = CW - 84, cy = y + 42;
+    drawIcon("sparkles", ix + 15, cy + 21, 30, C.accent);
+    text("覚えた単語", ix + 40, cy + 21, font(800, 31), C.dim);
+    ctx.font = font(800, 25);
+    var chipW = ctx.measureText(info.label).width + 46;
+    fillRR(ix + iw - chipW, cy, chipW, 42, 21, info.color);
+    text(info.label, ix + iw - chipW / 2, cy + 22, font(800, 25), "#fff", "center");
+    cy += 42 + 14;
+    var bigNum = String(info.mastered);
+    text(bigNum, ix, cy + 58, font(800, 104), C.text);
+    ctx.font = font(800, 104);
+    var bigW = ctx.measureText(bigNum).width;
+    text("/ " + info.total + " 語", ix + bigW + 16, cy + 80,
+         font(800, 38), C.dim);
+    var levelText = "Level " + ptLevel(myPt());
+    ctx.font = font(800, 38);
+    var levelW = ctx.measureText(levelText).width;
+    drawIcon("trophy", ix + iw - levelW - 30, cy + 80, 34, "#ffc93c");
+    text(levelText, ix + iw, cy + 80, font(800, 38), C.text, "right");
+    cy += 112 + 32;
+
+    /* レベルボタン（600 / 730 / 860 / 990 / All） */
+    var btnGap = 14, btnW = (iw - btnGap * 4) / 5, btnH = 98;
+    var levelItems = WORD_SETS.map(function(set, i){
+      return {
+        label:String(set.targetScore), color:set.color,
+        sub:i === curIdx ? "自分のレベル" : i < curIdx ? "復習" : "まだ",
+        selected:info.scope === set.id, disabled:i > curIdx
+      };
+    });
+    levelItems.push({
+      label:"All", color:null, sub:"全レベル",
+      selected:info.isAll, disabled:false
+    });
+    levelItems.forEach(function(item, i){
+      var bx = ix + i * (btnW + btnGap);
+      ctx.globalAlpha = item.disabled ? 0.38 : 1;
+      if(item.selected){
+        shadowOn();
+        fillRR(bx, cy, btnW, btnH, 49,
+               item.color || diagGrad(bx, cy, btnW, btnH));
+        shadowOff();
+      }else{
+        fillRR(bx, cy, btnW, btnH, 49, C.bg);
+        ctx.strokeStyle = item.disabled ? C.border : (item.color || C.accent);
+        ctx.lineWidth = 4;
+        rr(bx + 2, cy + 2, btnW - 4, btnH - 4, 47); ctx.stroke();
+      }
+      text(item.label, bx + btnW / 2, cy + 36, font(800, 35),
+           item.selected ? "#fff" : (item.disabled ? C.dim : C.text), "center");
+      text(item.sub, bx + btnW / 2, cy + 71, font(800, 20),
+           item.selected ? "rgba(255,255,255,.92)" : C.dim, "center");
+      ctx.globalAlpha = 1;
+    });
+    cy += btnH + 24;
+
+    /* 進捗バー */
+    ctx.save();
+    rr(ix, cy, iw, 52, 26); ctx.clip();
+    ctx.fillStyle = C.border;
+    ctx.fillRect(ix, cy, iw, 52);
+    if(info.isAll){
+      WORD_SETS.forEach(function(set, i){
+        ctx.fillStyle = set.color;
+        ctx.fillRect(ix + iw * i / WORD_SETS.length, cy,
+                     iw / WORD_SETS.length * per[i].ratio, 52);
+      });
+    }else{
+      ctx.fillStyle = info.color;
+      ctx.fillRect(ix, cy, iw * info.scopePer.ratio, 52);
+    }
+    ctx.restore();
+    cy += 52;
+    if(levelMsg){
+      var msgSize = 27;
+      ctx.font = font(800, msgSize);
+      while(msgSize > 18 && ctx.measureText(levelMsg).width > iw){
+        msgSize -= 1;
+        ctx.font = font(800, msgSize);
+      }
+      text(levelMsg, W / 2, cy + 38, font(800, msgSize), levelMsgColor, "center");
+    }
+    y += cardH + 38;
+
+    /* 単語・文章ボタン */
+    var bigGap = 26, bigW2 = (CW - bigGap) / 2, bigH = 214;
+    [{ icon:"layers", label:"単語" }, { icon:"message", label:"文章" }]
+      .forEach(function(item, i){
+        var bx = PAD + i * (bigW2 + bigGap);
+        shadowOn();
+        fillRR(bx, y, bigW2, bigH, 52, diagGrad(bx, y, bigW2, bigH));
+        shadowOff();
+        fillRR(bx + bigW2 / 2 - 48, y + 30, 96, 96, 32,
+               "rgba(255,255,255,.28)");
+        drawIcon(item.icon, bx + bigW2 / 2, y + 78, 54, "#fff");
+        text(item.label, bx + bigW2 / 2, y + 170, font(800, 50), "#fff", "center");
+      });
+
+    if(canvas.toBlob){
+      canvas.toBlob(function(blob){ done(blob || null); }, "image/png");
+    }else{
+      done(null);
+    }
+  }catch(e){
+    done(null);
+  }
+}
+function showShareImagePreview(blob, filename){
+  clearShareImage();
+  homeState.shareBlob = blob;
+  homeState.shareImageName = filename;
+  homeState.shareImage = URL.createObjectURL(blob);
+  homeState.shareMsg = null;
+  homeState.shareText = null;
+  renderHome();
+  var el = document.getElementById("share-feedback");
+  if(el && el.scrollIntoView) el.scrollIntoView({ block:"center" });
+}
+function shareImageFile(blob, filename, text, onFail){
+  var file = null;
+  try{ file = new File([blob], filename, { type:"image/png" }); }catch(e){}
+  if(file && window.navigator && navigator.share && navigator.canShare &&
+     navigator.canShare({ files:[file] })){
+    navigator.share({ title:"TOEIC Word Atelier", text:text, files:[file] })
+      .then(function(){
+        clearShareImage();
+        homeState.shareMsg = "共有したよ✨";
+        renderHome();
+        var el = document.getElementById("share-feedback");
+        if(el && el.scrollIntoView) el.scrollIntoView({ block:"center" });
+      }, function(err){
+        if(err && err.name === "AbortError") return;
+        onFail();
+      });
+    return true;
+  }
+  return false;
+}
+function shareProgress(){
+  var text = buildProgressText();
+  homeState.shareText = null;
+  function makeImage(){
+    drawShareImage(function(blob){
+      if(!blob){ shareProgressText(); return; }
+      var d = new Date();
+      var filename = "word-atelier-" + d.getFullYear() + "-" +
+        ("0" + (d.getMonth() + 1)).slice(-2) + "-" +
+        ("0" + d.getDate()).slice(-2) + ".png";
+      var shared = shareImageFile(blob, filename, text, function(){
+        showShareImagePreview(blob, filename);
+      });
+      if(!shared) showShareImagePreview(blob, filename);
+    });
+  }
+  /* 画像に使うフォントが読み込まれてから描く */
+  if(document.fonts && document.fonts.load){
+    Promise.all([
+      document.fonts.load('800 40px "M PLUS Rounded 1c"'),
+      document.fonts.load('700 40px "M PLUS Rounded 1c"'),
+      document.fonts.load('italic 700 40px Georgia')
+    ]).then(makeImage, makeImage);
+  }else{
+    makeImage();
+  }
+}
+function shareStoredImage(){
+  if(!homeState.shareBlob) return;
+  var blob = homeState.shareBlob;
+  var filename = homeState.shareImageName || "word-atelier.png";
+  var shared = shareImageFile(blob, filename, buildProgressText(), function(){});
+  if(!shared){
+    homeState.shareMsg = "この環境では画像の共有ができないみたい。保存して送ってね✨";
+    renderHome();
   }
 }
 
@@ -1556,7 +1966,7 @@ function renderHome(){
       '<span class="menu-badge" style="background:#f2b84b">'+unlockedQuotes+" / "+QUOTES.length+"</span>"+
       "</button>"+
     '<button type="button" class="menu-btn share-btn" data-act="share-progress" '+
-      'aria-label="進捗を共有する">'+
+      'aria-label="進捗を画像で共有する">'+
       '<span class="menu-icon" style="color:#35b5a0">'+icon("share")+'</span><span class="menu-label">共有</span>'+
       "</button>"+
     "</nav>";
@@ -1574,6 +1984,24 @@ function renderHome(){
   var shareHtml = (homeState.shareMsg
       ? '<p class="pop-in center xbold" id="share-feedback" role="status" style="margin-top:1rem;color:var(--ok-text)">'+
           esc(homeState.shareMsg)+"</p>"
+      : "")+
+    (homeState.shareImage
+      ? '<section class="pop-in card center" id="share-feedback" style="margin-top:1rem">'+
+          '<p class="small bold">記録の画像ができたよ✨</p>'+
+          '<img src="'+homeState.shareImage+'" alt="TOEIC Word Atelier の記録の画像" '+
+            'style="width:100%;max-width:22rem;border-radius:1rem;margin-top:.8rem;box-shadow:var(--shadow)" />'+
+          '<p class="small dim bold" style="margin-top:.7rem;line-height:1.7">'+
+            "画像を長押しして保存したり、下のボタンから共有・保存できるよ。</p>"+
+          '<div class="two-btns">'+
+            '<button type="button" class="btn" data-act="share-image-again" '+
+              'style="background:linear-gradient(135deg,var(--btn-1),var(--btn-2))">画像を共有する</button>'+
+            '<a class="btn btn-outline" href="'+homeState.shareImage+'" '+
+              'download="'+esc(homeState.shareImageName || "word-atelier.png")+'" '+
+              'style="text-decoration:none">保存する</a>'+
+          "</div>"+
+          '<button type="button" class="link-btn" data-act="share-close" '+
+            'style="margin-top:.8rem">閉じる</button>'+
+        "</section>"
       : "")+
     (homeState.shareText
       ? '<section class="pop-in card" id="share-feedback" style="margin-top:1rem">'+
@@ -3714,6 +4142,7 @@ app.addEventListener("click", function(ev){
       homeState.editingName = false;
       homeState.shareMsg = null;
       homeState.shareText = null;
+      clearShareImage();
       doorPageState = { knocks:0, opening:false,
                         quoteIndex:Math.floor(Math.random() * QUOTES.length) };
       renderDoorPage(); scrollTop(); break;
@@ -3728,7 +4157,9 @@ app.addEventListener("click", function(ev){
       renderReview(btn.getAttribute("data-set")); scrollTop(); break;
     case "door-color": setDoorColor(btn.getAttribute("data-color")); break;
     case "share-progress": shareProgress(); break;
-    case "share-close": homeState.shareText = null; renderHome(); break;
+    case "share-image-again": shareStoredImage(); break;
+    case "share-close":
+      homeState.shareText = null; clearShareImage(); renderHome(); break;
     case "edit-name": {
       var meNow = me();
       homeState.editingName = true;
@@ -3755,6 +4186,7 @@ app.addEventListener("click", function(ev){
       homeState.editingName = false;
       homeState.shareMsg = null;
       homeState.shareText = null;
+      clearShareImage();
       renderHome(); scrollTop(); break;
     case "cards": startCards(btn.getAttribute("data-set")); break;
     case "quiz": startQuiz(btn.getAttribute("data-set")); break;
