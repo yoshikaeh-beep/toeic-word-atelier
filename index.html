@@ -782,7 +782,49 @@ function bookmarkIcon(filled, color){
 var app = document.getElementById("app");
 var homeState = { confirmReset:false, advancedTo:null, editingName:false,
                   editName:"", shareMsg:null, shareText:null,
-                  shareImage:null, shareImageName:"", shareBlob:null };
+                  shareImage:null, shareImageName:"", shareBlob:null,
+                  warmMessage:null };
+/* ホームの「○○'s Room」の下に出るあたたかいメッセージ。
+   開くたびにランダムで1つ選んで、その間は変わらない。
+   「おかえりなさい ✨」もパターンの1つとして残す。
+   朝（5時〜11時）と夜（18時〜翌5時）は、半分くらいの確率で
+   時間帯に合ったメッセージが出る。 */
+var WARM_MESSAGES = [
+  "おかえりなさい ✨",
+  "今日もがんばってて、えらいね✨",
+  "この5分が、かならず結果につながっていくからね✨",
+  "ここに来たことで、もう花丸100点満点だよ✨",
+  "楽しく、単語を覚えよう✨",
+  "知らないことを知るって、わくわくするね✨",
+  "少しずつで大丈夫だよ✨",
+  "単語ひとつでも、立派な一歩だよ✨",
+  "今日のあなたも、ちゃんと前に進んでるよ✨",
+  "無理しなくて大丈夫。楽しい気持ちを大切にしよう✨",
+  "小さな一歩を、毎日すすんでいこう✨"
+];
+var MORNING_MESSAGES = [
+  "今日もすてきな1日になるよ！絶対✨",
+  "おはよう✨今日も少しだけ、単語と仲良くなろう",
+  "朝から遊びに来てくれて、ありがとう✨"
+];
+var NIGHT_MESSAGES = [
+  "今日も1日、おつかれさま✨",
+  "今日もおつかれさま✨少しだけ寄ってくれてありがとう",
+  "夜は、ゆ〜っくり休んでね✨"
+];
+function warmMessage(){
+  if(homeState.warmMessage) return homeState.warmMessage;
+  var hour = new Date().getHours();
+  var timePool = null;
+  if(hour >= 5 && hour < 11){
+    timePool = MORNING_MESSAGES;
+  }else if(hour >= 18 || hour < 5){
+    timePool = NIGHT_MESSAGES;
+  }
+  var pool = (timePool && Math.random() < 0.5) ? timePool : WARM_MESSAGES;
+  homeState.warmMessage = pool[Math.floor(Math.random() * pool.length)];
+  return homeState.warmMessage;
+}
 /* ドアのページの状態（ノック回数・開いている途中・その日の名言） */
 var doorPageState = { knocks:0, opening:false, quoteIndex:0 };
 /* 初回設定（名前・ドアの色）の状態 */
@@ -1466,7 +1508,7 @@ function shareProgressText(){
 
 /* ===== 進捗の画像共有 =====
    共有ボタンを押すと、ホーム上部（タイトル〜覚えた単語のカードまで）を
-   画像にして共有する。「おかえりなさい ✨」のところだけ
+   画像にして共有する。あたたかいメッセージのところだけ
    「〇年〇月〇日の記録」に変える。画像共有ができない環境では
    画像を表示して保存・共有できるようにし、それも無理なら
    今までのテキスト共有に落とす。 */
@@ -2154,8 +2196,9 @@ function renderHome(){
         '<span class="avatar-door-inner2" aria-hidden="true"></span>'+
         '<span class="avatar-door-knob" style="color:var(--title)" aria-hidden="true">'+
         icon("key")+"</span></button>"+
-      '<div><p class="xbold" style="line-height:1.25">'+esc(p.name)+"'s Room</p>"+
-      '<p class="dim" style="font-size:.78rem">おかえりなさい ✨</p></div></div></div>'+
+      '<div style="min-width:0"><p class="xbold" style="line-height:1.25">'+esc(p.name)+"'s Room</p>"+
+      '<p class="dim" style="font-size:.78rem;line-height:1.5;margin-top:.15rem">'+
+        esc(warmMessage())+'</p></div></div></div>'+
     (homeState.editingName
       ? '<section class="pop-in card" style="margin-top:1rem">'+
           '<p class="xbold">プロフィール変更</p>'+
