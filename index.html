@@ -132,8 +132,6 @@
     padding-bottom:.3rem;max-width:11rem}
   .level-side-main{display:flex;align-items:center;justify-content:flex-end;gap:.35rem;
     font-size:1.08rem;font-weight:800;line-height:1.25;white-space:nowrap}
-  .level-side-sub{display:block;margin-top:.18rem;font-size:.72rem;font-weight:700;
-    color:var(--dim);line-height:1.55}
   .rainbow{display:flex;height:1.5rem;border-radius:999px;overflow:hidden;background:var(--border)}
   .rainbow>div{position:relative;height:100%}
   .rainbow .fill{height:100%;transition:width .7s ease}
@@ -1486,7 +1484,6 @@ function renderHome(){
   var nextSet = curIdx < WORD_SETS.length - 1 ? WORD_SETS[curIdx + 1] : null;
   var pt = myPt();
   var pLevel = ptLevel(pt);
-  var toNextLevel = 100 - (pt % 100);
   var unlockedQuotes = unlockedQuoteCount(pt);
   var dispQuote = QUOTES[displayedQuoteIndex()];
 
@@ -1542,11 +1539,10 @@ function renderHome(){
       '👑 990点セットまで全部おぼえたよ！コンプリート！</p>';
   }
 
+  /* トップの進捗カードは「Level 1」のようにレベルだけ表示する */
   var ptHtml = '<div class="level-side">'+
     '<span class="level-side-main"><span style="color:var(--star);display:inline-flex">'+
-      icon("trophy","icon-sm")+"</span>Level "+pLevel+"</span>"+
-    '<span class="level-side-sub">'+pt.toLocaleString("ja-JP")+
-      "pt ・ 次のLevelまであと"+toNextLevel+"問</span></div>";
+      icon("trophy","icon-sm")+"</span>Level "+pLevel+"</span></div>";
 
   /* トップの名言は英語のみ。和訳と表示の切り替えは名言コレクションで */
   var quoteHtml = '<button type="button" class="frameless-quote home-quote" data-act="quotes" '+
