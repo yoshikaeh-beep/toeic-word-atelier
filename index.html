@@ -284,6 +284,10 @@
   .option.correct{border-color:var(--ok);background:var(--ok-bg);color:var(--ok-text)}
   .option.wrong{border-color:var(--danger);background:var(--ng-bg);color:var(--ng-text)}
   .option.faded{opacity:.55}
+  .giveup-row{margin-top:.85rem;text-align:center}
+  .giveup-btn{display:inline-flex;align-items:center;gap:.35rem;border-radius:999px;
+    border:2px dashed var(--border);background:var(--surface);color:var(--dim);
+    padding:.55rem 1.6rem;font-size:.95rem;font-weight:800;box-shadow:var(--shadow)}
   .feedback{margin-top:1rem;border-radius:1rem;background:var(--surface);padding:1rem;box-shadow:var(--shadow)}
   .sentence-hero{margin-top:1.5rem;border-radius:2rem;padding:1.4rem 1.35rem;background:var(--surface);box-shadow:var(--shadow-lg)}
   .scene-row{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
@@ -2452,6 +2456,12 @@ function optionsHtml(q, picked){
       (picked !== null && isPicked && !isAnswer ? icon("x") : "")+"</button>";
   }).join("")+"</div>";
 }
+/* 選択肢の下の「わからない😭」ボタン。あてずっぽうで選ばずに
+   正解と解説を見られるようにする（回答前だけ表示） */
+function giveUpHtml(act){
+  return '<div class="giveup-row"><button type="button" class="giveup-btn" data-act="'+act+
+    '" aria-label="わからないので答えを見る">わからない😭</button></div>';
+}
 function renderQuiz(){
   var s = quizSession; if(!s){ renderHome(); return; }
   var color = deckColor(s.setId, s.mode);
@@ -2515,11 +2525,14 @@ function renderQuiz(){
       (s.stars ? '<span class="float-star" aria-hidden="true">'+starIcon(true, "#ffc93c", "icon-lg")+"</span>" : "")+
       heroHtml+
       optionsHtml(q, s.picked)+
+      (s.picked === null ? giveUpHtml("quiz-giveup") : "")+
       (s.picked !== null ?
         '<div class="pop-in feedback"><p class="bold">'+
           (s.picked === answerOf(q)
             ? '<span style="color:var(--ok-text)">⭕ 正解！</span>'
-            : '<span style="color:var(--ng-text)">❌ 正解は「'+esc(answerOf(q))+"」</span>")+"</p>"+
+            : s.gaveUp
+              ? '<span style="color:var(--ng-text)">大丈夫！正解は「'+esc(answerOf(q))+"」だよ</span>"
+              : '<span style="color:var(--ng-text)">❌ 正解は「'+esc(answerOf(q))+"」</span>")+"</p>"+
           explainHtml+
           '<div style="margin-top:.8rem">'+flagButton(q.word.id)+"</div>"+
           '<button type="button" class="btn" data-act="quiz-next" style="margin-top:.8rem;background:'+color+'">'+
@@ -2542,9 +2555,22 @@ function pickQuiz(option){
   recordAnswer(q.word.id, correct);
   renderQuiz();
 }
+/* 「わからない😭」：不正解として記録し、正解と解説を表示する。
+   あやしい単語リストにも入れて後で復習できるようにする
+   （解説の下のチェックボタンでその場で外せる） */
+function giveUpQuiz(){
+  var s = quizSession; if(!s || s.picked !== null) return;
+  var q = s.questions[s.index]; if(!q) return;
+  s.gaveUp = true;
+  s.picked = ""; /* どの選択肢でもない値：正解だけ光って他は薄くなる */
+  recordAnswer(q.word.id, false);
+  setFlag(q.word.id, true);
+  renderQuiz();
+}
 function nextQuiz(){
   var s = quizSession; if(!s) return;
   s.picked = null;
+  s.gaveUp = false;
   s.index++;
   if(s.index >= s.questions.length && !s.saved){
     s.saved = true;
@@ -3373,11 +3399,14 @@ function renderPlacement(){
         '<p style="font-size:.78rem;font-weight:700;color:rgba(255,255,255,.85)">この単語の意味は？</p>'+
         '<p class="word-big" style="margin-top:.3rem">'+esc(q.word.en)+"</p></div>"+
       '<div data-place-options>'+optionsHtml(q, s.picked)+"</div>"+
+      (s.picked === null ? giveUpHtml("place-giveup") : "")+
       (s.picked !== null ?
         '<div class="pop-in feedback"><p class="bold">'+
           (s.picked === q.word.ja
             ? '<span style="color:var(--ok-text)">⭕ 正解！</span>'
-            : '<span style="color:var(--ng-text)">❌ 正解は「'+esc(q.word.ja)+"」</span>")+"</p>"+
+            : s.gaveUp
+              ? '<span style="color:var(--ng-text)">大丈夫！正解は「'+esc(q.word.ja)+"」だよ</span>"
+              : '<span style="color:var(--ng-text)">❌ 正解は「'+esc(q.word.ja)+"」</span>")+"</p>"+
           '<button type="button" class="btn" data-act="place-next" style="margin-top:.8rem;background:'+color+'">'+
             (s.index + 1 >= s.questions.length ? "判定結果を見る" : "次の問題へ")+"</button></div>"
         : "");
@@ -3396,6 +3425,14 @@ function pickPlacement(option){
   var q = s.questions[s.index]; if(!q) return;
   s.picked = option;
   if(option === q.word.ja) s.perSet[q.setIndex]++;
+  renderPlacement();
+}
+/* レベル判定でも「わからない😭」で正解を見られる（正解数には数えない） */
+function giveUpPlacement(){
+  var s = placeSession; if(!s || s.picked !== null) return;
+  if(!s.questions[s.index]) return;
+  s.gaveUp = true;
+  s.picked = "";
   renderPlacement();
 }
 function confirmPlacementStart(){
@@ -3747,6 +3784,7 @@ app.addEventListener("click", function(ev){
       break;
     }
     case "quiz-pick": pickQuiz(btn.getAttribute("data-option")); break;
+    case "quiz-giveup": giveUpQuiz(); break;
     case "quiz-next": nextQuiz(); break;
     case "quiz-retry":
       if(quizSession){
@@ -3755,9 +3793,11 @@ app.addEventListener("click", function(ev){
       }
       break;
     case "place-pick": pickPlacement(btn.getAttribute("data-option")); break;
+    case "place-giveup": giveUpPlacement(); break;
     case "place-next":
       if(placeSession){
         placeSession.picked = null;
+        placeSession.gaveUp = false;
         if(placeSession.index + 1 >= placeSession.questions.length) placeSession.done = true;
         else placeSession.index++;
         renderPlacement(); scrollTop();
