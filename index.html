@@ -131,6 +131,32 @@
   .two-btns{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin-top:.85rem}
   .two-btns .btn{padding:.7rem .5rem;font-size:.95rem}
 
+  /* pt・Level・名言 */
+  .level-line{display:flex;align-items:center;justify-content:center;gap:.45rem;flex-wrap:wrap;
+    margin-top:.9rem;font-size:.88rem;font-weight:800}
+  .quote-card{display:block;width:100%;text-align:left;margin-top:1.25rem;border-radius:1.5rem;
+    padding:1.2rem 1.25rem;box-shadow:var(--shadow);
+    background:linear-gradient(135deg,#fff0f6 0%,#eef3ff 100%);color:#4a3f55}
+  @media (prefers-color-scheme: dark){
+    .quote-card{background:linear-gradient(135deg,#4a2b40 0%,#2e3358 100%);color:#f5eefc}
+  }
+  .quote-en{font-family:Georgia,"Times New Roman",serif;font-style:italic;
+    font-size:1.18rem;font-weight:700;line-height:1.65}
+  .quote-author{margin-top:.55rem;text-align:right;font-size:.85rem;font-weight:800;opacity:.75}
+  .quote-hint{margin-top:.8rem;display:flex;align-items:center;gap:.35rem;
+    font-size:.78rem;font-weight:800;opacity:.75}
+  .quote-item{margin-top:.85rem}
+  .quote-ja{margin-top:.6rem;font-size:.92rem;font-weight:700;line-height:1.75;color:var(--dim)}
+  .quote-locked{margin-top:.85rem;border:2px dashed var(--border);border-radius:1.5rem;
+    padding:1.1rem 1.25rem;text-align:center;color:var(--dim);font-weight:800;font-size:.9rem;line-height:1.8}
+  .levelup-overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
+    padding:1.25rem;background:rgba(43,28,64,.55)}
+  .levelup-card{width:100%;max-width:24rem;max-height:calc(100vh - 2.5rem);overflow-y:auto;
+    background:var(--surface);border-radius:2rem;padding:1.75rem 1.5rem;text-align:center;box-shadow:var(--shadow-lg)}
+  .levelup-title{font-size:2rem;font-weight:800;line-height:1.3;
+    background:linear-gradient(90deg,#ff7ba9,#f5a623,#38b6a5,#8f7ff5);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+
   /* セットえらび */
   .pick-list{display:flex;flex-direction:column;gap:.65rem;margin-top:1.15rem}
   .pick-row{display:flex;align-items:center;gap:.9rem;width:100%;text-align:left;
@@ -293,7 +319,11 @@ var MAX_LEVEL = 3;
 var STORE_KEY = "toeic-word-game-shared-v1";
 var SESSION_KEY = "toeic-word-game-shared-session";
 
-function emptyProfileData(){ return { progress:{}, flagged:[], quizzes:[], startLevel:null }; }
+/* pt（解いた問題数）と quoteIndex（トップに表示する名言）は追加項目。
+   既存の progress / flagged / quizzes / startLevel の形式はそのまま。 */
+function emptyProfileData(){
+  return { progress:{}, flagged:[], quizzes:[], startLevel:null, pt:0, quoteIndex:null };
+}
 function loadDB(){
   try{
     var raw = window.localStorage.getItem(STORE_KEY);
@@ -306,6 +336,22 @@ function loadDB(){
       if(!p.data.progress) p.data.progress = {};
       if(!Array.isArray(p.data.flagged)) p.data.flagged = [];
       if(!Array.isArray(p.data.quizzes)) p.data.quizzes = [];
+      /* ptが無い既存プロフィールは、今まで解いた問題数（正解＋不正解）を
+         そのままptとして引き継ぐ（お部屋選びのスキップ分は0回なので入らない） */
+      if(typeof p.data.pt !== "number" || !isFinite(p.data.pt) || p.data.pt < 0){
+        var solved = 0;
+        Object.keys(p.data.progress).forEach(function(id){
+          var row = p.data.progress[id] || {};
+          solved += (row.correct || 0) + (row.wrong || 0);
+        });
+        p.data.pt = solved;
+        db.repaired = true;
+      }
+      if(p.data.quoteIndex !== null && p.data.quoteIndex !== undefined &&
+         (typeof p.data.quoteIndex !== "number" || p.data.quoteIndex < 0)){
+        p.data.quoteIndex = null;
+        db.repaired = true;
+      }
       /* IDが無い・重なっているドアは、別のドアと取り違えないよう振り直す */
       if(p.id === undefined || p.id === null || seenIds[String(p.id)]){
         p.id = "p" + randomHex(8);
@@ -482,7 +528,13 @@ function recordAnswer(wordId, correct){
     if(correct) row.correct++; else row.wrong++;
     if(!row.masteredAt && row.level >= MASTERED_LEVEL) row.masteredAt = now;
   }
+  /* 正解・不正解に関わらず、解いた問題数がptになる
+     （フラッシュカード・クイズ・文章クイズ共通。お部屋選びは数えない） */
+  var ptBefore = (typeof p.data.pt === "number" && p.data.pt > 0) ? Math.floor(p.data.pt) : 0;
+  p.data.pt = ptBefore + 1;
   saveDB();
+  var lvBefore = Math.floor(ptBefore / 100), lvAfter = Math.floor(p.data.pt / 100);
+  if(lvAfter > lvBefore) queueLevelUp(lvAfter + 1, lvAfter, p.id);
 }
 function setFlag(wordId, flagged){
   var p = me(); if(!p) return;
@@ -492,6 +544,167 @@ function setFlag(wordId, flagged){
   saveDB();
 }
 function scrollTop(){ window.scrollTo(0, 0); }
+
+/* ===== pt・Level・名言コレクション =====
+   解いた問題数（pt）が100問たまるごとに Level Up して、新しい英語の名言が1つ解放される。
+   Level 1（最初）から1つ目の名言を持っていて、トップページに英語のみで表示できる。
+   和訳は名言コレクション一覧で確認する。表示する名言は自分で選べる
+   （選んでいない間は、一番新しく解放された名言が表示される）。 */
+var QUOTES = [
+  ["The journey of a thousand miles begins with a single step.","千里の道も一歩から。","Lao Tzu"],
+  ["Believe you can and you're halfway there.","できると信じれば、もう半分は達成している。","Theodore Roosevelt"],
+  ["It always seems impossible until it's done.","やり遂げるまでは、いつも不可能に見えるものだ。","Nelson Mandela"],
+  ["Practice makes perfect.","練習が、完璧をつくる。","Proverb"],
+  ["The expert in anything was once a beginner.","何の達人も、最初は初心者だった。","Helen Hayes"],
+  ["The secret of getting ahead is getting started.","前に進む秘訣は、始めることだ。","Mark Twain"],
+  ["The future depends on what you do today.","未来は、今日何をするかで決まる。","Mahatma Gandhi"],
+  ["It does not matter how slowly you go as long as you do not stop.","止まらない限り、どれだけゆっくり進んでもかまわない。","Confucius"],
+  ["Learning never exhausts the mind.","学ぶことは、心を疲れさせることはない。","Leonardo da Vinci"],
+  ["The beautiful thing about learning is that nobody can take it away from you.","学ぶことの素晴らしさは、誰にも奪えないことだ。","B.B. King"],
+  ["Whether you think you can or you think you can't, you're right.","できると思っても、できないと思っても、どちらも正しい。","Henry Ford"],
+  ["The best time to plant a tree was 20 years ago. The second best time is now.","木を植える一番よい時期は20年前だった。二番目によい時期は今だ。","Proverb"],
+  ["Don't watch the clock; do what it does. Keep going.","時計を見るな。時計と同じことをしろ。進み続けろ。","Sam Levenson"],
+  ["You miss 100% of the shots you don't take.","打たないシュートは、100％決まらない。","Wayne Gretzky"],
+  ["I have not failed. I've just found 10,000 ways that won't work.","私は失敗したのではない。うまくいかない方法を1万通り見つけたのだ。","Thomas Edison"],
+  ["Genius is one percent inspiration and ninety-nine percent perspiration.","天才とは、1％のひらめきと99％の汗である。","Thomas Edison"],
+  ["Success is not final, failure is not fatal: it is the courage to continue that counts.","成功は終わりではなく、失敗は致命的ではない。大切なのは続ける勇気だ。","Winston Churchill"],
+  ["The way to get started is to quit talking and begin doing.","始める方法は、話すのをやめてやり始めることだ。","Walt Disney"],
+  ["If you can dream it, you can do it.","夢に描けるなら、実現できる。","Walt Disney"],
+  ["The only impossible journey is the one you never begin.","唯一不可能な旅は、決して始めない旅だ。","Tony Robbins"],
+  ["In the middle of difficulty lies opportunity.","困難の真ん中に、チャンスがある。","Albert Einstein"],
+  ["You are never too old to set another goal or to dream a new dream.","新しい目標を立てたり、新しい夢を見たりするのに、年を取りすぎることはない。","C.S. Lewis"],
+  ["A year from now you may wish you had started today.","1年後、今日始めていればよかったと思うかもしれない。","Karen Lamb"],
+  ["Live as if you were to die tomorrow. Learn as if you were to live forever.","明日死ぬかのように生き、永遠に生きるかのように学びなさい。","Mahatma Gandhi"],
+  ["Education is the most powerful weapon which you can use to change the world.","教育は、世界を変えるために使える最も強力な武器だ。","Nelson Mandela"],
+  ["A different language is a different vision of life.","違う言語は、違う人生観だ。","Federico Fellini"],
+  ["One language sets you in a corridor for life. Two languages open every door along the way.","1つの言語は人生の廊下に立たせ、2つの言語はその道のすべての扉を開く。","Frank Smith"],
+  ["To have another language is to possess a second soul.","もう1つの言語を持つことは、第二の魂を持つことだ。","Charlemagne"],
+  ["Learning is a treasure that will follow its owner everywhere.","学びは、持ち主のどこへでもついてくる宝物だ。","Chinese Proverb"],
+  ["The roots of education are bitter, but the fruit is sweet.","教育の根は苦いが、実は甘い。","Aristotle"],
+  ["Education is not preparation for life; education is life itself.","教育は人生の準備ではない。教育こそ人生だ。","John Dewey"],
+  ["Develop a passion for learning. If you do, you will never cease to grow.","学ぶことへの情熱を持とう。そうすれば、成長は止まらない。","Anthony J. D'Angelo"],
+  ["The mind is not a vessel to be filled, but a fire to be kindled.","心は満たすべき器ではなく、火をつけるべき炎だ。","Plutarch"],
+  ["Tell me and I forget. Teach me and I remember. Involve me and I learn.","言われれば忘れる。教われば覚える。関われば学ぶ。","Benjamin Franklin"],
+  ["An investment in knowledge pays the best interest.","知識への投資が、一番大きな利息を生む。","Benjamin Franklin"],
+  ["Energy and persistence conquer all things.","エネルギーと粘り強さは、すべてを征服する。","Benjamin Franklin"],
+  ["Well done is better than well said.","よく言うより、よくやるほうがよい。","Benjamin Franklin"],
+  ["By failing to prepare, you are preparing to fail.","準備を怠ることは、失敗の準備をすることだ。","Benjamin Franklin"],
+  ["Perseverance is not a long race; it is many short races one after another.","忍耐とは長距離走ではない。短いレースを次々と走ることだ。","Walter Elliot"],
+  ["There is no substitute for hard work.","努力に代わるものはない。","Thomas Edison"],
+  ["I find that the harder I work, the more luck I seem to have.","努力すればするほど、運がついてくる気がする。","Thomas Jefferson"],
+  ["Success is walking from failure to failure with no loss of enthusiasm.","成功とは、熱意を失わずに失敗から失敗へ歩み続けることだ。","Winston Churchill"],
+  ["Don't wait. The time will never be just right.","待つな。完璧なタイミングは決して来ない。","Napoleon Hill"],
+  ["If you cannot do great things, do small things in a great way.","大きなことができないなら、小さなことを偉大なやり方でやろう。","Napoleon Hill"],
+  ["Whatever the mind can conceive and believe, it can achieve.","心が思い描き、信じられることは、達成できる。","Napoleon Hill"],
+  ["You don't have to be great to start, but you have to start to be great.","始めるのに偉大である必要はないが、偉大になるには始めなければならない。","Zig Ziglar"],
+  ["What you get by achieving your goals is not as important as what you become by achieving your goals.","目標達成で得るものより、達成する過程で何者になるかが大切だ。","Zig Ziglar"],
+  ["Motivation gets you going, but discipline keeps you growing.","やる気は始める力、規律は成長し続ける力。","John C. Maxwell"],
+  ["We are what we repeatedly do. Excellence, then, is not an act, but a habit.","私たちは繰り返すことでできている。卓越とは行為ではなく、習慣だ。","Will Durant"],
+  ["Strive not to be a success, but rather to be of value.","成功者になろうとするな。価値のある人間になろうとせよ。","Albert Einstein"],
+  ["The only way to do great work is to love what you do.","すばらしい仕事をする唯一の方法は、自分の仕事を愛することだ。","Steve Jobs"],
+  ["Stay hungry, stay foolish.","ハングリーであれ、愚かであれ。","Steve Jobs"],
+  ["Your time is limited, so don't waste it living someone else's life.","時間は限られている。他人の人生を生きて無駄にするな。","Steve Jobs"],
+  ["Happiness is not something ready made. It comes from your own actions.","幸福は既製品ではない。自分の行動から生まれる。","Dalai Lama"],
+  ["The future belongs to those who believe in the beauty of their dreams.","未来は、自分の夢の美しさを信じる人のものだ。","Eleanor Roosevelt"],
+  ["Do one thing every day that scares you.","毎日ひとつ、怖いと思うことをしよう。","Eleanor Roosevelt"],
+  ["Be yourself; everyone else is already taken.","自分らしくいなさい。他の人はもう取られている。","Oscar Wilde"],
+  ["We are all in the gutter, but some of us are looking at the stars.","私たちはみな溝の中にいるが、星を見上げている者もいる。","Oscar Wilde"],
+  ["Do what you can, with what you have, where you are.","できることを、手持ちのもので、今いる場所でやろう。","Theodore Roosevelt"],
+  ["Keep your eyes on the stars, and your feet on the ground.","目は星に、足は地に。","Theodore Roosevelt"]
+];
+function myPt(){
+  var p = me();
+  return (p && typeof p.data.pt === "number" && p.data.pt > 0) ? Math.floor(p.data.pt) : 0;
+}
+function ptLevel(pt){ return Math.floor(pt / 100) + 1; }
+function unlockedQuoteCount(pt){
+  return Math.min(QUOTES.length, Math.floor(pt / 100) + 1);
+}
+function displayedQuoteIndex(){
+  var unlocked = unlockedQuoteCount(myPt());
+  var p = me();
+  var idx = p ? p.data.quoteIndex : null;
+  if(typeof idx !== "number" || idx < 0 || idx >= unlocked) return unlocked - 1;
+  return Math.floor(idx);
+}
+function selectQuote(idx){
+  var p = me(); if(!p) return;
+  if(idx < 0 || idx >= unlockedQuoteCount(myPt())) return;
+  p.data.quoteIndex = idx;
+  saveDB();
+  renderQuotes();
+}
+
+/* Level Up のお祝い表示（画面の上に重ねて出す） */
+function closeLevelUp(){
+  var el = document.getElementById("levelup-overlay");
+  if(el && el.parentNode) el.parentNode.removeChild(el);
+}
+function queueLevelUp(level, quoteIdx, profileId){
+  /* 正解・不正解の表示を少し見せてから出す。ドアを閉めたら出さない */
+  window.setTimeout(function(){
+    if(String(currentId) !== String(profileId)) return;
+    showLevelUp(level, quoteIdx);
+  }, 400);
+}
+function showLevelUp(level, quoteIdx){
+  closeLevelUp();
+  var hasQuote = quoteIdx >= 0 && quoteIdx < QUOTES.length;
+  var quote = hasQuote ? QUOTES[quoteIdx] : null;
+  var isDisplayed = hasQuote && displayedQuoteIndex() === quoteIdx;
+  var overlay = document.createElement("div");
+  overlay.id = "levelup-overlay";
+  overlay.className = "levelup-overlay";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", "Level Up！ Level "+level+" になりました");
+  overlay.innerHTML = '<div class="pop-in levelup-card">'+
+    '<span style="color:var(--star);display:inline-flex">'+icon("party","icon-lg")+"</span>"+
+    '<p class="levelup-title">Level Up! ✨</p>'+
+    '<p class="xbold" style="margin-top:.4rem;font-size:1.1rem">Level '+level+" になったよ！</p>"+
+    '<p class="small bold dim" style="margin-top:.35rem">'+(level - 1) * 100+
+      "問解いた証だね。間違えた問題も、全部力になってるよ。</p>"+
+    (hasQuote
+      ? '<div class="quote-card" style="margin-top:1.1rem;cursor:default">'+
+          '<p class="small xbold" style="opacity:.75">新しい名言をゲット！</p>'+
+          '<p class="quote-en" style="margin-top:.45rem">“'+esc(quote[0])+'”</p>'+
+          '<p class="quote-author">— '+esc(quote[2])+"</p></div>"+
+        '<p class="small bold dim" style="margin-top:.7rem;line-height:1.7">'+
+          "和訳は名言コレクションで確認してね。</p>"
+      : '<p class="bold" style="margin-top:1rem;line-height:1.8">👑 名言は全部集めたよ！<br>'+
+          '<span class="small dim">これからもLevelは上がり続けるよ。</span></p>')+
+    '<div style="display:flex;flex-direction:column;gap:.55rem;margin-top:1.15rem">'+
+      (hasQuote
+        ? '<button type="button" class="btn btn-outline" data-lu="display"'+
+            (isDisplayed ? " disabled" : "")+">"+
+            (isDisplayed ? "トップに表示中 ✨" : "トップにこの名言を表示する")+"</button>"
+        : "")+
+      '<button type="button" class="btn btn-outline" data-lu="collection">'+
+        icon("sparkles","icon-sm")+"名言コレクションを見る</button>"+
+      '<button type="button" class="btn" data-lu="close" style="background:var(--accent)">やったー！つづける</button>'+
+    "</div></div>";
+  document.body.appendChild(overlay);
+  overlay.addEventListener("click", function(ev){
+    if(ev.target === overlay){ closeLevelUp(); return; }
+    var btn = ev.target.closest("[data-lu]");
+    if(!btn || btn.disabled) return;
+    var act = btn.getAttribute("data-lu");
+    if(act === "close"){
+      closeLevelUp();
+    }else if(act === "display" && hasQuote){
+      var p = me();
+      if(p){ p.data.quoteIndex = quoteIdx; saveDB(); }
+      btn.disabled = true;
+      btn.textContent = "トップに表示中 ✨";
+    }else if(act === "collection"){
+      closeLevelUp();
+      cardSession = quizSession = placeSession = null;
+      renderQuotes(); scrollTop();
+    }
+  });
+  var closeBtn = overlay.querySelector("[data-lu='close']");
+  if(closeBtn) closeBtn.focus();
+}
 
 /* ===== ドア画面 ===== */
 function doorVisual(color, opening){
@@ -668,6 +881,11 @@ function renderHome(){
   var curPer = per[curIdx];
   var curComplete = curPer.ratio >= 1;
   var nextSet = curIdx < WORD_SETS.length - 1 ? WORD_SETS[curIdx + 1] : null;
+  var pt = myPt();
+  var pLevel = ptLevel(pt);
+  var toNextLevel = 100 - (pt % 100);
+  var unlockedQuotes = unlockedQuoteCount(pt);
+  var dispQuote = QUOTES[displayedQuoteIndex()];
 
   var rainbow = '<div class="rainbow" role="img" aria-label="全'+TOTAL_WORDS+"語のうち "+mastered+' 語おぼえました">'+
     WORD_SETS.map(function(set, i){
@@ -720,6 +938,20 @@ function renderHome(){
       '👑 990点セットまで全部おぼえたよ！コンプリート！</p>';
   }
 
+  var ptHtml = '<p class="level-line">'+
+    '<span style="color:var(--star);display:inline-flex">'+icon("trophy","icon-sm")+"</span>"+
+    "<span>Level "+pLevel+"</span>"+
+    '<span class="dim">・ '+pt.toLocaleString("ja-JP")+"pt ・ 次のLevelまであと"+toNextLevel+"問</span></p>";
+
+  /* トップの名言は英語のみ。和訳と表示の切り替えは名言コレクションで */
+  var quoteHtml = '<button type="button" class="quote-card" data-act="quotes" '+
+    'aria-label="名言コレクションを見る。今表示中の名言は '+esc(dispQuote[2])+' の言葉です">'+
+    '<span class="quote-en" style="display:block">“'+esc(dispQuote[0])+'”</span>'+
+    '<span class="quote-author" style="display:block">— '+esc(dispQuote[2])+"</span>"+
+    '<span class="quote-hint">'+icon("sparkles","icon-sm")+
+      "名言コレクション（"+unlockedQuotes+" / "+QUOTES.length+"）・ 和訳と表示の切り替えはこちら</span>"+
+    "</button>";
+
   var menu = '<nav class="menu-grid" aria-label="メニュー">'+
     '<button type="button" class="menu-btn" data-act="book">'+
       '<span class="menu-icon" style="color:#ff7ba9">'+icon("book")+'</span><span class="menu-label">単語帳</span></button>'+
@@ -733,6 +965,10 @@ function renderHome(){
     '<button type="button" class="menu-btn" data-act="placement">'+
       '<span class="menu-icon" style="color:#8f7ff5">'+icon("doorOpen")+'</span><span class="menu-label">お部屋選び</span>'+
       (isFresh ? '<span class="menu-badge" style="background:#ff7ba9">おすすめ</span>' : "")+
+      "</button>"+
+    '<button type="button" class="menu-btn" data-act="quotes" style="grid-column:span 2">'+
+      '<span class="menu-icon" style="color:var(--star)">'+icon("sparkles")+'</span><span class="menu-label">名言コレクション</span>'+
+      '<span class="menu-badge" style="background:#f5a623">'+unlockedQuotes+" / "+QUOTES.length+"</span>"+
       "</button>"+
     "</nav>";
 
@@ -760,10 +996,10 @@ function renderHome(){
       '<p style="margin-top:.25rem"><span style="font-size:3rem;font-weight:800;color:'+p.color+'">'+mastered+
         '</span><span class="dim bold" style="font-size:1.1rem;margin-left:.3rem">/ '+TOTAL_WORDS+" 語</span></p>"+
       '<div style="margin-top:.9rem">'+rainbow+"</div>"+
-      statsLine+levelHtml+
+      statsLine+ptHtml+levelHtml+
     "</section>"+
 
-    bigBtns + menu + resetHtml +
+    quoteHtml + bigBtns + menu + resetHtml +
   "</main>";
 }
 
@@ -1022,7 +1258,10 @@ function answerCard(ok){
   if(ok) s.known++;
   s.flipped = false;
   renderCards();
-  window.setTimeout(function(){ s.index++; s.answering = false; renderCards(); }, 160);
+  window.setTimeout(function(){
+    s.index++; s.answering = false;
+    if(cardSession === s) renderCards();
+  }, 160);
 }
 
 /* ===== 4択クイズ ===== */
@@ -1650,6 +1889,61 @@ function renderCalendar(){
     "</section></main>";
 }
 
+/* ===== 名言コレクション =====
+   解放済みの名言を新しい順に表示。和訳で意味を確認でき、
+   トップページに表示する名言をここで選べる。 */
+function renderQuotes(){
+  var p = me(); if(!p){ renderDoor(); return; }
+  var pt = myPt();
+  var level = ptLevel(pt);
+  var unlocked = unlockedQuoteCount(pt);
+  var toNext = 100 - (pt % 100);
+  var dispIdx = displayedQuoteIndex();
+
+  var items = "";
+  for(var i=unlocked - 1; i>=0; i--){
+    var q = QUOTES[i];
+    var isDisp = i === dispIdx;
+    items += '<section class="card quote-item">'+
+      '<p class="small xbold dim">No.'+(i + 1)+" ・ Level "+(i + 1)+"で解放</p>"+
+      '<p class="quote-en" style="margin-top:.45rem">“'+esc(q[0])+'”</p>'+
+      '<p class="quote-author">— '+esc(q[2])+"</p>"+
+      '<p class="quote-ja">'+esc(q[1])+"</p>"+
+      (isDisp
+        ? '<button type="button" class="btn" disabled aria-pressed="true" '+
+            'style="margin-top:.9rem;background:linear-gradient(135deg,#f5a623,#ff7ba9)">'+
+            icon("sparkles","icon-sm")+"トップに表示中 ✨</button>"
+        : '<button type="button" class="btn btn-outline" data-act="quote-select" data-index="'+i+
+            '" aria-pressed="false" aria-label="この名言をトップに表示する: '+esc(q[0])+
+            '" style="margin-top:.9rem">トップに表示する</button>')+
+    "</section>";
+  }
+  var lockedHtml = unlocked < QUOTES.length
+    ? '<div class="quote-locked">'+
+        '<span style="display:inline-flex;vertical-align:-.2em;margin-right:.35rem">'+icon("lock","icon-sm")+"</span>"+
+        "次の名言は Level "+(unlocked + 1)+" で解放されるよ<br>"+
+        '<span class="small">あと'+toNext+"問解くと、新しい名言がもらえるよ ✨</span></div>"
+    : '<div class="quote-locked">👑 名言コンプリート！<br>'+
+        '<span class="small">全部で'+QUOTES.length+"個の名言を集めたよ</span></div>";
+
+  app.innerHTML = "<main>"+
+    '<div class="screen-head"><button type="button" class="back-btn" data-act="home" aria-label="お部屋にもどる">'+
+      icon("arrowLeft")+'</button><h1 style="font-size:1.15rem;margin:0;display:flex;align-items:center;gap:.45rem">'+
+      '<span style="color:var(--star);display:inline-flex">'+icon("sparkles")+"</span>名言コレクション</h1></div>"+
+    '<section class="card" style="margin-top:1.25rem">'+
+      '<p class="level-line" style="margin-top:0">'+
+        '<span style="color:var(--star);display:inline-flex">'+icon("trophy","icon-sm")+"</span>"+
+        "<span>Level "+level+"</span>"+
+        '<span class="dim">・ '+pt.toLocaleString("ja-JP")+"pt ・ 名言 "+unlocked+" / "+QUOTES.length+"</span></p>"+
+      '<div class="progress-track" style="margin-top:.8rem" role="img" aria-label="次のLevelまであと'+toNext+'問">'+
+        '<div class="progress-fill" style="width:'+(pt % 100)+'%;background:linear-gradient(90deg,#f5a623,#ff7ba9)"></div></div>'+
+      '<p class="center small bold dim" style="margin-top:.55rem;line-height:1.75">'+
+        "次のLevelまであと"+toNext+"問。正解・不正解に関わらず、解いた問題数がptになるよ。</p>"+
+    "</section>"+
+    items + lockedHtml +
+  "</main>";
+}
+
 /* ===== 操作の振り分け ===== */
 app.addEventListener("click", function(ev){
   var btn = ev.target.closest("[data-act]");
@@ -1696,6 +1990,8 @@ app.addEventListener("click", function(ev){
       bookState = { filter:btn.getAttribute("data-filter") || "all", openId:null };
       renderBook(); scrollTop(); break;
     case "calendar": startCalendar(); break;
+    case "quotes": renderQuotes(); scrollTop(); break;
+    case "quote-select": selectQuote(Number(btn.getAttribute("data-index"))); break;
     case "flip":
       if(cardSession){ cardSession.flipped = !cardSession.flipped; renderCards(); }
       break;
