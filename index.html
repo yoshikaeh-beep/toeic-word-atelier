@@ -311,7 +311,7 @@
   .door-mastered .num{font-size:2.7rem;font-weight:800;line-height:1.15}
 
   /* ドアページ：タイトルと覚えた単語数を大きく、ドアは中央に、
-     名言は下に余白を持たせてゆったり（文字は小さめ・薄グレー） */
+     名言は下に余白を持たせてゆったり（英語は大きく、和訳は小さく薄グレー） */
   .door-page{display:flex;flex-direction:column;align-items:center;text-align:center;
     min-height:calc(100dvh - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     padding:1.7rem 1rem 1.7rem}
@@ -343,16 +343,16 @@
   .door-page .door-knob{width:2.5rem;height:2.5rem;right:.85rem}
   .door-page .knock-dots{margin-top:1.1rem}
   .door-knock-hint{margin-top:.65rem;font-weight:800}
-  /* 名言はきゅっと詰めず、周りと行間に余白を */
-  .door-page .door-quote{margin-top:1.2rem;padding:1.3rem .6rem .5rem;max-width:24rem}
-  .door-page .door-quote .quote-rule{width:3rem;margin-bottom:1.25rem}
-  .door-page .door-quote .quote-en{font-size:1rem;line-height:1.95;
-    color:var(--quote-dim);text-wrap:balance}
+  /* 名言は英語を大きく主役に、和訳は小さく添える */
+  .door-page .door-quote{margin-top:1.2rem;padding:1.3rem .6rem .5rem;max-width:26rem}
+  .door-page .door-quote .quote-rule{width:3rem;margin-bottom:1.1rem}
+  .door-page .door-quote .quote-en{font-size:clamp(1.28rem,5.6vw,1.45rem);line-height:1.7;
+    color:var(--dim);text-wrap:balance}
   .door-quote-line{display:block;text-wrap:balance}
-  .door-page .door-quote .quote-author{margin-top:1rem;font-size:.7rem;
+  .door-page .door-quote .quote-author{margin-top:.85rem;font-size:.68rem;
     letter-spacing:.18em;color:var(--quote-dim)}
-  .door-page .door-quote .quote-ja-door{margin:1rem auto 0;max-width:22rem;
-    font-size:.82rem;line-height:1.95;color:var(--quote-dim);text-wrap:balance}
+  .door-page .door-quote .quote-ja-door{margin:.7rem auto 0;max-width:20rem;
+    font-size:.72rem;font-weight:500;line-height:1.8;color:var(--quote-dim);text-wrap:balance}
   @media(min-width:640px){
     .door-page .door-wrap.large{width:12rem}
   }
@@ -364,14 +364,14 @@
     .door-page .door-wrap.large{width:min(10rem,48vw)}
     .door-stage{padding-top:.6rem}
     .door-page .door-quote{margin-top:.8rem;padding-top:.9rem}
-    .door-page .door-quote .quote-en{line-height:1.85}
+    .door-page .door-quote .quote-en{line-height:1.65}
   }
   @media(max-height:640px){
     .door-title-main{font-size:1.95rem}
     .door-page .door-mastered .num{font-size:2.1rem}
     .door-page .door-wrap.large{width:min(8.75rem,44vw)}
-    .door-page .door-quote .quote-en{font-size:.94rem;line-height:1.8}
-    .door-page .door-quote .quote-ja-door{line-height:1.8}
+    .door-page .door-quote .quote-en{font-size:1.12rem;line-height:1.6}
+    .door-page .door-quote .quote-ja-door{font-size:.68rem;line-height:1.75}
   }
   .setup-door{margin-top:1.25rem}
   .pop-in{animation:pop-in .25s ease-out}
