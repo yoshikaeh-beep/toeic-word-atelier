@@ -162,21 +162,29 @@
     display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow)}
   .cat-icon .icon{width:1.45rem;height:1.45rem}
   /* トップの単語／文章は説明なしで左右に2つ並べる（アイコン＋名前だけ） */
-  .big-btns.two{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+  .big-btns.two{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
   .big-btns.two .big-btn{flex-direction:column;justify-content:center;gap:.55rem;
     min-width:0;min-height:6rem;padding:1.05rem .75rem;text-align:center}
   .big-btns.two .big-icon{width:2.8rem;height:2.8rem;border-radius:1rem}
   .big-btns.two .big-icon .icon{width:1.5rem;height:1.5rem}
   .big-btns.two .big-text{flex:none}
   .big-btns.two .big-title{font-size:1.4rem}
-  /* 今日のおすすめ：記録から選んだ練習を理由つきで1つだけ出すボタン */
-  .recommend-btn{display:flex;align-items:center;gap:.9rem;width:100%;text-align:left;
-    border-radius:1.35rem;background:var(--surface);padding:1.05rem 1.15rem;
-    box-shadow:var(--shadow);border:2px solid var(--accent-soft);margin-top:1.25rem}
-  .recommend-kicker{display:flex;align-items:center;gap:.3rem;font-size:.78rem;
-    font-weight:800;color:var(--accent)}
-  .recommend-btn .pick-title{margin-top:.15rem;flex-wrap:wrap}
-  .recommend-btn .scope-chip{margin-left:0}
+  /* 今日のおすすめ：単語と文章の真ん中に重なる丸いシンプルボタン。
+     何がおすすめかと理由は、下の一行だけに小さく添える */
+  .recommend-circle{position:absolute;left:50%;top:50%;z-index:2;
+    transform:translate(-50%,-50%);
+    width:4.7rem;height:4.7rem;min-height:4.7rem;border-radius:999px;
+    background:var(--surface);color:var(--title);
+    border:2px solid var(--accent-soft);
+    box-shadow:0 0 0 4px var(--bg),var(--shadow-lg);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:.08rem;font-size:.78rem;font-weight:800;line-height:1.2}
+  .recommend-circle .icon{width:1.15rem;height:1.15rem;color:var(--star)}
+  .recommend-circle:active{transform:translate(-50%,-50%) scale(.94)}
+  .recommend-circle:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+  .recommend-note{margin-top:.65rem;text-align:center;font-size:.8rem;
+    font-weight:700;color:var(--dim);line-height:1.6}
+  .recommend-note strong{color:var(--text);font-weight:800}
   .placement-card{margin-top:1.25rem;border-radius:1.5rem;padding:1.25rem;box-shadow:var(--shadow);
     background:linear-gradient(135deg,var(--surface-alt) 0%,var(--accent-soft) 100%);color:var(--text)}
   /* 全体のトーンは少しパステル寄りに。虹色アクセントだけはスモーキーにせず、
@@ -2176,6 +2184,17 @@ function renderHome(){
       '<div class="fill" style="width:'+(info.scopePer.ratio * 100)+
       "%;background:"+scopeColor+'"></div></div>';
 
+  /* 今日のおすすめ：単語と文章の真ん中に丸いシンプルボタンを置く。
+     記録から選んだ練習がそのまま始まり、内容と理由は下の一行に添える */
+  var rec = todayRecommendation(info);
+  var recommendCircle = '<button type="button" class="recommend-circle" data-act="recommend" '+
+    'aria-label="今日のおすすめ：'+esc(rec.title)+
+    (rec.scopeLabel ? "（"+esc(rec.scopeLabel)+"）" : "")+"。"+esc(rec.reason)+'">'+
+    icon("sparkles")+"<span>おすすめ</span></button>";
+  var recommendNote = '<p class="recommend-note">今日は「<strong>'+esc(rec.title)+"</strong>」"+
+    (rec.scopeLabel ? "（"+esc(rec.scopeLabel)+"）" : "")+
+    "・"+esc(rec.reason)+"</p>";
+
   /* トップの大きなボタンは「単語」と「文章」の2つだけ。中で練習が分かれる */
   var bigBtns = '<div class="big-btns two">'+
     '<button type="button" class="big-btn" data-act="category" data-cat="word" '+
@@ -2183,28 +2202,13 @@ function renderHome(){
       'style="background:linear-gradient(135deg,var(--btn-1),var(--btn-2))">'+
       '<span class="big-icon">'+icon("layers")+"</span>"+
       '<span class="big-text"><span class="big-title">単語</span></span></button>'+
+    recommendCircle +
     '<button type="button" class="big-btn" data-act="category" data-cat="sentence" '+
       'aria-label="文章（'+scopeLabel+'）" '+
       'style="background:linear-gradient(135deg,var(--btn-1),var(--btn-2))">'+
       '<span class="big-icon">'+icon("message")+"</span>"+
       '<span class="big-text"><span class="big-title">文章</span></span></button>'+
-    "</div>";
-
-  /* 今日のおすすめ：記録から選んだ練習を理由つきで1つだけ */
-  var rec = todayRecommendation(info);
-  var recommendHtml = '<button type="button" class="recommend-btn" data-act="recommend" '+
-    'aria-label="今日のおすすめ：'+esc(rec.title)+
-    (rec.scopeLabel ? "（"+esc(rec.scopeLabel)+"）" : "")+"。"+esc(rec.reason)+'">'+
-    '<span class="cat-icon" style="background:'+rec.grad+'">'+icon(rec.icon)+"</span>"+
-    '<span class="pick-main">'+
-      '<span class="recommend-kicker">'+icon("sparkles","icon-sm")+"今日のおすすめ</span>"+
-      '<span class="pick-title">'+esc(rec.title)+
-      (rec.scopeLabel
-        ? '<span class="scope-chip" style="background:'+rec.scopeColor+'">'+
-          esc(rec.scopeLabel)+"</span>"
-        : "")+"</span>"+
-      '<span class="pick-sub">'+esc(rec.reason)+"</span></span>"+
-    '<span class="pick-chev">'+icon("chevR")+"</span></button>";
+    "</div>" + recommendNote;
 
   var levelHtml = "";
   if(homeState.advancedTo){
@@ -2349,7 +2353,7 @@ function renderHome(){
       levelHtml+
     "</section>"+
 
-    recommendHtml + bigBtns + menu + shareHtml + resetHtml +
+    bigBtns + menu + shareHtml + resetHtml +
   "</main>";
 }
 
