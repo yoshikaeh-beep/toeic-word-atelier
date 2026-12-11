@@ -293,7 +293,7 @@ var MAX_LEVEL = 3;
 var STORE_KEY = "toeic-word-game-shared-v1";
 var SESSION_KEY = "toeic-word-game-shared-session";
 
-function emptyProfileData(){ return { progress:{}, flagged:[], quizzes:[] }; }
+function emptyProfileData(){ return { progress:{}, flagged:[], quizzes:[], startLevel:null }; }
 function loadDB(){
   try{
     var raw = window.localStorage.getItem(STORE_KEY);
@@ -418,7 +418,7 @@ var app = document.getElementById("app");
 var currentId = null;         // 解錠中のプロフィールID
 var doorState = { selectedId:null, showCreate:false, pin:"", error:null, opening:false,
                   createName:"", createColor:DOOR_COLORS[0].value, createPass:"", createError:null };
-var homeState = { confirmReset:false };
+var homeState = { confirmReset:false, advancedTo:null };
 var cardSession = null, quizSession = null, placeSession = null;
 var bookState = { filter:"all", openId:null };
 var calState = null;
@@ -430,6 +430,44 @@ function levelOf(wordId){
   return row ? row.level : 0;
 }
 function isFlagged(wordId){ return myData().flagged.indexOf(wordId) !== -1; }
+
+/* ===== 今のレベル（お部屋選びで決めた開始レベル） =====
+   data.startLevel にセットID（"set1"〜"set4"）を保存する追加項目で、
+   既存の progress / flagged / quizzes の形式はそのまま。
+   startLevel が無い既存プロフィールは、まだ全部おぼえていない
+   一番下のセットを今のレベルとして引き継ぐ（スキップ済みセットは
+   全部おぼえた扱いなので、その次のセットが今のレベルになる）。 */
+function inferredLevelIndex(){
+  var per = perSetProgress();
+  for(var i=0;i<WORD_SETS.length;i++){ if(per[i].ratio < 1) return i; }
+  return WORD_SETS.length - 1;
+}
+function currentLevelIndex(){
+  var p = me(); if(!p) return 0;
+  var idx = -1;
+  WORD_SETS.forEach(function(set, i){ if(set.id === p.data.startLevel) idx = i; });
+  if(idx === -1){
+    idx = inferredLevelIndex();
+    p.data.startLevel = WORD_SETS[idx].id;
+    saveDB();
+  }
+  return idx;
+}
+function currentSet(){ return WORD_SETS[currentLevelIndex()]; }
+function currentLevelComplete(){
+  return perSetProgress()[currentLevelIndex()].ratio >= 1;
+}
+/* 今のレベルを全部おぼえたら、次のレベルへ進める */
+function advanceLevel(kind){
+  var idx = currentLevelIndex();
+  var p = me();
+  if(!p || idx >= WORD_SETS.length - 1 || !currentLevelComplete()) return;
+  p.data.startLevel = WORD_SETS[idx + 1].id;
+  saveDB();
+  homeState.advancedTo = WORD_SETS[idx + 1].targetScore;
+  if(kind) renderPicker(kind); else renderHome();
+  scrollTop();
+}
 
 function recordAnswer(wordId, correct){
   var p = me(); if(!p) return;
@@ -625,6 +663,11 @@ function renderHome(){
     Math.max.apply(null, data.quizzes.map(function(q){ return Math.round(q.score / q.total * 100); }));
   var flaggedCount = data.flagged.length;
   var isFresh = Object.keys(data.progress).length === 0 && data.quizzes.length === 0;
+  var curIdx = currentLevelIndex();
+  var curSet = WORD_SETS[curIdx];
+  var curPer = per[curIdx];
+  var curComplete = curPer.ratio >= 1;
+  var nextSet = curIdx < WORD_SETS.length - 1 ? WORD_SETS[curIdx + 1] : null;
 
   var rainbow = '<div class="rainbow" role="img" aria-label="全'+TOTAL_WORDS+"語のうち "+mastered+' 語おぼえました">'+
     WORD_SETS.map(function(set, i){
@@ -645,21 +688,37 @@ function renderHome(){
       'style="background:linear-gradient(135deg,#ff7ba9,#ff9e7b)">'+
       '<span class="big-icon">'+icon("layers")+"</span>"+
       '<span class="big-text"><span class="big-title">フラッシュカード</span>'+
-      '<span class="big-sub">めくって覚える ・ 1回20枚</span></span>'+
+      '<span class="big-sub">'+curSet.targetScore+'点レベル＋ミックス ・ 1回20枚</span></span>'+
       '<span class="big-chev">'+icon("chevR")+"</span></button>"+
     '<button type="button" class="big-btn" data-act="pick" data-kind="quiz" '+
       'style="background:linear-gradient(135deg,#8f7ff5,#c07ff5)">'+
       '<span class="big-icon">'+icon("list")+"</span>"+
       '<span class="big-text"><span class="big-title">クイズ</span>'+
-      '<span class="big-sub">4択で意味を答える ・ 1回10問</span></span>'+
+      '<span class="big-sub">'+curSet.targetScore+'点レベル＋ミックス ・ 1回10問</span></span>'+
       '<span class="big-chev">'+icon("chevR")+"</span></button>"+
     '<button type="button" class="big-btn" data-act="pick" data-kind="sentence" '+
       'style="background:linear-gradient(135deg,#38b6a5,#5b8def)">'+
       '<span class="big-icon">'+icon("message")+"</span>"+
       '<span class="big-text"><span class="big-title">文章で練習</span>'+
-      '<span class="big-sub">文章の中で意味を4択で ・ 1回10問</span></span>'+
+      '<span class="big-sub">'+curSet.targetScore+'点レベル＋ミックス ・ 1回10問</span></span>'+
       '<span class="big-chev">'+icon("chevR")+"</span></button>"+
     "</div>";
+
+  var levelHtml = '<p class="bold center" style="font-size:.88rem;margin-top:.9rem">今のレベル：'+
+    '<span style="color:'+curSet.color+'">'+curSet.targetScore+'点セット</span>'+
+    '<span class="dim">（'+curPer.mastered+'/'+curPer.total+' 語おぼえた）</span></p>';
+  if(homeState.advancedTo){
+    levelHtml += '<p class="pop-in bold center" style="margin-top:.7rem;color:'+curSet.color+'">'+
+      '🎉 '+homeState.advancedTo+'点レベルに進んだよ！新しい単語に挑戦しよう</p>';
+  }
+  if(curComplete && nextSet){
+    levelHtml += '<button type="button" class="btn pop-in" data-act="advance-level" '+
+      'style="margin-top:.9rem;background:linear-gradient(135deg,'+curSet.color+','+nextSet.color+')">'+
+      icon("crown")+curSet.targetScore+'点セットを全部おぼえたよ！次の'+nextSet.targetScore+'点レベルへ進む</button>';
+  }else if(curComplete && !nextSet){
+    levelHtml += '<p class="bold center" style="margin-top:.7rem;color:'+curSet.color+'">'+
+      '👑 990点セットまで全部おぼえたよ！コンプリート！</p>';
+  }
 
   var menu = '<nav class="menu-grid" aria-label="メニュー">'+
     '<button type="button" class="menu-btn" data-act="book">'+
@@ -701,60 +760,89 @@ function renderHome(){
       '<p style="margin-top:.25rem"><span style="font-size:3rem;font-weight:800;color:'+p.color+'">'+mastered+
         '</span><span class="dim bold" style="font-size:1.1rem;margin-left:.3rem">/ '+TOTAL_WORDS+" 語</span></p>"+
       '<div style="margin-top:.9rem">'+rainbow+"</div>"+
-      statsLine+
+      statsLine+levelHtml+
     "</section>"+
 
     bigBtns + menu + resetHtml +
   "</main>";
 }
 
-/* ===== セットえらび（大きなボタンから） ===== */
+/* ===== セットえらび（大きなボタンから） =====
+   遊べるのは「自分のレベル」（お部屋選びで決めた開始レベルのセット）と
+   「ミックス」（自分のレベル以外の単語だけ）。ミックスの正解・不正解も
+   通常の記録（おぼえた数・カレンダーなど）に反映される。 */
 function renderPicker(kind){
   var p = me(); if(!p){ renderDoor(); return; }
   var meta = {
     cards:{ title:"フラッシュカード", color:"#ff7ba9", icon:"layers",
-            lead:"めくって覚えるカードだよ。どのセットで遊ぶ？" },
+            desc:"めくって覚えるカードだよ。",
+            mixGradient:"linear-gradient(135deg,#ff7ba9,#8f7ff5)" },
     quiz:{ title:"クイズ", color:"#8f7ff5", icon:"list",
-           lead:"単語の意味を4択で答えるクイズだよ。どのセットで遊ぶ？" },
+           desc:"単語の意味を4択で答えるクイズだよ。",
+           mixGradient:"linear-gradient(135deg,#8f7ff5,#38b6a5)" },
     sentence:{ title:"文章で練習", color:"#38b6a5", icon:"message",
-               lead:"TOEICによく出る場面の文章の中で、ハイライトされた単語の意味を4択で答えるよ（1回10問）。どのレベルで遊ぶ？" }
+               desc:"TOEICによく出る場面の文章の中で、ハイライトされた単語の意味を4択で答えるよ（1回10問）。",
+               mixGradient:"linear-gradient(135deg,#38b6a5,#5b8def)" }
   }[kind];
   if(!meta){ renderHome(); return; }
 
-  var rows;
+  var curIdx = currentLevelIndex();
+  var curSet = WORD_SETS[curIdx];
+  var per = perSetProgress();
+  var curPer = per[curIdx];
+  var curComplete = curPer.ratio >= 1;
+  var nextSet = curIdx < WORD_SETS.length - 1 ? WORD_SETS[curIdx + 1] : null;
+  var otherSets = WORD_SETS.filter(function(set){ return set.id !== curSet.id; });
+  var otherScores = otherSets.map(function(set){ return set.targetScore; }).join("・");
+
+  var rows = "";
+  if(homeState.advancedTo){
+    rows += '<p class="pop-in bold center" style="color:'+curSet.color+'">🎉 '+
+      homeState.advancedTo+'点レベルに進んだよ！</p>';
+  }
+  if(curComplete && nextSet){
+    rows += '<button type="button" class="pick-row dashed" data-act="advance-level" data-kind="'+kind+
+      '" style="border-color:var(--star)">'+
+      '<span class="pick-icon" style="color:var(--star)">'+icon("crown")+"</span>"+
+      '<span class="pick-main"><span class="pick-title">'+curSet.targetScore+
+        '点セットを全部おぼえたよ！</span>'+
+      '<span class="pick-sub">タップして次の'+nextSet.targetScore+'点レベルへ進もう</span></span>'+
+      '<span class="pick-chev">'+icon("chevR")+"</span></button>";
+  }
+
+  /* 自分のレベル */
+  var ownSub;
   if(kind === "sentence"){
-    var sentenceTotal = WORD_SETS.reduce(function(n, set){
-      return n + (SENTENCE_BANK[set.id] || []).length;
-    }, 0);
-    rows = WORD_SETS.map(function(set){
-      return '<button type="button" class="pick-row" data-act="sentence" data-set="'+set.id+'">'+
-        '<span class="pick-dot" style="background:'+set.color+'" aria-hidden="true"></span>'+
-        '<span class="pick-main"><span class="pick-title">'+set.targetScore+"点レベル</span>"+
-        '<span class="pick-sub">'+(SENTENCE_BANK[set.id] || []).length+"文</span></span>"+
-        '<span class="pick-chev">'+icon("chevR")+"</span></button>";
-    }).join("")+
-    '<button type="button" class="pick-row" data-act="sentence" data-set="mix" '+
-      'style="background:linear-gradient(135deg,#38b6a5,#5b8def);color:#fff">'+
-      '<span class="pick-icon">'+icon("sparkles")+"</span>"+
-      '<span class="pick-main"><span class="pick-title">全レベルミックス</span>'+
-      '<span class="pick-sub" style="color:rgba(255,255,255,.92)">全'+sentenceTotal+
-        "文からランダムに</span></span>"+
-      '<span class="pick-chev" style="color:#fff">'+icon("chevR")+"</span></button>";
+    ownSub = '<span class="pick-sub">'+esc(curSet.title)+" ・ "+
+      (SENTENCE_BANK[curSet.id] || []).length+"文</span>";
   }else{
-    var per = perSetProgress();
-    rows = WORD_SETS.map(function(set, i){
-      var pr = per[i], done = pr.ratio >= 1;
-      return '<button type="button" class="pick-row" data-act="'+kind+'" data-set="'+set.id+'">'+
-        '<span class="pick-dot" style="background:'+set.color+'" aria-hidden="true"></span>'+
-        '<span class="pick-main"><span class="pick-title">'+esc(set.title)+
-          (done ? '<span style="color:var(--star);display:inline-flex" aria-label="コンプリート">'+
-            icon("crown","icon-sm")+"</span>" : "")+
-          "</span>"+
-        '<span class="pick-progress"><span class="progress-track"><span class="progress-fill" '+
-          'style="display:block;width:'+(pr.ratio * 100)+"%;background:"+set.color+'"></span></span>'+
-          '<span class="small bold dim">'+pr.mastered+"/"+pr.total+" 語</span></span></span>"+
-        '<span class="pick-chev">'+icon("chevR")+"</span></button>";
-    }).join("");
+    ownSub = '<span class="pick-progress"><span class="progress-track"><span class="progress-fill" '+
+      'style="display:block;width:'+(curPer.ratio * 100)+"%;background:"+curSet.color+'"></span></span>'+
+      '<span class="small bold dim">'+curPer.mastered+"/"+curPer.total+" 語</span></span>";
+  }
+  rows += '<button type="button" class="pick-row" data-act="'+kind+'" data-set="'+curSet.id+'">'+
+    '<span class="pick-dot" style="background:'+curSet.color+'" aria-hidden="true"></span>'+
+    '<span class="pick-main"><span class="pick-title">自分のレベル ・ '+curSet.targetScore+"点"+
+      (curComplete ? '<span style="color:var(--star);display:inline-flex" aria-label="コンプリート">'+
+        icon("crown","icon-sm")+"</span>" : "")+
+      "</span>"+ownSub+"</span>"+
+    '<span class="pick-chev">'+icon("chevR")+"</span></button>";
+
+  /* ミックス（自分のレベル以外の単語だけ） */
+  var mixCount = kind === "sentence"
+    ? otherSets.reduce(function(n, set){ return n + (SENTENCE_BANK[set.id] || []).length; }, 0)
+    : otherSets.reduce(function(n, set){ return n + set.words.length; }, 0);
+  rows += '<button type="button" class="pick-row" data-act="'+kind+'" data-set="mix" '+
+    'style="background:'+meta.mixGradient+';color:#fff">'+
+    '<span class="pick-icon">'+icon("sparkles")+"</span>"+
+    '<span class="pick-main"><span class="pick-title">ミックス</span>'+
+    '<span class="pick-sub" style="color:rgba(255,255,255,.94)">自分のレベル以外の単語だけ（'+
+      otherScores+"点 ・ "+mixCount.toLocaleString("ja-JP")+(kind === "sentence" ? "文" : "語")+
+      "）・ 記録にも反映されるよ</span></span>"+
+    '<span class="pick-chev" style="color:#fff">'+icon("chevR")+"</span></button>";
+
+  /* 苦手・チェック単語の復習（カード／クイズのみ、今まで通り） */
+  if(kind !== "sentence"){
     var weakCount = deckFor("review").length;
     var flaggedCount = deckFor("flagged").length;
     if(weakCount > 0){
@@ -780,7 +868,9 @@ function renderPicker(kind){
       '<h1 style="font-size:1.3rem;margin:0;display:flex;align-items:center;gap:.5rem">'+
       '<span style="color:'+meta.color+';display:inline-flex">'+icon(meta.icon)+"</span>"+
       meta.title+"</h1></div>"+
-    '<p class="dim bold" style="margin-top:.9rem;font-size:.92rem;line-height:1.75">'+meta.lead+"</p>"+
+    '<p class="dim bold" style="margin-top:.9rem;font-size:.92rem;line-height:1.75">'+meta.desc+
+      "自分のレベル（"+curSet.targetScore+"点）か、ミックス（"+curSet.targetScore+
+      "点以外の単語だけ）で遊べるよ。</p>"+
     '<div class="pick-list">'+rows+"</div>"+
   "</main>";
 }
@@ -799,6 +889,8 @@ function renderPlacementIntro(){
       "もう知っている単語は、最初から覚え直さなくて大丈夫。"+
       "レベル判定クイズ（全"+(WORD_SETS.length * 5)+"問）を受けると、結果画面でスタートするレベルを選べて、"+
       "それより下のセットを「おぼえた！」にしてスキップできます（990点セット自体はスキップされません）。"+
+      "練習できるのは決めたレベルのセットと、ミックス（決めたレベル以外の単語だけ）です。"+
+      "決めたセットを全部おぼえたら、次のレベルへ進めます。"+
       (isFresh ? "" : " いつでも受け直せて、スキップ済みの単語はそのまま残ります。")+"</p>"+
       '<button type="button" class="btn" data-act="placement-start" style="margin-top:1rem;background:#ff7ba9">'+
         icon("sparkles")+"レベル判定クイズを受ける</button></section>"+
@@ -816,13 +908,17 @@ function deckFor(setId){
   if(setId === "flagged"){
     return ALL_WORDS.filter(function(w){ return isFlagged(w.id); });
   }
+  if(setId === "mix"){
+    var curId = currentSet().id;
+    return ALL_WORDS.filter(function(w){ return SET_OF_WORD[w.id].id !== curId; });
+  }
   var set = WORD_SETS.filter(function(s){ return s.id === setId; })[0];
   return set ? set.words : [];
 }
-function deckColor(setId){
+function deckColor(setId, kind){
   if(setId === "review") return "#ff7ba9";
   if(setId === "flagged") return FLAG_COLOR;
-  if(setId === "mix") return "#38b6a5";
+  if(setId === "mix") return kind === "sentence" ? "#38b6a5" : "#8f7ff5";
   var set = WORD_SETS.filter(function(s){ return s.id === setId; })[0];
   return set ? set.color : "#ff7ba9";
 }
@@ -834,7 +930,10 @@ function deckTitle(setId, kind){
   }
   if(setId === "review") return kind === "cards" ? "苦手リトライ（カード）" : "苦手リトライ（クイズ）";
   if(setId === "flagged") return kind === "cards" ? "あやしい単語（カード）" : "あやしい単語（クイズ）";
-  return kind === "cards" ? "フラッシュカード" : "4択クイズ";
+  if(setId === "mix") return kind === "cards" ? "ミックス（カード）" : "ミックス（クイズ）";
+  var ownSet = WORD_SETS.filter(function(s){ return s.id === setId; })[0];
+  var label = kind === "cards" ? "フラッシュカード" : "4択クイズ";
+  return label + (ownSet ? "（"+ownSet.targetScore+"点レベル）" : "");
 }
 function screenHead(title, color, index, total){
   var pct = total === 0 ? 0 : Math.min(index, total) / total * 100;
@@ -879,7 +978,7 @@ function startCards(setId){
 }
 function renderCards(){
   var s = cardSession; if(!s){ renderHome(); return; }
-  var color = deckColor(s.setId);
+  var color = deckColor(s.setId, "cards");
   var word = s.deck[s.index];
   var done = s.index >= s.deck.length;
   var body;
@@ -955,7 +1054,7 @@ function optionsHtml(q, picked){
 }
 function renderQuiz(){
   var s = quizSession; if(!s){ renderHome(); return; }
-  var color = deckColor(s.setId);
+  var color = deckColor(s.setId, s.mode);
   var q = s.questions[s.index];
   var done = s.index >= s.questions.length;
   var body;
@@ -1215,7 +1314,9 @@ set4: [
 function sentencePool(setId){
   var items = [];
   if(setId === "mix"){
+    var curId = currentSet().id;
     WORD_SETS.forEach(function(set){
+      if(set.id === curId) return; /* 自分のレベルの文はミックスに入れない */
       (SENTENCE_BANK[set.id] || []).forEach(function(item){ items.push(item); });
     });
   }else{
@@ -1323,7 +1424,9 @@ function renderPlacement(){
       (maxStart > 0
         ? "スタートするレベルを選んでね。選んだレベルより下のセットは「おぼえた！」にしてスキップします。"+
           "990点セット自体はスキップされません。"
-        : "600点セットから始めて、少しずつ進んでいこう。")+"</p>"+
+        : "600点セットから始めて、少しずつ進んでいこう。")+
+      "練習は選んだレベルと、ミックス（選んだレベル以外の単語だけ）で遊べるよ。"+
+      "全部おぼえたら次のレベルへ進めるよ。</p>"+
       '<ul style="list-style:none;margin:.7rem 0 0;padding:0;display:flex;flex-direction:column;gap:.4rem">'+
         startOptions+"</ul>"+
       '<button type="button" class="btn" data-act="place-confirm" '+
@@ -1386,8 +1489,10 @@ function confirmPlacementStart(){
       }
     });
   });
+  p.data.startLevel = WORD_SETS[startIndex].id;
   saveDB();
   placeSession = null;
+  homeState.advancedTo = null;
   renderHome(); scrollTop();
 }
 
@@ -1578,11 +1683,13 @@ app.addEventListener("click", function(ev){
     case "home":
       cardSession = quizSession = placeSession = null;
       homeState.confirmReset = false;
+      homeState.advancedTo = null;
       renderHome(); scrollTop(); break;
     case "cards": startCards(btn.getAttribute("data-set")); break;
     case "quiz": startQuiz(btn.getAttribute("data-set")); break;
     case "sentence": startSentence(btn.getAttribute("data-set")); break;
     case "pick": renderPicker(btn.getAttribute("data-kind")); scrollTop(); break;
+    case "advance-level": advanceLevel(btn.getAttribute("data-kind")); break;
     case "placement": renderPlacementIntro(); scrollTop(); break;
     case "placement-start": startPlacement(); break;
     case "book":
@@ -1648,6 +1755,7 @@ app.addEventListener("click", function(ev){
       var p = me();
       if(p){ p.data = emptyProfileData(); saveDB(); }
       homeState.confirmReset = false;
+      homeState.advancedTo = null;
       renderHome(); scrollTop(); break;
     }
   }
