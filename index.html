@@ -4,8 +4,8 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="theme-color" content="#faf7ff" media="(prefers-color-scheme: light)" />
-<meta name="theme-color" content="#241d33" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#eaf4ee" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#1d2b24" media="(prefers-color-scheme: dark)" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -20,17 +20,19 @@
 <style>
   :root{
     color-scheme: light dark;
-    --bg:#faf7ff; --surface:#ffffff; --text:#4c4c54; --dim:#767680;
-    --border:#efe6f7; --accent:#ff7ba9; --on-accent:#ffffff;
-    --surface-alt:#fdf4fa; --danger:#e5537a; --ok:#38b6a5; --ok-bg:#d3f4ee; --ok-text:#14655a;
+    --bg:#eaf4ee; --surface:#ffffff; --text:#4c4c54; --dim:#767680;
+    --border:#d9eadf; --accent:#57b894; --title:#57b894; --on-accent:#ffffff;
+    --quote-dim:#98a29d;
+    --surface-alt:#f4faf6; --danger:#e5537a; --ok:#38b6a5; --ok-bg:#d3f4ee; --ok-text:#14655a;
     --ng-bg:#ffe3ee; --ng-text:#a02c4e; --flag:#e2703a; --star:#ffc93c;
-    --shadow:0 4px 14px rgba(122,90,160,.12);
-    --shadow-lg:0 10px 28px rgba(122,90,160,.18);
+    --shadow:0 4px 14px rgba(63,120,92,.12);
+    --shadow-lg:0 10px 28px rgba(63,120,92,.18);
   }
   @media (prefers-color-scheme: dark){
     :root{
-      --bg:#241d33; --surface:#332a47; --text:#ededf1; --dim:#ababb5;
-      --border:#4a3d66; --accent:#ff9ec2; --surface-alt:#3b3052;
+      --bg:#1d2b24; --surface:#293a31; --text:#ededf1; --dim:#ababb5;
+      --border:#3d5547; --accent:#7fd1ae; --title:#7fd1ae; --quote-dim:#a7bab0;
+      --surface-alt:#24362c;
       --ok-bg:#173f3a; --ok-text:#7fe3d2; --ng-bg:#4a1f33; --ng-text:#ffb3c9;
       --shadow:0 4px 14px rgba(0,0,0,.35); --shadow-lg:0 10px 28px rgba(0,0,0,.45);
     }
@@ -99,12 +101,12 @@
   /* home */
   .home-title{display:flex;align-items:center;justify-content:center;gap:.45rem;width:100%;
     margin-bottom:1.15rem;padding:.35rem .5rem;font-size:clamp(1.45rem,7vw,1.85rem);font-weight:800;
-    line-height:1.3;letter-spacing:.01em;color:var(--text)}
-  .home-title .sparkle{color:var(--accent);display:inline-flex}
+    line-height:1.3;letter-spacing:.01em;color:var(--title)}
+  .home-title .sparkle{color:var(--title);display:inline-flex}
   .home-title .sparkle .icon{width:1.3rem;height:1.3rem}
   .home-title-door{display:inline-flex;align-items:center;justify-content:center;
     width:2rem;height:2rem;border-radius:999px;background:var(--surface);
-    color:var(--accent);box-shadow:var(--shadow);flex-shrink:0}
+    color:var(--title);box-shadow:var(--shadow);flex-shrink:0}
   .home-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
   .avatar-door{position:relative;width:2.2rem;height:3rem;flex-shrink:0;overflow:hidden;
     border-radius:999px 999px .6rem .6rem;box-shadow:var(--shadow)}
@@ -132,6 +134,24 @@
   .rainbow .fill{height:100%;transition:width .7s ease}
   .rainbow-labels{display:flex;margin-top:.35rem;font-size:.7rem;font-weight:700;color:var(--dim)}
   .rainbow-labels span{flex:1;text-align:right}
+  /* 練習範囲ボタン（自分のレベルとAllだけ選べる） */
+  .level-btns{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem;margin-top:.95rem}
+  .level-btn{border-radius:999px;padding:.55rem .15rem;font-size:.92rem;font-weight:800;
+    background:var(--bg);color:var(--dim);box-shadow:inset 0 0 0 2px var(--border);
+    min-height:2.5rem;line-height:1.2}
+  .level-btn.selectable{color:var(--text)}
+  .level-btn.selected{color:#fff;box-shadow:var(--shadow)}
+  .level-btn:disabled{opacity:.38;cursor:default}
+  .level-btn:disabled:active{transform:none}
+  .level-btn-note{margin-top:.55rem;text-align:center;font-size:.74rem;font-weight:700;
+    color:var(--dim);line-height:1.6}
+  .single-bar{height:1.5rem;border-radius:999px;overflow:hidden;background:var(--border)}
+  .single-bar .fill{height:100%;border-radius:999px;transition:width .7s ease}
+  .scope-chip{margin-left:auto;border-radius:999px;padding:.18rem .65rem;font-size:.74rem;
+    font-weight:800;color:#fff;white-space:nowrap}
+  .home-mode-row{margin-top:.55rem}
+  .home-mode-row .mode-btn{padding:.55rem .3rem}
+  .home-mode-row .mode-title{font-size:.85rem}
   .placement-card{margin-top:1.25rem;border-radius:1.5rem;padding:1.25rem;box-shadow:var(--shadow);
     background:linear-gradient(135deg,#ffe3ee 0%,#e6e1ff 100%);color:#4c4c54}
   @media (prefers-color-scheme: dark){
@@ -281,6 +301,10 @@
   .frameless-quote .quote-ja-door{display:block;margin-top:.65rem;font-size:.88rem;font-weight:700;
     line-height:1.75;color:var(--dim)}
   .frameless-quote .quote-hint{justify-content:center}
+  /* ホームの名言は少し小さく、薄いグレーで */
+  .home-quote{margin-top:1.4rem}
+  .home-quote .quote-en{font-size:1.08rem;line-height:1.65;color:var(--quote-dim)}
+  .home-quote .quote-author{color:var(--quote-dim);font-size:.68rem}
   .door-mastered{text-align:center;margin-top:1.55rem}
   .door-mastered .label{font-size:.78rem;font-weight:800;letter-spacing:.18em;color:var(--dim)}
   .door-mastered .num{font-size:2.7rem;font-weight:800;line-height:1.15}
@@ -290,7 +314,7 @@
     min-height:calc(100dvh - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     padding:1.15rem 1rem 1.35rem}
   .door-page-head{width:100%}
-  .door-page-title{color:var(--accent);display:flex;align-items:center;justify-content:center;
+  .door-page-title{color:var(--title);display:flex;align-items:center;justify-content:center;
     gap:.4rem;font-size:.95rem;font-weight:800}
   .door-page-head h1{font-size:1.45rem;margin-top:.3rem}
   .door-page-welcome{margin-top:.25rem;font-size:.85rem;line-height:1.6;color:var(--dim)}
@@ -454,6 +478,7 @@ function effectiveDayKey(when){
    既存の progress / flagged / quizzes / startLevel の形式はそのまま。 */
 function emptyProfileData(){
   return { progress:{}, flagged:[], quizzes:[], startLevel:null, pt:0, quoteIndex:null,
+           practiceScope:"level",
            daily:{ day:effectiveDayKey(), count:0 } };
 }
 function loadDB(){
@@ -490,6 +515,12 @@ function loadDB(){
       if(p.data.quoteIndex !== null && p.data.quoteIndex !== undefined &&
          (typeof p.data.quoteIndex !== "number" || p.data.quoteIndex < 0)){
         p.data.quoteIndex = null;
+        db.repaired = true;
+      }
+      /* practiceScope（練習範囲：自分のレベルかAllか）は追加項目。
+         無い既存プロフィールは、レベル判定で決めた開始レベルから始める */
+      if(p.data.practiceScope !== "level" && p.data.practiceScope !== "all"){
+        p.data.practiceScope = "level";
         db.repaired = true;
       }
       /* daily（今日解いた問題数）は追加項目。無い既存プロフィールは0から数える */
@@ -645,15 +676,32 @@ function currentSet(){ return WORD_SETS[currentLevelIndex()]; }
 function currentLevelComplete(){
   return perSetProgress()[currentLevelIndex()].ratio >= 1;
 }
+/* 練習範囲は「自分のレベル」か「All（全レベル）」の2択。
+   選択は data.practiceScope（"level" / "all"）に保存され、
+   初期選択はレベル判定で決めた開始レベル（自分のレベル）。
+   自分のレベルが上がっても、"level" のまま新しいレベルに追随する。 */
+function practiceScope(){
+  var p = me();
+  return (p && p.data.practiceScope === "all") ? "all" : "level";
+}
+function practiceSetId(){
+  return practiceScope() === "all" ? "all" : currentSet().id;
+}
+function setPracticeScope(scope){
+  var p = me(); if(!p) return;
+  p.data.practiceScope = scope === "all" ? "all" : "level";
+  saveDB();
+  renderHome();
+}
 /* 今のレベルを全部おぼえたら、次のレベルへ進める */
-function advanceLevel(kind){
+function advanceLevel(){
   var idx = currentLevelIndex();
   var p = me();
   if(!p || idx >= WORD_SETS.length - 1 || !currentLevelComplete()) return;
   p.data.startLevel = WORD_SETS[idx + 1].id;
   saveDB();
   homeState.advancedTo = WORD_SETS[idx + 1].targetScore;
-  if(kind) renderPicker(kind); else renderHome();
+  renderHome();
   scrollTop();
 }
 
@@ -880,7 +928,7 @@ function renderSetup(){
   setupState.active = true;
   app.innerHTML = "<main>"+
     '<div class="center">'+
-      '<p class="bold" style="color:var(--accent);display:flex;align-items:center;justify-content:center;gap:.4rem">'+
+      '<p class="bold" style="color:var(--title);display:flex;align-items:center;justify-content:center;gap:.4rem">'+
         icon("sparkles","icon-sm")+"TOEIC Word Atelier</p>"+
       '<h1 style="font-size:1.6rem">はじめまして！</h1>'+
       '<p class="dim small" style="margin-top:.45rem;line-height:1.7">'+
@@ -1181,44 +1229,91 @@ function renderHome(){
   var unlockedQuotes = unlockedQuoteCount(pt);
   var dispQuote = QUOTES[displayedQuoteIndex()];
 
+  /* 練習範囲：自分のレベルかAllの2択。他のレベルは薄く表示して選べない */
+  var scope = practiceScope();
+  var isAll = scope === "all";
+  var targetSetId = practiceSetId();
+  var scopeLabel = isAll ? "All（全レベル）" : curSet.targetScore+"点セット";
+  var scopeMastered = isAll ? mastered : curPer.mastered;
+  var scopeTotal = isAll ? TOTAL_WORDS : curPer.total;
+  var scopeColor = isAll ? "#57b894" : curSet.color;
+
+  var levelBtns = '<div class="level-btns" role="group" aria-label="練習する範囲を選ぶ">'+
+    WORD_SETS.map(function(set, i){
+      var isOwn = i === curIdx;
+      var selected = isOwn && !isAll;
+      if(!isOwn){
+        return '<button type="button" class="level-btn" disabled '+
+          'aria-label="'+set.targetScore+'点セット（今は選べません）">'+set.targetScore+"</button>";
+      }
+      return '<button type="button" class="level-btn selectable'+(selected ? " selected" : "")+
+        '" data-act="practice-scope" data-scope="level" aria-pressed="'+selected+'" '+
+        'aria-label="'+set.targetScore+'点セット（自分のレベル）で練習する" '+
+        'style="'+(selected ? "background:"+set.color
+                             : "box-shadow:inset 0 0 0 2px "+set.color)+'">'+
+        set.targetScore+"</button>";
+    }).join("")+
+    '<button type="button" class="level-btn selectable'+(isAll ? " selected" : "")+
+      '" data-act="practice-scope" data-scope="all" aria-pressed="'+isAll+'" '+
+      'aria-label="All（全レベル）で練習する" '+
+      'style="'+(isAll ? "background:linear-gradient(135deg,#57b894,#38b6a5)"
+                        : "box-shadow:inset 0 0 0 2px #57b894")+'">All</button>'+
+    "</div>"+
+    '<p class="level-btn-note">選べるのは自分のレベル（'+curSet.targetScore+
+      "点）とAllだよ。Allは全レベルから出題するよ。</p>";
+
   var rainbow = '<div class="rainbow" role="img" aria-label="全'+TOTAL_WORDS+"語のうち "+mastered+' 語おぼえました">'+
     WORD_SETS.map(function(set, i){
       return '<div style="width:'+(100 / WORD_SETS.length)+'%"><div class="fill" style="width:'+
         (per[i].ratio * 100)+"%;background:"+set.color+'"></div></div>';
-    }).join("")+"</div>"+
-    '<div class="rainbow-labels">'+WORD_SETS.map(function(set){
-      return "<span>"+set.targetScore+"点</span>";
     }).join("")+"</div>";
+
+  /* バーと語数は、選んだ範囲の中での進み具合 */
+  var progressBar = isAll ? rainbow :
+    '<div class="single-bar" role="img" aria-label="'+curSet.targetScore+"点セット "+
+      curPer.total+"語のうち "+curPer.mastered+' 語おぼえました">'+
+      '<div class="fill" style="width:'+(curPer.ratio * 100)+"%;background:"+curSet.color+'"></div></div>';
 
   var statsLine = attempts === 0 ? "" :
     '<p class="dim bold center" style="font-size:.8rem;margin-top:.85rem">正答率 '+
     (accuracy === null ? "—" : accuracy+"%")+"　・　クイズ最高 "+
     (bestQuiz === null ? "—" : bestQuiz+"%")+"　・　チャレンジ "+attempts+" 回</p>";
 
+  /* 文章で練習のモードはホームで選んで、ボタンはワンタッチで開始 */
+  var sentenceModeChips = '<div class="mode-row home-mode-row" role="group" '+
+    'aria-label="文章で練習のモードを選ぶ">'+
+    [{ key:"meaning", title:"意味クイズ" },
+     { key:"fill", title:"穴埋め" },
+     { key:"form", title:"品詞問題" }].map(function(m){
+      return '<button type="button" class="mode-btn" data-act="sentence-mode" data-mode="'+m.key+
+        '" aria-pressed="'+(sentenceMode === m.key)+'">'+
+        '<span class="mode-title">'+m.title+"</span></button>";
+    }).join("")+"</div>";
+
   var bigBtns = '<div class="big-btns">'+
-    '<button type="button" class="big-btn" data-act="pick" data-kind="cards" '+
+    '<button type="button" class="big-btn" data-act="cards" data-set="'+targetSetId+'" '+
       'style="background:linear-gradient(135deg,#ff7ba9,#ff9e7b)">'+
       '<span class="big-icon">'+icon("image")+"</span>"+
       '<span class="big-text"><span class="big-title">イメージ<br class="big-br">フラッシュカード</span>'+
-      '<span class="big-sub">絵文字が手がかり ・ '+curSet.targetScore+'点＋ミックス ・ 20枚</span></span>'+
+      '<span class="big-sub">絵文字が手がかり ・ '+scopeLabel+' ・ 20枚</span></span>'+
       '<span class="big-chev">'+icon("chevR")+"</span></button>"+
-    '<button type="button" class="big-btn" data-act="pick" data-kind="quiz" '+
+    '<button type="button" class="big-btn" data-act="quiz" data-set="'+targetSetId+'" '+
       'style="background:linear-gradient(135deg,#8f7ff5,#c07ff5)">'+
       '<span class="big-icon">'+icon("list")+"</span>"+
       '<span class="big-text"><span class="big-title">クイズ</span>'+
-      '<span class="big-sub">'+curSet.targetScore+'点レベル＋ミックス ・ 1回10問</span></span>'+
+      '<span class="big-sub">'+scopeLabel+' ・ 1回10問</span></span>'+
       '<span class="big-chev">'+icon("chevR")+"</span></button>"+
-    '<button type="button" class="big-btn" data-act="pick" data-kind="sentence" '+
+    '<div><button type="button" class="big-btn" data-act="sentence" data-set="'+targetSetId+
+      '" data-mode="'+sentenceMode+'" '+
       'style="background:linear-gradient(135deg,#38b6a5,#5b8def)">'+
       '<span class="big-icon">'+icon("message")+"</span>"+
       '<span class="big-text"><span class="big-title">文章で練習</span>'+
-      '<span class="big-sub">'+curSet.targetScore+'点レベル＋ミックス ・ 意味／穴埋め／品詞</span></span>'+
+      '<span class="big-sub">'+scopeLabel+' ・ 1回10問</span></span>'+
       '<span class="big-chev">'+icon("chevR")+"</span></button>"+
+      sentenceModeChips+"</div>"+
     "</div>";
 
-  var levelHtml = '<p class="bold center" style="font-size:.88rem;margin-top:.9rem">今のレベル：'+
-    '<span style="color:'+curSet.color+'">'+curSet.targetScore+'点セット</span>'+
-    '<span class="dim">（'+curPer.mastered+'/'+curPer.total+' 語おぼえた）</span></p>';
+  var levelHtml = "";
   if(homeState.advancedTo){
     levelHtml += '<p class="pop-in bold center" style="margin-top:.7rem;color:'+curSet.color+'">'+
       '🎉 '+homeState.advancedTo+'点レベルに進んだよ！新しい単語に挑戦しよう</p>';
@@ -1239,13 +1334,14 @@ function renderHome(){
       "pt ・ 次のLevelまであと"+toNextLevel+"問</span></div>";
 
   /* トップの名言は英語のみ。和訳と表示の切り替えは名言コレクションで */
-  var quoteHtml = '<button type="button" class="frameless-quote" data-act="quotes" '+
+  var quoteHtml = '<button type="button" class="frameless-quote home-quote" data-act="quotes" '+
     'aria-label="名言コレクションを見る。今表示中の名言は '+esc(dispQuote[2])+' の言葉です">'+
     '<span class="quote-rule" style="display:block" aria-hidden="true"></span>'+
     '<span class="quote-en" style="display:block">“'+esc(dispQuote[0])+'”</span>'+
     '<span class="quote-author" style="display:block">— '+esc(dispQuote[2])+"</span>"+
     "</button>";
 
+  var weakCount = deckFor("review").length;
   var menu = '<nav class="menu-grid" aria-label="メニュー">'+
     '<button type="button" class="menu-btn" data-act="book">'+
       '<span class="menu-icon" style="color:#ff7ba9">'+icon("book")+'</span><span class="menu-label">単語帳</span></button>'+
@@ -1259,6 +1355,14 @@ function renderHome(){
     '<button type="button" class="menu-btn" data-act="placement">'+
       '<span class="menu-icon" style="color:#8f7ff5">'+icon("target")+'</span><span class="menu-label">レベル判定</span>'+
       (isFresh ? '<span class="menu-badge" style="background:#ff7ba9">おすすめ</span>' : "")+
+      "</button>"+
+    '<button type="button" class="menu-btn" data-act="review" data-set="review">'+
+      '<span class="menu-icon" style="color:var(--accent)">'+icon("rotate")+'</span><span class="menu-label">苦手復習</span>'+
+      (weakCount > 0 ?
+        '<span class="menu-badge" style="background:var(--accent)">'+weakCount+" 語</span>" : "")+
+      "</button>"+
+    '<button type="button" class="menu-btn" data-act="review" data-set="flagged">'+
+      '<span class="menu-icon" style="color:'+FLAG_COLOR+'">'+icon("bookmark")+'</span><span class="menu-label">チェック復習</span>'+
       "</button>"+
     '<button type="button" class="menu-btn" data-act="quotes" style="grid-column:span 2">'+
       '<span class="menu-icon" style="color:var(--star)">'+icon("sparkles")+'</span><span class="menu-label">名言コレクション</span>'+
@@ -1320,15 +1424,17 @@ function renderHome(){
 
 
     quoteHtml +
-    '<section class="card" style="margin-top:1.7rem">'+
+    '<section class="card" style="margin-top:1.45rem">'+
       '<p class="small bold dim" style="display:flex;align-items:center;gap:.4rem">'+
         '<span style="color:var(--accent);display:inline-flex">'+icon("sparkles","icon-sm")+
-        "</span>覚えた単語</p>"+
+        '</span>覚えた単語<span class="scope-chip" style="background:'+scopeColor+'">'+
+        scopeLabel+"</span></p>"+
       '<div class="mastered-row"><p class="mastered-num">'+
-        '<span class="mastered-big">'+mastered+"</span>"+
-        '<span class="dim bold" style="font-size:1.1rem;margin-left:.3rem">/ '+TOTAL_WORDS+" 語</span></p>"+
+        '<span class="mastered-big">'+scopeMastered+"</span>"+
+        '<span class="dim bold" style="font-size:1.1rem;margin-left:.3rem">/ '+scopeTotal+" 語</span></p>"+
         ptHtml+"</div>"+
-      '<div style="margin-top:.9rem">'+rainbow+"</div>"+
+      levelBtns+
+      '<div style="margin-top:.75rem">'+progressBar+"</div>"+
       statsLine+levelHtml+
     "</section>"+
 
@@ -1336,139 +1442,46 @@ function renderHome(){
   "</main>";
 }
 
-/* ===== セットえらび（大きなボタンから） =====
-   遊べるのは「自分のレベル」（レベル判定で決めた開始レベルのセット）と
-   「ミックス」（自分のレベル以外の単語だけ）。ミックスの正解・不正解も
-   通常の記録（おぼえた数・カレンダーなど）に反映される。 */
-function renderPicker(kind){
+/* ===== 苦手・チェック単語の復習（下のメニューから） =====
+   大きな3ボタンは選んだ範囲（自分のレベル／All）でワンタッチ開始。
+   苦手・チェック単語の復習はここからカード／クイズを選ぶ。 */
+function renderReview(setId){
   var p = me(); if(!p) return;
-  var meta = {
-    cards:{ title:"イメージフラッシュカード", color:"#ff7ba9", icon:"image",
-            desc:"絵文字のイメージと一緒に、めくって覚えるカードだよ。",
-            mixGradient:"linear-gradient(135deg,#ff7ba9,#8f7ff5)" },
-    quiz:{ title:"クイズ", color:"#8f7ff5", icon:"list",
-           desc:"単語の意味を4択で答えるクイズだよ。",
-           mixGradient:"linear-gradient(135deg,#8f7ff5,#38b6a5)" },
-    sentence:{ title:"文章で練習", color:"#38b6a5", icon:"message",
-               desc:"TOEICによく出る場面の文章の中で、ハイライトされた単語の意味を4択で答えるよ（1回10問）。",
-               mixGradient:"linear-gradient(135deg,#38b6a5,#5b8def)" }
-  }[kind];
-  if(!meta){ renderHome(); return; }
-  if(kind === "sentence" && sentenceMode === "fill"){
-    meta.desc = "文章の空欄に入る単語を4択で選ぶ穴埋め問題だよ。選択肢は品詞や意味のジャンルが違う単語から選んでいるから、前後の言葉との結びつきで考えてみてね（1回10問）。";
-  }else if(kind === "sentence" && sentenceMode === "form"){
-    meta.desc = "decide / decision / decisive / decisively のように、同じ語幹の品詞違いから空欄に合う形を選ぶ、TOEIC Part 5風の品詞問題だよ（1回10問）。";
-  }
-  var modeHtml = "";
-  if(kind === "sentence"){
-    var modes = [
-      { key:"meaning", title:"意味クイズ", sub:"ハイライト単語の意味" },
-      { key:"fill", title:"穴埋め", sub:"空欄に入る単語" },
-      { key:"form", title:"品詞問題", sub:"Part 5風・形えらび" }
-    ];
-    modeHtml = '<div class="mode-row" role="group" aria-label="文章で練習のモードを選ぶ">'+
-      modes.map(function(m){
-        return '<button type="button" class="mode-btn" data-act="sentence-mode" data-mode="'+m.key+
-          '" aria-pressed="'+(sentenceMode === m.key)+'">'+
-          '<span class="mode-title">'+m.title+'</span>'+
-          '<span class="mode-sub">'+m.sub+"</span></button>";
-      }).join("")+"</div>";
-  }
-
-  var curIdx = currentLevelIndex();
-  var curSet = WORD_SETS[curIdx];
-  var per = perSetProgress();
-  var curPer = per[curIdx];
-  var curComplete = curPer.ratio >= 1;
-  var nextSet = curIdx < WORD_SETS.length - 1 ? WORD_SETS[curIdx + 1] : null;
-  var otherSets = WORD_SETS.filter(function(set){ return set.id !== curSet.id; });
-  var otherScores = otherSets.map(function(set){ return set.targetScore; }).join("・");
-
-  var rows = "";
-  if(homeState.advancedTo){
-    rows += '<p class="pop-in bold center" style="color:'+curSet.color+'">🎉 '+
-      homeState.advancedTo+'点レベルに進んだよ！</p>';
-  }
-  if(curComplete && nextSet){
-    rows += '<button type="button" class="pick-row dashed" data-act="advance-level" data-kind="'+kind+
-      '" style="border-color:var(--star)">'+
-      '<span class="pick-icon" style="color:var(--star)">'+icon("crown")+"</span>"+
-      '<span class="pick-main"><span class="pick-title">'+curSet.targetScore+
-        '点セットを全部おぼえたよ！</span>'+
-      '<span class="pick-sub">タップして次の'+nextSet.targetScore+'点レベルへ進もう</span></span>'+
-      '<span class="pick-chev">'+icon("chevR")+"</span></button>";
-  }
-
-  /* 自分のレベル */
-  var ownSub;
-  if(kind === "sentence" && sentenceMode === "form"){
-    ownSub = '<span class="pick-sub">'+esc(curSet.title)+" ・ 品詞ファミリー"+
-      familyPool(curSet.id).length+"組</span>";
-  }else if(kind === "sentence"){
-    ownSub = '<span class="pick-sub">'+esc(curSet.title)+" ・ "+
-      (SENTENCE_BANK[curSet.id] || []).length+"文</span>";
+  var isFlagged = setId === "flagged";
+  var title = isFlagged ? "チェックした単語を復習" : "苦手な単語を復習";
+  var color = isFlagged ? FLAG_COLOR : "#57b894";
+  var count = deckFor(setId).length;
+  var desc = isFlagged
+    ? "正解したけど自信がなかった単語だよ。もう一度やって、自信をつけよう。"
+    : "まだ「おぼえた！」になっていない単語だよ。もう一度チャレンジしよう。";
+  var rows;
+  if(count === 0){
+    rows = '<p class="center bold" style="margin-top:2rem;line-height:1.8">'+
+      (isFlagged ? "チェックした単語は今はありません 🎉"
+                 : "苦手な単語は今はありません 🎉")+"</p>";
   }else{
-    ownSub = '<span class="pick-progress"><span class="progress-track"><span class="progress-fill" '+
-      'style="display:block;width:'+(curPer.ratio * 100)+"%;background:"+curSet.color+'"></span></span>'+
-      '<span class="small bold dim">'+curPer.mastered+"/"+curPer.total+" 語</span></span>";
+    rows = '<div class="pick-list">'+
+      '<button type="button" class="pick-row" data-act="cards" data-set="'+setId+'">'+
+        '<span class="pick-icon" style="color:#ff7ba9">'+icon("image")+"</span>"+
+        '<span class="pick-main"><span class="pick-title">イメージフラッシュカードで復習</span>'+
+        '<span class="pick-sub">'+count+" 語 ・ 絵文字が手がかり ・ 20枚</span></span>"+
+        '<span class="pick-chev">'+icon("chevR")+"</span></button>"+
+      '<button type="button" class="pick-row" data-act="quiz" data-set="'+setId+'">'+
+        '<span class="pick-icon" style="color:#8f7ff5">'+icon("list")+"</span>"+
+        '<span class="pick-main"><span class="pick-title">クイズで復習</span>'+
+        '<span class="pick-sub">'+count+" 語 ・ 意味を4択で答える ・ 1回10問</span></span>"+
+        '<span class="pick-chev">'+icon("chevR")+"</span></button>"+
+      "</div>";
   }
-  rows += '<button type="button" class="pick-row" data-act="'+kind+'" data-set="'+curSet.id+
-    (kind === "sentence" ? '" data-mode="'+sentenceMode : "")+'">'+
-    '<span class="pick-dot" style="background:'+curSet.color+'" aria-hidden="true"></span>'+
-    '<span class="pick-main"><span class="pick-title">自分のレベル ・ '+curSet.targetScore+"点"+
-      (curComplete ? '<span style="color:var(--star);display:inline-flex" aria-label="コンプリート">'+
-        icon("crown","icon-sm")+"</span>" : "")+
-      "</span>"+ownSub+"</span>"+
-    '<span class="pick-chev">'+icon("chevR")+"</span></button>";
-
-  /* ミックス（自分のレベル以外の単語だけ） */
-  var mixCount = kind === "sentence"
-    ? (sentenceMode === "form" ? familyPool("mix").length
-       : otherSets.reduce(function(n, set){ return n + (SENTENCE_BANK[set.id] || []).length; }, 0))
-    : otherSets.reduce(function(n, set){ return n + set.words.length; }, 0);
-  rows += '<button type="button" class="pick-row" data-act="'+kind+'" data-set="mix" '+
-    (kind === "sentence" ? 'data-mode="'+sentenceMode+'" ' : "")+
-    'style="background:'+meta.mixGradient+';color:#fff">'+
-    '<span class="pick-icon">'+icon("sparkles")+"</span>"+
-    '<span class="pick-main"><span class="pick-title">ミックス</span>'+
-    '<span class="pick-sub" style="color:rgba(255,255,255,.94)">自分のレベル以外の単語だけ（'+
-      otherScores+"点 ・ "+mixCount.toLocaleString("ja-JP")+
-      (kind === "sentence" ? (sentenceMode === "form" ? "組" : "文") : "語")+
-      "）・ 記録にも反映されるよ</span></span>"+
-    '<span class="pick-chev" style="color:#fff">'+icon("chevR")+"</span></button>";
-
-  /* 苦手・チェック単語の復習（カード／クイズのみ、今まで通り） */
-  if(kind !== "sentence"){
-    var weakCount = deckFor("review").length;
-    var flaggedCount = deckFor("flagged").length;
-    if(weakCount > 0){
-      rows += '<button type="button" class="pick-row dashed" data-act="'+kind+'" data-set="review">'+
-        '<span class="pick-icon" style="color:var(--accent)">'+icon("rotate")+"</span>"+
-        '<span class="pick-main"><span class="pick-title">苦手な単語を復習</span>'+
-        '<span class="pick-sub">'+weakCount+" 語 ・ もう一度チャレンジして「おぼえた！」にしよう</span></span>"+
-        '<span class="pick-chev">'+icon("chevR")+"</span></button>";
-    }
-    if(flaggedCount > 0){
-      rows += '<button type="button" class="pick-row dashed" style="border-color:'+FLAG_COLOR+
-        '" data-act="'+kind+'" data-set="flagged">'+
-        '<span class="pick-icon">'+bookmarkIcon(true, FLAG_COLOR)+"</span>"+
-        '<span class="pick-main"><span class="pick-title">チェックした単語を復習</span>'+
-        '<span class="pick-sub">'+flaggedCount+" 語 ・ 正解したけど自信がなかった単語</span></span>"+
-        '<span class="pick-chev">'+icon("chevR")+"</span></button>";
-    }
-  }
-
   app.innerHTML = "<main>"+
     '<div class="screen-head"><button type="button" class="back-btn" data-act="home" aria-label="お部屋にもどる">'+
       icon("arrowLeft")+"</button>"+
       '<h1 style="font-size:1.3rem;margin:0;display:flex;align-items:center;gap:.5rem">'+
-      '<span style="color:'+meta.color+';display:inline-flex">'+icon(meta.icon)+"</span>"+
-      meta.title+"</h1></div>"+
-    '<p class="dim bold" style="margin-top:.9rem;font-size:.92rem;line-height:1.75">'+meta.desc+
-      "自分のレベル（"+curSet.targetScore+"点）か、ミックス（"+curSet.targetScore+
-      "点以外の単語だけ）で遊べるよ。</p>"+
-    modeHtml+
-    '<div class="pick-list">'+rows+"</div>"+
+      '<span style="color:'+color+';display:inline-flex">'+
+      icon(isFlagged ? "bookmark" : "rotate")+"</span>"+
+      title+"</h1></div>"+
+    '<p class="dim bold" style="margin-top:.9rem;font-size:.92rem;line-height:1.75">'+desc+"</p>"+
+    rows+
   "</main>";
 }
 
@@ -1486,7 +1499,7 @@ function renderPlacementIntro(){
       "もう知っている単語は、最初から覚え直さなくて大丈夫。"+
       "レベル判定クイズ（全"+(WORD_SETS.length * 5)+"問）を受けると、結果画面でスタートするレベルを選べて、"+
       "それより下のセットを「おぼえた！」にしてスキップできます（990点セット自体はスキップされません）。"+
-      "練習できるのは決めたレベルのセットと、ミックス（決めたレベル以外の単語だけ）です。"+
+      "決めたレベルが「自分のレベル」になって、トップで自分のレベルかAll（全レベル）を選んで練習できます。"+
       "決めたセットを全部おぼえたら、次のレベルへ進めます。"+
       (isFresh ? "" : " いつでも受け直せて、スキップ済みの単語はそのまま残ります。")+"</p>"+
       '<button type="button" class="btn" data-act="placement-start" style="margin-top:1rem;background:#ff7ba9">'+
@@ -1505,30 +1518,27 @@ function deckFor(setId){
   if(setId === "flagged"){
     return ALL_WORDS.filter(function(w){ return isFlagged(w.id); });
   }
-  if(setId === "mix"){
-    var curId = currentSet().id;
-    return ALL_WORDS.filter(function(w){ return SET_OF_WORD[w.id].id !== curId; });
-  }
+  if(setId === "all") return ALL_WORDS.slice();
   var set = WORD_SETS.filter(function(s){ return s.id === setId; })[0];
   return set ? set.words : [];
 }
 function deckColor(setId, kind){
   if(setId === "review") return "#ff7ba9";
   if(setId === "flagged") return FLAG_COLOR;
-  if(setId === "mix") return (kind === "sentence" || kind === "fill" || kind === "form") ? "#38b6a5" : "#8f7ff5";
+  if(setId === "all") return "#57b894";
   var set = WORD_SETS.filter(function(s){ return s.id === setId; })[0];
   return set ? set.color : "#ff7ba9";
 }
 function deckTitle(setId, kind){
   if(kind === "sentence" || kind === "fill" || kind === "form"){
     var label = kind === "fill" ? "穴埋めクイズ" : kind === "form" ? "品詞クイズ（Part 5）" : "文章クイズ";
-    if(setId === "mix") return label + "（ミックス）";
+    if(setId === "all") return label + "（All・全レベル）";
     var set = WORD_SETS.filter(function(s){ return s.id === setId; })[0];
     return label + (set ? "（"+set.targetScore+"点レベル）" : "");
   }
   if(setId === "review") return kind === "cards" ? "イメージフラッシュカード・苦手" : "苦手リトライ（クイズ）";
   if(setId === "flagged") return kind === "cards" ? "イメージフラッシュカード・チェック" : "あやしい単語（クイズ）";
-  if(setId === "mix") return kind === "cards" ? "イメージフラッシュカード・ミックス" : "ミックス（クイズ）";
+  if(setId === "all") return kind === "cards" ? "イメージフラッシュカード・All" : "4択クイズ（All・全レベル）";
   var ownSet = WORD_SETS.filter(function(s){ return s.id === setId; })[0];
   if(kind === "cards") return "イメージフラッシュカード" + (ownSet ? "・"+ownSet.targetScore+"点" : "");
   return "4択クイズ" + (ownSet ? "（"+ownSet.targetScore+"点レベル）" : "");
@@ -2769,7 +2779,7 @@ function familyPool(setId){
   return WORD_FAMILIES.filter(function(fam){
     if(!WORD_BY_ID[fam[0]]) return false;
     var set = SET_OF_WORD[fam[0]];
-    return setId === "mix" ? set.id !== currentSet().id : set.id === setId;
+    return setId === "all" ? true : set.id === setId;
   });
 }
 function startFill(setId){
@@ -2829,10 +2839,8 @@ function formHeroHtml(q, color, picked){
 
 function sentencePool(setId){
   var items = [];
-  if(setId === "mix"){
-    var curId = currentSet().id;
+  if(setId === "all"){
     WORD_SETS.forEach(function(set){
-      if(set.id === curId) return; /* 自分のレベルの文はミックスに入れない */
       (SENTENCE_BANK[set.id] || []).forEach(function(item){ items.push(item); });
     });
   }else{
@@ -2943,7 +2951,7 @@ function renderPlacement(){
         ? "スタートするレベルを選んでね。選んだレベルより下のセットは「おぼえた！」にしてスキップします。"+
           "990点セット自体はスキップされません。"
         : "600点セットから始めて、少しずつ進んでいこう。")+
-      "練習は選んだレベルと、ミックス（選んだレベル以外の単語だけ）で遊べるよ。"+
+      "選んだレベルが「自分のレベル」になって、トップで自分のレベルかAll（全レベル）を選んで練習できるよ。"+
       "全部おぼえたら次のレベルへ進めるよ。</p>"+
       '<ul style="list-style:none;margin:.7rem 0 0;padding:0;display:flex;flex-direction:column;gap:.4rem">'+
         startOptions+"</ul>"+
@@ -3008,6 +3016,7 @@ function confirmPlacementStart(){
     });
   });
   p.data.startLevel = WORD_SETS[startIndex].id;
+  p.data.practiceScope = "level"; /* 判定で決めた開始レベルが初期選択 */
   saveDB();
   placeSession = null;
   homeState.advancedTo = null;
@@ -3243,7 +3252,9 @@ app.addEventListener("click", function(ev){
     case "setup-start": finishSetup(); break;
     case "sentence-mode":
       sentenceMode = btn.getAttribute("data-mode") || "meaning";
-      renderPicker("sentence"); break;
+      renderHome(); break;
+    case "practice-scope": setPracticeScope(btn.getAttribute("data-scope")); break;
+    case "review": renderReview(btn.getAttribute("data-set")); scrollTop(); break;
     case "door-color": setDoorColor(btn.getAttribute("data-color")); break;
     case "share-progress": shareProgress(); break;
     case "share-close": homeState.shareText = null; renderHome(); break;
@@ -3279,8 +3290,7 @@ app.addEventListener("click", function(ev){
     case "sentence":
       startSentence(btn.getAttribute("data-set"), btn.getAttribute("data-mode") || sentenceMode);
       break;
-    case "pick": renderPicker(btn.getAttribute("data-kind")); scrollTop(); break;
-    case "advance-level": advanceLevel(btn.getAttribute("data-kind")); break;
+    case "advance-level": advanceLevel(); break;
     case "placement": renderPlacementIntro(); scrollTop(); break;
     case "placement-start": startPlacement(); break;
     case "book":
