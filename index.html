@@ -378,43 +378,31 @@
   .setup-door{margin-top:1.25rem}
   .pop-in{animation:pop-in .25s ease-out}
   @keyframes pop-in{0%{transform:scale(.92);opacity:0}100%{transform:scale(1);opacity:1}}
-  .float-star{position:absolute;right:1.5rem;top:.5rem;z-index:2;pointer-events:none;
-    animation:float-star .9s ease-out forwards;color:var(--star)}
-  .float-star .icon{width:var(--float-size,1.5rem);height:var(--float-size,1.5rem)}
-  @keyframes float-star{0%{transform:translateY(0) scale(1) rotate(0);opacity:1}
-    100%{transform:translateY(-52px) scale(1.35) rotate(18deg);opacity:0}}
-  /* 正解キラキラ：正解するたびに1つ集まって虹色に増えていく。
-     連続正解中は集まったキラキラがきらめいて、バッジが出る */
-  .sparkle-tray{margin-top:1rem;display:flex;align-items:center;justify-content:space-between;
-    gap:.6rem;background:var(--surface);border-radius:999px;padding:.5rem .85rem;
-    box-shadow:var(--shadow);min-height:2.9rem}
-  .sparkle-tray+.quiz-hero,.sparkle-tray+.sentence-hero{margin-top:.85rem}
-  .sparkle-tray-label{display:inline-flex;align-items:center;gap:.3rem;font-size:.8rem;
-    font-weight:800;color:var(--dim);white-space:nowrap}
-  .sparkle-tray-label .icon{width:1rem;height:1rem}
-  .streak-badge{display:inline-flex;align-items:center;gap:.25rem;border-radius:999px;
-    padding:.28rem .7rem;font-size:.8rem;font-weight:800;color:#55496b;white-space:nowrap;
-    background:linear-gradient(90deg,#ff8fab,#ffb26b,#ffd166,#7bd88f,#6ec6ff,#b79ced);
-    box-shadow:var(--shadow)}
-  .sparkle-slots{display:flex;align-items:center;gap:.1rem;flex-wrap:wrap;justify-content:flex-end}
-  .sparkle-slot{display:inline-flex;opacity:.5}
-  .sparkle-slot .icon{width:1.08rem;height:1.08rem}
-  .sparkle-slot.on{opacity:1;filter:drop-shadow(0 2px 5px rgba(90,70,140,.30))}
-  .sparkle-slot.new{animation:sparkle-pop .6s cubic-bezier(.34,1.56,.64,1)}
-  .sparkle-tray.streaking .sparkle-slot.on{animation:sparkle-twinkle 1.05s ease-in-out infinite alternate}
-  .sparkle-tray.streaking .sparkle-slot.new{
-    animation:sparkle-pop .6s cubic-bezier(.34,1.56,.64,1),
-              sparkle-twinkle 1.05s ease-in-out .6s infinite alternate}
+  /* 正解キラーン：正解した瞬間にキラキラが飛ぶ。連続正解するほど
+     キラーンの数が増えて、色も虹色に広がっていく（表示の文字はなし） */
+  .sparkle-burst{position:absolute;left:0;right:0;top:0;height:12rem;
+    pointer-events:none;z-index:3}
+  .burst-star{position:absolute;display:inline-flex;opacity:0;
+    filter:drop-shadow(0 3px 6px rgba(90,70,140,.35));
+    animation:burst-star 1.15s ease-out forwards}
+  .burst-star .icon{width:var(--burst-size,1.6rem);height:var(--burst-size,1.6rem)}
+  @keyframes burst-star{0%{transform:translateY(12px) scale(.3) rotate(-30deg);opacity:0}
+    20%{opacity:1}
+    60%{transform:translateY(-18px) scale(1.35) rotate(12deg);opacity:1}
+    100%{transform:translateY(-56px) scale(1.05) rotate(26deg);opacity:0}}
   @keyframes sparkle-pop{0%{transform:scale(.15) rotate(-35deg)}
     55%{transform:scale(1.6) rotate(14deg)}100%{transform:scale(1) rotate(0)}}
-  @keyframes sparkle-twinkle{from{transform:scale(1) rotate(-5deg)}
-    to{transform:scale(1.2) rotate(6deg)}}
   .result-card{margin-top:2.5rem;text-align:center;padding:1.75rem 1.5rem}
-  .result-sparkles{display:flex;justify-content:center;align-items:center;gap:.16rem;
-    flex-wrap:wrap;min-height:2rem}
+  .result-sparkles{display:flex;justify-content:center;align-items:center;gap:.22rem;
+    flex-wrap:wrap;min-height:2.2rem;max-width:19rem;margin:0 auto}
   .result-sparkle{display:inline-flex;filter:drop-shadow(0 3px 6px rgba(90,70,140,.30));
     animation:sparkle-pop .55s cubic-bezier(.34,1.56,.64,1) both}
-  .result-sparkle .icon{width:1.55rem;height:1.55rem}
+  .result-sparkle .icon{width:var(--result-size,1.55rem);height:var(--result-size,1.55rem)}
+  /* コレクションのタブ（名言／映画セリフ） */
+  .collection-tabs{display:flex;gap:.5rem;margin-top:1.1rem}
+  .collection-tabs .filter-chip{flex:1;padding:.72rem .4rem;font-size:.95rem}
+  .movie-title{display:flex;align-items:center;gap:.4rem;font-size:.85rem;font-weight:800}
+  .movie-title .movie-en{font-weight:700;color:var(--dim);font-size:.78rem}
 
   /* placement result */
   .place-row{display:flex;width:100%;align-items:center;justify-content:space-between;gap:.6rem;
@@ -469,8 +457,8 @@
   .link-btn{font-size:.8rem;font-weight:700;color:var(--dim);text-decoration:underline;text-underline-offset:3px;
     padding:.6rem 1rem}
   @media (prefers-reduced-motion: reduce){
-    .door-panel.opening,.door-panel.knocking,.pop-in,.float-star,
-    .sparkle-slot.new,.sparkle-tray.streaking .sparkle-slot.on,.result-sparkle{animation:none}
+    .door-panel.opening,.door-panel.knocking,.pop-in,.result-sparkle{animation:none}
+    .burst-star{display:none}
     body,.card{transition:none}
     .flip-inner,.progress-fill,.rainbow .fill{transition:none}
   }
@@ -615,7 +603,7 @@ function effectiveDayKey(when){
    既存の progress / flagged / quizzes / startLevel の形式はそのまま。 */
 function emptyProfileData(){
   return { progress:{}, flagged:[], quizzes:[], startLevel:null, pt:0, quoteIndex:null,
-           practiceScope:"level",
+           movieQuotes:[], practiceScope:"level",
            daily:{ day:effectiveDayKey(), count:0 } };
 }
 function loadDB(){
@@ -645,6 +633,9 @@ function loadDB(){
       if(!p.data.progress) p.data.progress = {};
       if(!Array.isArray(p.data.flagged)) p.data.flagged = [];
       if(!Array.isArray(p.data.quizzes)) p.data.quizzes = [];
+      /* movieQuotes（映画セリフコレクションで貰ったセリフの番号）は追加項目。
+         無い既存プロフィールは空から始めて、Levelの分だけランダムに貰う */
+      if(!Array.isArray(p.data.movieQuotes)){ p.data.movieQuotes = []; db.repaired = true; }
       /* ptが無い既存プロフィールは、今まで解いた問題数（正解＋不正解）を
          そのままptとして引き継ぐ（レベル判定のスキップ分は0回なので入らない） */
       if(typeof p.data.pt !== "number" || !isFinite(p.data.pt) || p.data.pt < 0){
@@ -896,13 +887,18 @@ function recordAnswer(wordId, correct){
   /* 正解・不正解に関わらず、解いた問題数がptになる
      （イメージフラッシュカード・クイズ・文章クイズ共通。レベル判定は数えない） */
   var ptBefore = (typeof p.data.pt === "number" && p.data.pt > 0) ? Math.floor(p.data.pt) : 0;
+  var movieBefore = movieOwned().length;
   p.data.pt = ptBefore + 1;
   var todayKey = effectiveDayKey();
   if(!p.data.daily || p.data.daily.day !== todayKey) p.data.daily = { day:todayKey, count:0 };
   p.data.daily.count++;
   saveDB();
   var lvBefore = Math.floor(ptBefore / 100), lvAfter = Math.floor(p.data.pt / 100);
-  if(lvAfter > lvBefore) queueLevelUp(lvAfter + 1, lvAfter);
+  if(lvAfter > lvBefore){
+    var ownedNow = movieOwned();
+    var newMovie = ownedNow.length > movieBefore ? ownedNow[ownedNow.length - 1] : -1;
+    queueLevelUp(lvAfter + 1, lvAfter, newMovie);
+  }
 }
 function setFlag(wordId, flagged){
   var p = me(); if(!p) return;
@@ -980,6 +976,90 @@ var QUOTES = [
   ["Do what you can, with what you have, where you are.","できることを、手持ちのもので、今いる場所でやろう。","Theodore Roosevelt"],
   ["Keep your eyes on the stars, and your feet on the ground.","目は星に、足は地に。","Theodore Roosevelt"]
 ];
+/* ===== 映画セリフコレクション（名言とは別のコレクション） =====
+   みんなが知ってる映画のセリフ全50個。名言と違って順番ではなく、
+   Level Upのたびに、まだ持っていないセリフがランダムで1つ貰える。
+   Level 1の最初から1つ持っている（名言と同じ数だけ集まっていく）。
+   各行: [セリフ(英), 和訳, 映画のタイトル(日), 映画のタイトル(英)] */
+var MOVIE_QUOTES = [
+  ["May the Force be with you.","フォースと共にあらんことを。","スター・ウォーズ","Star Wars"],
+  ["Do, or do not. There is no try.","やるか、やらないかだ。試しはない。","スター・ウォーズ／帝国の逆襲","Star Wars: The Empire Strikes Back"],
+  ["To infinity and beyond!","無限の彼方へ、さあ行くぞ！","トイ・ストーリー","Toy Story"],
+  ["You've got a friend in me.","君には僕がいるよ。","トイ・ストーリー","Toy Story"],
+  ["Just keep swimming.","泳ぎ続けよう。","ファインディング・ニモ","Finding Nemo"],
+  ["Hakuna Matata!","心配ないさ！","ライオン・キング","The Lion King"],
+  ["The past can hurt. But you can either run from it, or learn from it.","過去は痛い。逃げることも、学ぶこともできる。","ライオン・キング","The Lion King"],
+  ["Let it go.","ありのままで。","アナと雪の女王","Frozen"],
+  ["Some people are worth melting for.","溶けてもいいと思える人もいるんだ。","アナと雪の女王","Frozen"],
+  ["Ohana means family. Family means nobody gets left behind.","オハナは家族。家族は誰も置いていかない。","リロ＆スティッチ","Lilo & Stitch"],
+  ["Adventure is out there!","冒険は外にある！","カールじいさんの空飛ぶ家","Up"],
+  ["I never look back, darling. It distracts from the now.","振り返らないの。今が大事だから。","Mr.インクレディブル","The Incredibles"],
+  ["You're a wizard, Harry.","ハリー、お前は魔法使いだ。","ハリー・ポッターと賢者の石","Harry Potter and the Philosopher's Stone"],
+  ["It is our choices that show what we truly are, far more than our abilities.","能力よりも、選択が本当の自分を示すんだ。","ハリー・ポッターと秘密の部屋","Harry Potter and the Chamber of Secrets"],
+  ["Happiness can be found even in the darkest of times, if one only remembers to turn on the light.","暗闇の中でも幸せは見つかる。明かりをつけることを思い出せばね。","ハリー・ポッターとアズカバンの囚人","Harry Potter and the Prisoner of Azkaban"],
+  ["After all this time? Always.","いつまでも？ いつまでもだ。","ハリー・ポッターと死の秘宝","Harry Potter and the Deathly Hallows"],
+  ["There's no place like home.","おうちが一番。","オズの魔法使い","The Wizard of Oz"],
+  ["Life is like a box of chocolates. You never know what you're gonna get.","人生はチョコレートの箱みたい。何が入っているか分からない。","フォレスト・ガンプ","Forrest Gump"],
+  ["Run, Forrest, run!","走れ、フォレスト、走れ！","フォレスト・ガンプ","Forrest Gump"],
+  ["I'll be back.","すぐ戻る。","ターミネーター","The Terminator"],
+  ["Hasta la vista, baby.","また会おう、ベイビー。","ターミネーター2","Terminator 2"],
+  ["I'm the king of the world!","世界の王様だ！","タイタニック","Titanic"],
+  ["Here's looking at you, kid.","君の瞳に乾杯。","カサブランカ","Casablanca"],
+  ["After all, tomorrow is another day!","明日は明日の風が吹く。","風と共に去りぬ","Gone with the Wind"],
+  ["Carpe diem. Seize the day.","今を生きろ。今日をつかめ。","いまを生きる","Dead Poets Society"],
+  ["Houston, we have a problem.","ヒューストン、問題が発生した。","アポロ13","Apollo 13"],
+  ["E.T. phone home.","E.T.、おうちに電話。","E.T.","E.T. the Extra-Terrestrial"],
+  ["You can't handle the truth!","真実を受け止められない！","ア・フュー・グッドメン","A Few Good Men"],
+  ["Show me the money!","お金を見せて！","ザ・エージェント","Jerry Maguire"],
+  ["Why so serious?","なぜそんなに深刻なの？","ダークナイト","The Dark Knight"],
+  ["Why do we fall? So we can learn to pick ourselves up.","なぜ倒れる？ 立ち上がるためだ。","バットマン ビギンズ","Batman Begins"],
+  ["With great power comes great responsibility.","大いなる力には、大いなる責任が伴う。","スパイダーマン","Spider-Man"],
+  ["I am Iron Man.","私がアイアンマンだ。","アイアンマン","Iron Man"],
+  ["I can do this all day.","一日中でもやれる。","キャプテン・アメリカ","Captain America"],
+  ["Avengers, assemble!","アベンジャーズ、集結！","アベンジャーズ／エンドゲーム","Avengers: Endgame"],
+  ["I love you 3000.","3000回分、愛してる。","アベンジャーズ／エンドゲーム","Avengers: Endgame"],
+  ["My precious.","私のいとしいしと。","ロード・オブ・ザ・リング","The Lord of the Rings"],
+  ["You shall not pass!","ここは通さん！","ロード・オブ・ザ・リング","The Lord of the Rings"],
+  ["Even the smallest person can change the course of the future.","一番小さな人でも、未来を変えられる。","ロード・オブ・ザ・リング","The Lord of the Rings"],
+  ["A dream is a wish your heart makes.","夢は、心が願うこと。","シンデレラ","Cinderella"],
+  ["Have courage and be kind.","勇気を持って、優しく。","シンデレラ","Cinderella"],
+  ["Remember me.","リメンバー・ミー。","リメンバー・ミー","Coco"],
+  ["You're welcome!","どういたしまして！","モアナと伝説の海","Moana"],
+  ["Hope is a good thing, maybe the best of things.","希望はいいものだ。たぶん最高のものだ。","ショーシャンクの空に","The Shawshank Redemption"],
+  ["Here's to the fools who dream.","夢を見る愚か者たちに、乾杯。","ラ・ラ・ランド","La La Land"],
+  ["Bond. James Bond.","名前はボンド、ジェームズ・ボンド。","007","James Bond"],
+  ["May the odds be ever in your favor.","運命が味方しますように。","ハンガー・ゲーム","The Hunger Games"],
+  ["We're all mad here.","ここでは、みんな狂ってる。","不思議の国のアリス","Alice in Wonderland"],
+  ["All you need is faith, trust, and a little pixie dust.","必要なのは、信じる心と少しの妖精の粉。","ピーター・パン","Peter Pan"],
+  ["I don't want to survive. I want to live.","生き延びたいんじゃない。生きたいんだ。","WALL-E／ウォーリー","WALL-E"]
+];
+/* 持っている映画セリフの番号（貰った順）。
+   Levelの数だけ持てるので、足りない分はまだ持っていないセリフから
+   ランダムに引いて補う（初回や、Levelが上がった直後）。
+   既存の記録はそのまま：新しい項目 movieQuotes が増えるだけ。 */
+function movieOwned(){
+  var p = me(); if(!p) return [];
+  if(!Array.isArray(p.data.movieQuotes)) p.data.movieQuotes = [];
+  var seen = {}, clean = [];
+  p.data.movieQuotes.forEach(function(i){
+    i = Math.floor(i);
+    if(i >= 0 && i < MOVIE_QUOTES.length && !seen[i]){ seen[i] = true; clean.push(i); }
+  });
+  var changed = clean.length !== p.data.movieQuotes.length;
+  p.data.movieQuotes = clean;
+  var want = Math.min(MOVIE_QUOTES.length, ptLevel(myPt()));
+  while(p.data.movieQuotes.length < want){
+    var pool = [];
+    for(var i = 0; i < MOVIE_QUOTES.length; i++){ if(!seen[i]) pool.push(i); }
+    var pick = pool[Math.floor(Math.random() * pool.length)];
+    seen[pick] = true;
+    p.data.movieQuotes.push(pick);
+    changed = true;
+  }
+  if(changed && !IS_FIRST_LAUNCH) saveDB();
+  return p.data.movieQuotes;
+}
+
 function myPt(){
   var p = me();
   return (p && typeof p.data.pt === "number" && p.data.pt > 0) ? Math.floor(p.data.pt) : 0;
@@ -1008,14 +1088,16 @@ function closeLevelUp(){
   var el = document.getElementById("levelup-overlay");
   if(el && el.parentNode) el.parentNode.removeChild(el);
 }
-function queueLevelUp(level, quoteIdx){
+function queueLevelUp(level, quoteIdx, movieIdx){
   /* 正解・不正解の表示を少し見せてから出す */
-  window.setTimeout(function(){ showLevelUp(level, quoteIdx); }, 400);
+  window.setTimeout(function(){ showLevelUp(level, quoteIdx, movieIdx); }, 400);
 }
-function showLevelUp(level, quoteIdx){
+function showLevelUp(level, quoteIdx, movieIdx){
   closeLevelUp();
   var hasQuote = quoteIdx >= 0 && quoteIdx < QUOTES.length;
   var quote = hasQuote ? QUOTES[quoteIdx] : null;
+  var hasMovie = typeof movieIdx === "number" && movieIdx >= 0 && movieIdx < MOVIE_QUOTES.length;
+  var movie = hasMovie ? MOVIE_QUOTES[movieIdx] : null;
   var isDisplayed = hasQuote && displayedQuoteIndex() === quoteIdx;
   var overlay = document.createElement("div");
   overlay.id = "levelup-overlay";
@@ -1038,6 +1120,13 @@ function showLevelUp(level, quoteIdx){
           "和訳は名言コレクションで確認してね。</p>"
       : '<p class="bold" style="margin-top:1rem;line-height:1.8">👑 名言は全部集めたよ！<br>'+
           '<span class="small dim">これからもLevelは上がり続けるよ。</span></p>')+
+    (hasMovie
+      ? '<div class="quote-card" style="margin-top:.85rem;cursor:default;text-align:left">'+
+          '<p class="small xbold" style="opacity:.75">🎬 映画セリフもゲット！</p>'+
+          '<p class="quote-en" style="margin-top:.45rem">“'+esc(movie[0])+'”</p>'+
+          '<p class="quote-author">— '+esc(movie[2])+"</p>"+
+          '<p class="quote-ja">'+esc(movie[1])+"</p></div>"
+      : "")+
     '<div style="display:flex;flex-direction:column;gap:.55rem;margin-top:1.15rem">'+
       (hasQuote
         ? '<button type="button" class="btn btn-outline" data-lu="display"'+
@@ -1046,6 +1135,10 @@ function showLevelUp(level, quoteIdx){
         : "")+
       '<button type="button" class="btn btn-outline" data-lu="collection">'+
         icon("sparkles","icon-sm")+"名言コレクションを見る</button>"+
+      (hasMovie
+        ? '<button type="button" class="btn btn-outline" data-lu="movie-collection">'+
+            "🎬 映画セリフコレクションを見る</button>"
+        : "")+
       '<button type="button" class="btn" data-lu="close" style="background:var(--btn-1)">やったー！つづける</button>'+
     "</div></div>";
   document.body.appendChild(overlay);
@@ -1065,6 +1158,10 @@ function showLevelUp(level, quoteIdx){
       closeLevelUp();
       cardSession = quizSession = placeSession = null;
       renderQuotes(); scrollTop();
+    }else if(act === "movie-collection"){
+      closeLevelUp();
+      cardSession = quizSession = placeSession = null;
+      renderQuotes("movie"); scrollTop();
     }
   });
   var closeBtn = overlay.querySelector("[data-lu='close']");
@@ -1306,6 +1403,7 @@ function buildProgressText(){
   ];
   if(attempts > 0) lines.push("・正答率：" + Math.round(totalCorrect / attempts * 100) + "%");
   lines.push("・名言コレクション：" + unlockedQuoteCount(pt) + " / " + QUOTES.length);
+  lines.push("・映画セリフコレクション：" + movieOwned().length + " / " + MOVIE_QUOTES.length);
   lines.push("一緒にがんばろう！");
   return lines.join("\n");
 }
@@ -1367,7 +1465,7 @@ function shareProgressText(){
 }
 
 /* ===== 進捗の画像共有 =====
-   共有ボタンを押すと、ホーム上部（タイトル〜単語・文章ボタン）を
+   共有ボタンを押すと、ホーム上部（タイトル〜覚えた単語のカードまで）を
    画像にして共有する。「おかえりなさい ✨」のところだけ
    「〇年〇月〇日の記録」に変える。画像共有ができない環境では
    画像を表示して保存・共有できるようにし、それも無理なら
@@ -1453,7 +1551,7 @@ function drawShareImage(done){
     var cardH = 42 + 42 + 14 + 112 + 32 + 98 + 24 + 52 +
       (levelMsg ? 64 : 0) + 42;
     var H = 54 + 38 + 8 + 94 + 20 + 6 + 42 + 104 + 46 + 6 + 32 + quoteH +
-      50 + cardH + 38 + 214 + 58;
+      50 + cardH + 58;
 
     var scale = 2;
     var canvas = document.createElement("canvas");
@@ -1681,21 +1779,7 @@ function drawShareImage(done){
       }
       text(levelMsg, W / 2, cy + 38, font(800, msgSize), levelMsgColor, "center");
     }
-    y += cardH + 38;
-
-    /* 単語・文章ボタン */
-    var bigGap = 26, bigW2 = (CW - bigGap) / 2, bigH = 214;
-    [{ icon:"layers", label:"単語" }, { icon:"message", label:"文章" }]
-      .forEach(function(item, i){
-        var bx = PAD + i * (bigW2 + bigGap);
-        shadowOn();
-        fillRR(bx, y, bigW2, bigH, 52, diagGrad(bx, y, bigW2, bigH));
-        shadowOff();
-        fillRR(bx + bigW2 / 2 - 48, y + 30, 96, 96, 32,
-               "rgba(255,255,255,.28)");
-        drawIcon(item.icon, bx + bigW2 / 2, y + 78, 54, "#fff");
-        text(item.label, bx + bigW2 / 2, y + 170, font(800, 50), "#fff", "center");
-      });
+    /* 画像は覚えた単語のカードまでで終わり（単語・文章ボタンは入れない） */
 
     if(canvas.toBlob){
       canvas.toBlob(function(blob){ done(blob || null); }, "image/png");
@@ -2014,7 +2098,7 @@ function renderHome(){
 
   var resetHtml = homeState.confirmReset ?
     '<div class="pop-in card center" style="margin-top:2rem">'+
-      '<p class="small bold">記録を全部消しますか？<br><span class="dim">おぼえた単語・pt・名言コレクションが最初からになります。</span></p>'+
+      '<p class="small bold">記録を全部消しますか？<br><span class="dim">おぼえた単語・pt・名言と映画セリフのコレクションが最初からになります。</span></p>'+
       '<div style="display:flex;justify-content:center;gap:.5rem;margin-top:.8rem">'+
         '<button type="button" class="pill-btn" data-act="reset-cancel">やめておく</button>'+
         '<button type="button" class="pill-btn" data-act="reset-do" style="background:var(--danger);color:#fff">消す</button>'+
@@ -2905,7 +2989,7 @@ function buildQuizQuestions(setId){
 }
 function startQuiz(setId){
   quizSession = { setId:setId, mode:"word", questions:buildQuizQuestions(setId), index:0,
-                  picked:null, score:0, streak:0, bestStreak:0, sparklePop:false, saved:false };
+                  picked:null, score:0, streak:0, sparklePop:false, saved:false };
   renderQuiz(); scrollTop();
 }
 function answerOf(q){ return q.answer || q.word.ja; }
@@ -2931,24 +3015,21 @@ function giveUpHtml(act){
   return '<div class="giveup-row"><button type="button" class="giveup-btn" data-act="'+act+
     '" aria-label="わからないので答えを見る">わからない😭</button></div>';
 }
-/* 集まったキラキラのトレイ。正解の数だけ虹色に灯り、まだの分は薄く並ぶ。
-   連続正解中（2連続〜）はバッジが出て、キラキラがきらめく */
-function sparkleTrayHtml(s){
-  var streak = s.streak || 0;
-  var slots = [];
-  for(var i = 0; i < s.questions.length; i++){
-    var on = i < s.score;
-    var isNew = on && s.sparklePop && i === s.score - 1;
-    slots.push('<span class="sparkle-slot'+(on ? " on" : "")+(isNew ? " new" : "")+
-      '" aria-hidden="true">'+sparkleIcon(on ? sparkleColor(i) : "var(--border)")+"</span>");
+/* 正解キラーン。正解した瞬間にキラキラが飛んで、連続正解するほど
+   キラーンの数が増えて色も虹色に広がる（1連続=1つ、2連続=2つ2色…）。
+   連続や個数の文字表示はなし。間違えると次は1つから。 */
+var BURST_SPOTS = [[80,10],[64,2],[92,20],[50,8],[74,28],[36,2],[88,38],[58,34],[24,14],[96,4]];
+var BURST_SIZES = [2,1.55,1.8,1.35,1.65,1.25,1.5,1.3,1.45,1.2];
+function sparkleBurstHtml(s){
+  if(!s.sparklePop) return "";
+  var count = Math.min(Math.max(s.streak || 1, 1), BURST_SPOTS.length);
+  var stars = [];
+  for(var i = 0; i < count; i++){
+    stars.push('<span class="burst-star" aria-hidden="true" style="left:'+BURST_SPOTS[i][0]+
+      "%;top:"+BURST_SPOTS[i][1]+"%;--burst-size:"+BURST_SIZES[i]+"rem;animation-delay:"+
+      (i * 80)+'ms">'+sparkleIcon(sparkleColor(i), "icon-lg")+"</span>");
   }
-  var label = streak >= 2
-    ? '<span class="streak-badge">🌈 '+streak+"連続正解！</span>"
-    : '<span class="sparkle-tray-label">'+sparkleIcon(sparkleColor(Math.max(0, s.score - 1)))+
-      "キラキラ "+s.score+"こ</span>";
-  return '<div class="sparkle-tray'+(streak >= 2 ? " streaking" : "")+'" role="status" '+
-    'aria-label="キラキラ '+s.score+"こ"+(streak >= 2 ? "、"+streak+"連続正解中" : "")+'">'+
-    label+'<span class="sparkle-slots">'+slots.join("")+"</span></div>";
+  return '<div class="sparkle-burst" aria-hidden="true">'+stars.join("")+"</div>";
 }
 function renderQuiz(){
   var s = quizSession; if(!s){ renderHome(); return; }
@@ -2959,24 +3040,22 @@ function renderQuiz(){
   if(s.questions.length === 0){
     body = '<p class="center bold" style="margin-top:2.5rem">出題できる単語が今はありません 🎉</p>';
   }else if(done){
+    /* 結果画面は、ただキラキラがいっぱいな感じ。正解が多いほど
+       キラキラも多く、大きさもばらばらに虹色に並ぶ */
+    var resultSizes = [2,1.25,1.6,1.05,1.85,1.35,1.5,1.15];
     var resultSparkles = [];
-    for(var i = 0; i < s.score; i++){
-      resultSparkles.push('<span class="result-sparkle" style="animation-delay:'+(i * 90)+
-        'ms" aria-hidden="true">'+sparkleIcon(sparkleColor(i), "icon-lg")+"</span>");
+    var sparkleTotal = s.score * 3;
+    for(var i = 0; i < sparkleTotal; i++){
+      resultSparkles.push('<span class="result-sparkle" style="animation-delay:'+(i * 45)+
+        "ms;--result-size:"+resultSizes[i % resultSizes.length]+
+        'rem" aria-hidden="true">'+sparkleIcon(sparkleColor(i), "icon-lg")+"</span>");
     }
-    var bestStreak = s.bestStreak || 0;
     body = '<div class="pop-in card result-card">'+
-      '<div class="result-sparkles" role="img" aria-label="キラキラ '+s.score+'こ">'+
+      '<div class="result-sparkles" role="img" aria-label="キラキラがいっぱい">'+
         (resultSparkles.join("") ||
           '<span class="result-sparkle" aria-hidden="true">'+sparkleIcon("var(--border)", "icon-lg")+"</span>")+
       "</div>"+
-      '<h2 style="font-size:1.5rem;margin-top:.7rem">'+s.score+" / "+s.questions.length+" 問正解！</h2>"+
-      '<p class="bold" style="margin-top:.45rem">'+
-        (s.score === 0 ? "キラキラ 0こ…次は集めようね ✨"
-          : "キラキラ "+s.score+"こ集まったよ！"+
-            (s.score === s.questions.length ? "虹色コンプリート 🌈" : ""))+
-        (bestStreak >= 2 ? '<span class="dim" style="margin-left:.45rem">最高 '+bestStreak+"連続正解</span>" : "")+
-      "</p>"+
+      '<h2 style="font-size:1.35rem;margin-top:.85rem">'+s.score+" / "+s.questions.length+" 問正解！</h2>"+
       '<p class="small bold dim" style="margin-top:.5rem">'+
         (s.score === s.questions.length ? "全問正解！すごい 🎉"
           : s.score >= 7 ? "よくできました！この調子でいこう"
@@ -3020,21 +3099,15 @@ function renderQuiz(){
       explainHtml = '<p class="small bold" style="margin-top:.45rem;line-height:1.7">'+esc(q.word.exampleEn)+"</p>"+
         '<p class="small dim" style="line-height:1.7">'+esc(q.word.exampleJa)+"</p>";
     }
-    var floatSize = (1.5 + Math.min(Math.max((s.streak || 1) - 1, 0), 5) * 0.18).toFixed(2);
     body = '<div style="position:relative">'+
-      (s.sparklePop ? '<span class="float-star" aria-hidden="true" style="--float-size:'+floatSize+'rem">'+
-        sparkleIcon(sparkleColor(Math.max(0, s.score - 1)), "icon-lg")+"</span>" : "")+
-      sparkleTrayHtml(s)+
+      sparkleBurstHtml(s)+
       heroHtml+
       optionsHtml(q, s.picked)+
       (s.picked === null ? giveUpHtml("quiz-giveup") : "")+
       (s.picked !== null ?
         '<div class="pop-in feedback"><p class="bold">'+
           (s.picked === answerOf(q)
-            ? '<span style="color:var(--ok-text)">⭕ 正解！'+
-              ((s.streak || 0) >= 2
-                ? "🌈 "+s.streak+"連続でキラキラ "+s.score+"こ！"
-                : "キラキラ "+s.score+"こになったよ ✨")+"</span>"
+            ? '<span style="color:var(--ok-text)">⭕ 正解！</span>'
             : s.gaveUp
               ? '<span style="color:var(--ng-text)">大丈夫！正解は「'+esc(answerOf(q))+"」だよ</span>"
               : '<span style="color:var(--ng-text)">❌ 正解は「'+esc(answerOf(q))+"」</span>")+"</p>"+
@@ -3055,15 +3128,14 @@ function pickQuiz(option){
   if(correct){
     s.score++;
     s.streak = (s.streak || 0) + 1;
-    s.bestStreak = Math.max(s.bestStreak || 0, s.streak);
     s.sparklePop = true;
     var answeredIndex = s.index;
     window.setTimeout(function(){
       s.sparklePop = false;
       if(quizSession === s && s.index === answeredIndex) renderQuiz();
-    }, 950);
+    }, 1250 + Math.min(s.streak, 10) * 80);
   }else{
-    s.streak = 0; /* 集まったキラキラはそのまま、連続だけリセット */
+    s.streak = 0; /* 次の正解のキラーンは1つから */
   }
   recordAnswer(q.word.id, correct);
   renderQuiz();
@@ -3695,7 +3767,7 @@ function startFill(setId){
              scene:item[1], sentenceEn:item[2], sentenceJa:item[3] };
   });
   quizSession = { setId:setId, mode:"fill", questions:questions, index:0,
-                  picked:null, score:0, streak:0, bestStreak:0, sparklePop:false, saved:false };
+                  picked:null, score:0, streak:0, sparklePop:false, saved:false };
   renderQuiz(); scrollTop();
 }
 function startForm(setId){
@@ -3709,7 +3781,7 @@ function startForm(setId){
              family:fam, sentenceEn:fam[8], sentenceJa:fam[9], note:fam[10] };
   });
   quizSession = { setId:setId, mode:"form", questions:questions, index:0,
-                  picked:null, score:0, streak:0, bestStreak:0, sparklePop:false, saved:false };
+                  picked:null, score:0, streak:0, sparklePop:false, saved:false };
   renderQuiz(); scrollTop();
 }
 function blankSentence(en){
@@ -3780,7 +3852,7 @@ function startTranslate(setId){
              scene:item[1], sentenceEn:item[2], sentenceJa:item[3] };
   });
   quizSession = { setId:setId, mode:"translate", questions:questions, index:0,
-                  picked:null, score:0, streak:0, bestStreak:0, sparklePop:false, saved:false };
+                  picked:null, score:0, streak:0, sparklePop:false, saved:false };
   renderQuiz(); scrollTop();
 }
 function translateHeroHtml(q, color, picked){
@@ -3806,7 +3878,7 @@ function startSentence(setId, mode){
              sentenceEn:item[2], sentenceJa:item[3] };
   });
   quizSession = { setId:setId, mode:"sentence", questions:questions, index:0,
-                  picked:null, score:0, streak:0, bestStreak:0, sparklePop:false, saved:false };
+                  picked:null, score:0, streak:0, sparklePop:false, saved:false };
   renderQuiz(); scrollTop();
 }
 function highlightSentence(en, color){
@@ -4160,56 +4232,94 @@ function renderCalendar(){
     "</section></main>";
 }
 
-/* ===== 名言コレクション =====
-   解放済みの名言を新しい順に表示。和訳で意味を確認でき、
-   トップページに表示する名言をここで選べる。 */
-function renderQuotes(){
+/* ===== コレクション（名言／映画セリフ） =====
+   名言コレクションと映画セリフコレクションは別々のコレクション。
+   タブで切り替える。名言は順番に解放され、トップ表示を選べる。
+   映画セリフは Level Upのたびにランダムで1つ貰える。 */
+function renderQuotes(tab){
   var p = me(); if(!p) return;
+  var isMovie = tab === "movie";
   var pt = myPt();
   var level = ptLevel(pt);
   var unlocked = unlockedQuoteCount(pt);
+  var owned = movieOwned();
   var toNext = 100 - (pt % 100);
-  var dispIdx = displayedQuoteIndex();
+
+  var tabs = '<div class="collection-tabs" role="tablist" aria-label="コレクションの切り替え">'+
+    '<button type="button" class="filter-chip" role="tab" data-act="quotes-tab" data-tab="quote"'+
+      ' aria-selected="'+(!isMovie)+'" aria-pressed="'+(!isMovie)+'">✨ 名言 '+unlocked+" / "+QUOTES.length+"</button>"+
+    '<button type="button" class="filter-chip" role="tab" data-act="quotes-tab" data-tab="movie"'+
+      ' aria-selected="'+isMovie+'" aria-pressed="'+isMovie+'">🎬 映画セリフ '+owned.length+" / "+MOVIE_QUOTES.length+"</button>"+
+    "</div>";
 
   var items = "";
-  for(var i=unlocked - 1; i>=0; i--){
-    var q = QUOTES[i];
-    var isDisp = i === dispIdx;
-    items += '<section class="card quote-item">'+
-      '<p class="small xbold dim">No.'+(i + 1)+" ・ Level "+(i + 1)+"で解放</p>"+
-      '<p class="quote-en" style="margin-top:.45rem">“'+esc(q[0])+'”</p>'+
-      '<p class="quote-author">— '+esc(q[2])+"</p>"+
-      '<p class="quote-ja">'+esc(q[1])+"</p>"+
-      (isDisp
-        ? '<button type="button" class="btn" disabled aria-pressed="true" '+
-            'style="margin-top:.9rem;background:linear-gradient(135deg,#f2b84b,#ff8fab)">'+
-            icon("sparkles","icon-sm")+"トップに表示中 ✨</button>"
-        : '<button type="button" class="btn btn-outline" data-act="quote-select" data-index="'+i+
-            '" aria-pressed="false" aria-label="この名言をトップに表示する: '+esc(q[0])+
-            '" style="margin-top:.9rem">トップに表示する</button>')+
-    "</section>";
+  var lockedHtml = "";
+  var statsLine = "";
+  if(isMovie){
+    statsLine = "映画セリフ "+owned.length+" / "+MOVIE_QUOTES.length;
+    for(var k = owned.length - 1; k >= 0; k--){
+      var m = MOVIE_QUOTES[owned[k]];
+      items += '<section class="card quote-item">'+
+        '<p class="movie-title"><span aria-hidden="true">🎬</span>'+esc(m[2])+
+          '<span class="movie-en">'+esc(m[3])+"</span></p>"+
+        '<p class="quote-en" style="margin-top:.5rem">“'+esc(m[0])+'”</p>'+
+        '<p class="quote-ja">'+esc(m[1])+"</p>"+
+      "</section>";
+    }
+    lockedHtml = owned.length < MOVIE_QUOTES.length
+      ? '<div class="quote-locked">'+
+          '<span style="display:inline-flex;vertical-align:-.2em;margin-right:.35rem">'+icon("lock","icon-sm")+"</span>"+
+          "まだ見ぬセリフがあと"+(MOVIE_QUOTES.length - owned.length)+"こ…<br>"+
+          '<span class="small">Level Upのたびに、ランダムで1つ貰えるよ 🎬<br>'+
+          "次はあと"+toNext+"問解くと貰えるよ ✨</span></div>"
+      : '<div class="quote-locked">👑 映画セリフコンプリート！<br>'+
+          '<span class="small">全部で'+MOVIE_QUOTES.length+"このセリフを集めたよ</span></div>";
+  }else{
+    statsLine = "名言 "+unlocked+" / "+QUOTES.length;
+    var dispIdx = displayedQuoteIndex();
+    for(var i = unlocked - 1; i >= 0; i--){
+      var q = QUOTES[i];
+      var isDisp = i === dispIdx;
+      items += '<section class="card quote-item">'+
+        '<p class="small xbold dim">No.'+(i + 1)+" ・ Level "+(i + 1)+"で解放</p>"+
+        '<p class="quote-en" style="margin-top:.45rem">“'+esc(q[0])+'”</p>'+
+        '<p class="quote-author">— '+esc(q[2])+"</p>"+
+        '<p class="quote-ja">'+esc(q[1])+"</p>"+
+        (isDisp
+          ? '<button type="button" class="btn" disabled aria-pressed="true" '+
+              'style="margin-top:.9rem;background:linear-gradient(135deg,#f2b84b,#ff8fab)">'+
+              icon("sparkles","icon-sm")+"トップに表示中 ✨</button>"
+          : '<button type="button" class="btn btn-outline" data-act="quote-select" data-index="'+i+
+              '" aria-pressed="false" aria-label="この名言をトップに表示する: '+esc(q[0])+
+              '" style="margin-top:.9rem">トップに表示する</button>')+
+      "</section>";
+    }
+    lockedHtml = unlocked < QUOTES.length
+      ? '<div class="quote-locked">'+
+          '<span style="display:inline-flex;vertical-align:-.2em;margin-right:.35rem">'+icon("lock","icon-sm")+"</span>"+
+          "次の名言は Level "+(unlocked + 1)+" で解放されるよ<br>"+
+          '<span class="small">あと'+toNext+"問解くと、新しい名言がもらえるよ ✨</span></div>"
+      : '<div class="quote-locked">👑 名言コンプリート！<br>'+
+          '<span class="small">全部で'+QUOTES.length+"個の名言を集めたよ</span></div>";
   }
-  var lockedHtml = unlocked < QUOTES.length
-    ? '<div class="quote-locked">'+
-        '<span style="display:inline-flex;vertical-align:-.2em;margin-right:.35rem">'+icon("lock","icon-sm")+"</span>"+
-        "次の名言は Level "+(unlocked + 1)+" で解放されるよ<br>"+
-        '<span class="small">あと'+toNext+"問解くと、新しい名言がもらえるよ ✨</span></div>"
-    : '<div class="quote-locked">👑 名言コンプリート！<br>'+
-        '<span class="small">全部で'+QUOTES.length+"個の名言を集めたよ</span></div>";
 
   app.innerHTML = "<main>"+
     '<div class="screen-head"><button type="button" class="back-btn" data-act="home" aria-label="お部屋にもどる">'+
       icon("arrowLeft")+'</button><h1 style="font-size:1.15rem;margin:0;display:flex;align-items:center;gap:.45rem">'+
-      '<span style="color:var(--star);display:inline-flex">'+icon("sparkles")+"</span>名言コレクション</h1></div>"+
-    '<section class="card" style="margin-top:1.25rem">'+
+      '<span style="color:var(--star);display:inline-flex">'+icon("sparkles")+"</span>"+
+      (isMovie ? "映画セリフコレクション" : "名言コレクション")+"</h1></div>"+
+    tabs+
+    '<section class="card" style="margin-top:1rem">'+
       '<p class="level-line" style="margin-top:0">'+
         '<span style="color:var(--star);display:inline-flex">'+icon("trophy","icon-sm")+"</span>"+
         "<span>Level "+level+"</span>"+
-        '<span class="dim">・ '+pt.toLocaleString("ja-JP")+"pt ・ 名言 "+unlocked+" / "+QUOTES.length+"</span></p>"+
+        '<span class="dim">・ '+pt.toLocaleString("ja-JP")+"pt ・ "+statsLine+"</span></p>"+
       '<div class="progress-track" style="margin-top:.8rem" role="img" aria-label="次のLevelまであと'+toNext+'問">'+
         '<div class="progress-fill" style="width:'+(pt % 100)+'%;background:linear-gradient(90deg,#f2b84b,#ff8fab)"></div></div>'+
       '<p class="center small bold dim" style="margin-top:.55rem;line-height:1.75">'+
-        "次のLevelまであと"+toNext+"問。正解・不正解に関わらず、解いた問題数がptになるよ。</p>"+
+        (isMovie
+          ? "次のLevelまであと"+toNext+"問。Level Upで映画セリフがランダムで1つ貰えるよ 🎬"
+          : "次のLevelまであと"+toNext+"問。正解・不正解に関わらず、解いた問題数がptになるよ。")+"</p>"+
     "</section>"+
     items + lockedHtml +
   "</main>";
@@ -4290,6 +4400,7 @@ app.addEventListener("click", function(ev){
       renderBook(); scrollTop(); break;
     case "calendar": startCalendar(); break;
     case "quotes": renderQuotes(); scrollTop(); break;
+    case "quotes-tab": renderQuotes(btn.getAttribute("data-tab")); break;
     case "quote-select": selectQuote(Number(btn.getAttribute("data-index"))); break;
     case "flip":
       if(cardSession){ cardSession.flipped = !cardSession.flipped; renderCards(); }
