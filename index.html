@@ -169,6 +169,14 @@
   .big-btns.two .big-icon .icon{width:1.5rem;height:1.5rem}
   .big-btns.two .big-text{flex:none}
   .big-btns.two .big-title{font-size:1.4rem}
+  /* 今日のおすすめ：記録から選んだ練習を理由つきで1つだけ出すボタン */
+  .recommend-btn{display:flex;align-items:center;gap:.9rem;width:100%;text-align:left;
+    border-radius:1.35rem;background:var(--surface);padding:1.05rem 1.15rem;
+    box-shadow:var(--shadow);border:2px solid var(--accent-soft);margin-top:1.25rem}
+  .recommend-kicker{display:flex;align-items:center;gap:.3rem;font-size:.78rem;
+    font-weight:800;color:var(--accent)}
+  .recommend-btn .pick-title{margin-top:.15rem;flex-wrap:wrap}
+  .recommend-btn .scope-chip{margin-left:0}
   .placement-card{margin-top:1.25rem;border-radius:1.5rem;padding:1.25rem;box-shadow:var(--shadow);
     background:linear-gradient(135deg,var(--surface-alt) 0%,var(--accent-soft) 100%);color:var(--text)}
   /* 全体のトーンは少しパステル寄りに。虹色アクセントだけはスモーキーにせず、
@@ -603,7 +611,7 @@ function effectiveDayKey(when){
    既存の progress / flagged / quizzes / startLevel の形式はそのまま。 */
 function emptyProfileData(){
   return { progress:{}, flagged:[], quizzes:[], startLevel:null, pt:0, quoteIndex:null,
-           movieQuotes:[], practiceScope:"level",
+           movieQuotes:[], practiceScope:"level", modeLog:{},
            daily:{ day:effectiveDayKey(), count:0 } };
 }
 function loadDB(){
@@ -664,6 +672,13 @@ function loadDB(){
       /* daily（今日解いた問題数）は追加項目。無い既存プロフィールは0から数える */
       if(!p.data.daily || typeof p.data.daily.count !== "number" || !p.data.daily.day){
         p.data.daily = { day:effectiveDayKey(), count:0 };
+        db.repaired = true;
+      }
+      /* modeLog（練習ごとの最後に終わらせた日。「今日のおすすめ」用）は追加項目。
+         無い既存プロフィールは空から数える */
+      if(!p.data.modeLog || typeof p.data.modeLog !== "object" ||
+         Array.isArray(p.data.modeLog)){
+        p.data.modeLog = {};
         db.repaired = true;
       }
       /* IDが無い・重なっているドアは、別のドアと取り違えないよう振り直す */
@@ -1961,6 +1976,94 @@ function levelBtnsHtml(info){
     "</div>";
 }
 
+/* ===== 今日のおすすめ =====
+   トップに1つだけ置くボタン。記録から今日やる練習を1つ選んで、理由を一言添える。
+   優先順位：初めてならレベル判定 → チェックした単語が多い日はその復習 →
+   苦手が多い日は苦手復習 → それ以外は一番長くやっていない練習（日替わりで回る）。
+   その日に終わらせた復習は後回しになるので、終わると次のおすすめに変わる。
+   modeLog（練習ごとの最後に終わらせた日）は追加項目で、既存の記録形式はそのまま。 */
+var RECOMMEND_MODES = [
+  { key:"cards", title:"イメージフラッシュカード", icon:"image",
+    grad:"linear-gradient(135deg,#ff8fab,#ffb26b)" },
+  { key:"quiz", title:"単語クイズ", icon:"list",
+    grad:"linear-gradient(135deg,#a78bfa,#7cc4ff)" },
+  { key:"meaning", title:"意味クイズ", icon:"message",
+    grad:"linear-gradient(135deg,#4fd1a5,#6ec6ff)" },
+  { key:"fill", title:"穴埋め", icon:"penLine",
+    grad:"linear-gradient(135deg,#6ec6ff,#a78bfa)" },
+  { key:"form", title:"品詞問題", icon:"type",
+    grad:"linear-gradient(135deg,#f7b955,#ff8fab)" },
+  { key:"translate", title:"和訳クイズ", icon:"languages",
+    grad:"linear-gradient(135deg,#5fd68d,#4fd1c5)" }
+];
+function recordModePlay(key){
+  var p = me(); if(!p) return;
+  if(!p.data.modeLog || typeof p.data.modeLog !== "object") p.data.modeLog = {};
+  p.data.modeLog[key] = effectiveDayKey();
+  saveDB();
+}
+function modeDaysAgo(key){
+  var log = myData().modeLog;
+  var last = log && typeof log === "object" ? log[key] : null;
+  if(!last) return Infinity;
+  function toDay(k){
+    var parts = String(k).split("-");
+    if(parts.length !== 3) return null;
+    var t = Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    return isFinite(t) ? t / 86400000 : null;
+  }
+  var a = toDay(last), b = toDay(effectiveDayKey());
+  if(a === null || b === null) return Infinity;
+  return Math.max(0, b - a);
+}
+function todayRecommendation(info){
+  var data = myData();
+  var isFresh = Object.keys(data.progress).length === 0 && data.quizzes.length === 0;
+  if(isFresh){
+    return { key:"placement", title:"レベル判定", icon:"target",
+             grad:"linear-gradient(135deg,#a78bfa,#ff8fab)",
+             reason:"まずは今のレベルをチェックしよう", scopeLabel:null };
+  }
+  if(data.flagged.length >= 5 && modeDaysAgo("flagged") > 0){
+    return { key:"flagged", title:"チェックした単語の復習", icon:"bookmark",
+             grad:"linear-gradient(135deg,#f7b955,#f08a4b)",
+             reason:"チェックした単語が "+data.flagged.length+" 語あるよ。自信をつけよう",
+             scopeLabel:null };
+  }
+  var weakCount = deckFor("review").length;
+  if(weakCount >= 20 && modeDaysAgo("weak") > 0){
+    return { key:"weak", title:"苦手復習", icon:"rotate",
+             grad:"linear-gradient(135deg,#ff8fab,#f76d9b)",
+             reason:"まだ覚えていない単語が "+weakCount+" 語あるよ",
+             scopeLabel:null };
+  }
+  /* 一番長くやっていない練習。同点なら日替わりで順番を回して選ぶ */
+  var parts = effectiveDayKey().split("-");
+  var seed = Number(parts[0]) * 372 + Number(parts[1]) * 31 + Number(parts[2]);
+  var best = null, bestDays = -1;
+  for(var i = 0; i < RECOMMEND_MODES.length; i++){
+    var mode = RECOMMEND_MODES[(seed + i) % RECOMMEND_MODES.length];
+    var days = modeDaysAgo(mode.key);
+    if(days > bestDays){ best = mode; bestDays = days; }
+  }
+  var reason = bestDays === Infinity ? "今日はこれに挑戦してみよう"
+             : bestDays >= 2 ? bestDays+"日ぶりだよ"
+             : "今日はこれの日だよ";
+  return { key:best.key, title:best.title, icon:best.icon, grad:best.grad,
+           reason:reason, scopeLabel:info ? info.label : null,
+           scopeColor:info ? info.color : null };
+}
+function startRecommendation(){
+  var rec = todayRecommendation(scopeInfo());
+  var scope = practiceScope();
+  if(rec.key === "placement"){ startPlacement(); return; }
+  if(rec.key === "flagged"){ startQuiz("flagged"); return; }
+  if(rec.key === "weak"){ startQuiz("review"); return; }
+  if(rec.key === "cards"){ startCards(scope); return; }
+  if(rec.key === "quiz"){ startQuiz(scope); return; }
+  startSentence(scope, rec.key);
+}
+
 /* ===== 単語／文章のカテゴリ画面 =====
    トップの大きなボタンは「単語」と「文章」の2つだけ。
    中に入ると練習が分かれていて、選んだレベル範囲でワンタッチで始まる。 */
@@ -2086,6 +2189,22 @@ function renderHome(){
       '<span class="big-icon">'+icon("message")+"</span>"+
       '<span class="big-text"><span class="big-title">文章</span></span></button>'+
     "</div>";
+
+  /* 今日のおすすめ：記録から選んだ練習を理由つきで1つだけ */
+  var rec = todayRecommendation(info);
+  var recommendHtml = '<button type="button" class="recommend-btn" data-act="recommend" '+
+    'aria-label="今日のおすすめ：'+esc(rec.title)+
+    (rec.scopeLabel ? "（"+esc(rec.scopeLabel)+"）" : "")+"。"+esc(rec.reason)+'">'+
+    '<span class="cat-icon" style="background:'+rec.grad+'">'+icon(rec.icon)+"</span>"+
+    '<span class="pick-main">'+
+      '<span class="recommend-kicker">'+icon("sparkles","icon-sm")+"今日のおすすめ</span>"+
+      '<span class="pick-title">'+esc(rec.title)+
+      (rec.scopeLabel
+        ? '<span class="scope-chip" style="background:'+rec.scopeColor+'">'+
+          esc(rec.scopeLabel)+"</span>"
+        : "")+"</span>"+
+      '<span class="pick-sub">'+esc(rec.reason)+"</span></span>"+
+    '<span class="pick-chev">'+icon("chevR")+"</span></button>";
 
   var levelHtml = "";
   if(homeState.advancedTo){
@@ -2230,7 +2349,7 @@ function renderHome(){
       levelHtml+
     "</section>"+
 
-    bigBtns + menu + shareHtml + resetHtml +
+    recommendHtml + bigBtns + menu + shareHtml + resetHtml +
   "</main>";
 }
 
@@ -3016,6 +3135,11 @@ function answerCard(ok){
   s.answering = true;
   recordAnswer(word.id, ok);
   if(ok) s.known++;
+  /* 最後の1枚まで終わったら「今日のおすすめ」用にやった日を記録する */
+  if(s.index + 1 >= s.deck.length){
+    recordModePlay(s.setId === "review" ? "weak"
+                 : s.setId === "flagged" ? "flagged" : "cards");
+  }
   s.flipped = false;
   renderCards();
   window.setTimeout(function(){
@@ -3209,6 +3333,10 @@ function nextQuiz(){
       p.data.quizzes.push({ score:s.score, total:s.questions.length,
                             kind:s.mode === "word" ? "word" : "sentence",
                             playedAt:new Date().toISOString() });
+      /* 「今日のおすすめ」用に、終わらせた練習と日を記録する（保存もここで） */
+      recordModePlay(s.mode === "word"
+        ? (s.setId === "review" ? "weak" : s.setId === "flagged" ? "flagged" : "quiz")
+        : s.mode === "sentence" ? "meaning" : s.mode);
       saveDB();
     }
   }
@@ -4388,6 +4516,7 @@ app.addEventListener("click", function(ev){
       renderDoorPage(); scrollTop(); break;
     case "setup-start": finishSetup(); break;
     case "category": renderCategory(btn.getAttribute("data-cat")); scrollTop(); break;
+    case "recommend": startRecommendation(); break;
     case "practice-scope":
       setPracticeScope(btn.getAttribute("data-scope"));
       renderHome();
