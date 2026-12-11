@@ -169,8 +169,8 @@
   .big-btns.two .big-icon .icon{width:1.5rem;height:1.5rem}
   .big-btns.two .big-text{flex:none}
   .big-btns.two .big-title{font-size:1.4rem}
-  /* 今日のおすすめ：単語と文章の真ん中に重なる丸いシンプルボタン。
-     何がおすすめかと理由は、下の一行だけに小さく添える */
+  /* 今日のおすすめ：単語と文章の真ん中に重なる丸いシンプルボタンだけ。
+     解説や理由の一行は出さない */
   .recommend-circle{position:absolute;left:50%;top:50%;z-index:2;
     transform:translate(-50%,-50%);
     width:4.7rem;height:4.7rem;min-height:4.7rem;border-radius:999px;
@@ -182,9 +182,6 @@
   .recommend-circle .icon{width:1.15rem;height:1.15rem;color:var(--star)}
   .recommend-circle:active{transform:translate(-50%,-50%) scale(.94)}
   .recommend-circle:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-  .recommend-note{margin-top:.65rem;text-align:center;font-size:.8rem;
-    font-weight:700;color:var(--dim);line-height:1.6}
-  .recommend-note strong{color:var(--text);font-weight:800}
   .placement-card{margin-top:1.25rem;border-radius:1.5rem;padding:1.25rem;box-shadow:var(--shadow);
     background:linear-gradient(135deg,var(--surface-alt) 0%,var(--accent-soft) 100%);color:var(--text)}
   /* 全体のトーンは少しパステル寄りに。虹色アクセントだけはスモーキーにせず、
@@ -409,11 +406,22 @@
   @keyframes sparkle-pop{0%{transform:scale(.15) rotate(-35deg)}
     55%{transform:scale(1.6) rotate(14deg)}100%{transform:scale(1) rotate(0)}}
   .result-card{margin-top:2.5rem;text-align:center;padding:1.75rem 1.5rem}
-  .result-sparkles{display:flex;justify-content:center;align-items:center;gap:.22rem;
-    flex-wrap:wrap;min-height:2.2rem;max-width:19rem;margin:0 auto}
-  .result-sparkle{display:inline-flex;filter:drop-shadow(0 3px 6px rgba(90,70,140,.30));
-    animation:sparkle-pop .55s cubic-bezier(.34,1.56,.64,1) both}
+  /* 結果画面：キラキラを並べず、正解した数だけのキラキラが
+     結果の数字の周りを囲んで、ずっとキラキラ光り続ける */
+  .result-halo{position:relative;width:min(17rem,100%);height:8.5rem;margin:.2rem auto 0;
+    display:flex;align-items:center;justify-content:center}
+  .result-score{position:relative;z-index:1;display:flex;align-items:baseline;gap:.45rem;
+    font-size:1.2rem;line-height:1}
+  .result-score-num{font-size:3.4rem;font-weight:800;line-height:1;letter-spacing:-.02em}
+  .result-sparkle{position:absolute;z-index:2;display:inline-flex;pointer-events:none;
+    transform:translate(-50%,-50%)}
+  .result-sparkle-inner{display:inline-flex;filter:drop-shadow(0 3px 6px rgba(90,70,140,.30));
+    animation:sparkle-pop .55s cubic-bezier(.34,1.56,.64,1) both,
+      result-twinkle var(--twinkle-duration,2.1s) ease-in-out infinite alternate;
+    animation-delay:var(--twinkle-delay,0ms),calc(var(--twinkle-delay,0ms) + 550ms)}
   .result-sparkle .icon{width:var(--result-size,1.55rem);height:var(--result-size,1.55rem)}
+  @keyframes result-twinkle{from{transform:scale(.8) rotate(-12deg);opacity:.55}
+    to{transform:scale(1.22) rotate(14deg);opacity:1}}
   /* コレクションのタブ（名言／映画セリフ） */
   .collection-tabs{display:flex;gap:.5rem;margin-top:1.1rem}
   .collection-tabs .filter-chip{flex:1;padding:.72rem .4rem;font-size:.95rem}
@@ -473,7 +481,7 @@
   .link-btn{font-size:.8rem;font-weight:700;color:var(--dim);text-decoration:underline;text-underline-offset:3px;
     padding:.6rem 1rem}
   @media (prefers-reduced-motion: reduce){
-    .door-panel.opening,.door-panel.knocking,.pop-in,.result-sparkle{animation:none}
+    .door-panel.opening,.door-panel.knocking,.pop-in,.result-sparkle-inner{animation:none}
     .burst-star{display:none}
     body,.card{transition:none}
     .flip-inner,.progress-fill,.rainbow .fill{transition:none}
@@ -2184,17 +2192,13 @@ function renderHome(){
       '<div class="fill" style="width:'+(info.scopePer.ratio * 100)+
       "%;background:"+scopeColor+'"></div></div>';
 
-  /* 今日のおすすめ：単語と文章の真ん中に丸いシンプルボタンを置く。
-     記録から選んだ練習がそのまま始まり、内容と理由は下の一行に添える */
+  /* 今日のおすすめ：単語と文章の真ん中に丸いシンプルボタンだけを置く。
+     記録から選んだ練習がそのまま始まる（解説や理由の一行は出さない） */
   var rec = todayRecommendation(info);
   var recommendCircle = '<button type="button" class="recommend-circle" data-act="recommend" '+
     'aria-label="今日のおすすめ：'+esc(rec.title)+
     (rec.scopeLabel ? "（"+esc(rec.scopeLabel)+"）" : "")+"。"+esc(rec.reason)+'">'+
     icon("sparkles")+"<span>おすすめ</span></button>";
-  var recommendNote = '<p class="recommend-note">今日は「<strong>'+esc(rec.title)+"</strong>」"+
-    (rec.scopeLabel ? "（"+esc(rec.scopeLabel)+"）" : "")+
-    "・"+esc(rec.reason)+"</p>";
-
   /* トップの大きなボタンは「単語」と「文章」の2つだけ。中で練習が分かれる */
   var bigBtns = '<div class="big-btns two">'+
     '<button type="button" class="big-btn" data-act="category" data-cat="word" '+
@@ -2208,7 +2212,7 @@ function renderHome(){
       'style="background:linear-gradient(135deg,var(--btn-1),var(--btn-2))">'+
       '<span class="big-icon">'+icon("message")+"</span>"+
       '<span class="big-text"><span class="big-title">文章</span></span></button>'+
-    "</div>" + recommendNote;
+    "</div>";
 
   var levelHtml = "";
   if(homeState.advancedTo){
@@ -3160,7 +3164,7 @@ function buildQuizQuestions(setId){
 }
 function startQuiz(setId){
   quizSession = { setId:setId, mode:"word", questions:buildQuizQuestions(setId), index:0,
-                  picked:null, score:0, streak:0, sparklePop:false, saved:false };
+                  picked:null, score:0, streak:0, earnedSparkles:[], sparklePop:false, saved:false };
   renderQuiz(); scrollTop();
 }
 function answerOf(q){ return q.answer || q.word.ja; }
@@ -3211,23 +3215,34 @@ function renderQuiz(){
   if(s.questions.length === 0){
     body = '<p class="center bold" style="margin-top:2.5rem">出題できる単語が今はありません 🎉</p>';
   }else if(done){
-    /* 結果画面は、ただキラキラがいっぱいな感じ。正解が多いほど
-       キラキラも多く、大きさもばらばらに虹色に並ぶ */
-    var resultSizes = [2,1.25,1.6,1.05,1.85,1.35,1.5,1.15];
+    /* 結果画面はキラキラを並べない。正解した数だけのキラキラが、
+       結果の数字の周りを囲んでキラキラ光り続ける。色は正解した瞬間の
+       連続数で決まる（単発の正解は黄色、連続するほど虹色に広がる）ので、
+       連続正解が多いほど周りがカラフルになる */
+    var earned = s.earnedSparkles || [];
+    var resultSizes = [1.75,1.25,1.55,1.1,1.85,1.35,1.6,1.15,1.45,1.25];
+    var sizeScale = s.score <= 3 ? 1.3 : s.score >= 9 ? 1.05 : 1.12;
     var resultSparkles = [];
-    var sparkleTotal = s.score * 3;
-    for(var i = 0; i < sparkleTotal; i++){
-      resultSparkles.push('<span class="result-sparkle" style="animation-delay:'+(i * 45)+
-        "ms;--result-size:"+resultSizes[i % resultSizes.length]+
-        'rem" aria-hidden="true">'+sparkleIcon(sparkleColor(i), "icon-lg")+"</span>");
+    for(var i = 0; i < s.score; i++){
+      var angle = (-90 + i * 360 / Math.max(s.score, 1)) * Math.PI / 180;
+      var wobble = ((i * 37) % 5) - 2; /* 円が機械的にならないよう少しだけずらす */
+      var left = 50 + Math.cos(angle) * (43 + wobble * 1.1);
+      var top = 50 + Math.sin(angle) * (40 + wobble * 1.4);
+      var colorIndex = earned[i] === undefined ? 0 : earned[i];
+      resultSparkles.push('<span class="result-sparkle" aria-hidden="true" style="left:'+
+        left.toFixed(1)+"%;top:"+top.toFixed(1)+"%;--result-size:"+
+        (resultSizes[i % resultSizes.length] * sizeScale).toFixed(2)+
+        "rem;--twinkle-delay:"+(i * 90)+"ms;--twinkle-duration:"+
+        (1.7 + ((i * 53) % 5) * .22).toFixed(2)+'s">'+
+        '<span class="result-sparkle-inner">'+
+        sparkleIcon(sparkleColor(colorIndex), "icon-lg")+"</span></span>");
     }
     body = '<div class="pop-in card result-card">'+
-      '<div class="result-sparkles" role="img" aria-label="キラキラがいっぱい">'+
-        (resultSparkles.join("") ||
-          '<span class="result-sparkle" aria-hidden="true">'+sparkleIcon("var(--border)", "icon-lg")+"</span>")+
+      '<div class="result-halo">'+resultSparkles.join("")+
+        '<h2 class="result-score"><span class="result-score-num" style="color:'+color+'">'+
+          s.score+'</span><span>/ '+s.questions.length+" 問正解！</span></h2>"+
       "</div>"+
-      '<h2 style="font-size:1.35rem;margin-top:.85rem">'+s.score+" / "+s.questions.length+" 問正解！</h2>"+
-      '<p class="small bold dim" style="margin-top:.5rem">'+
+      '<p class="small bold dim" style="margin-top:.35rem">'+
         (s.score === s.questions.length ? "全問正解！すごい 🎉"
           : s.score >= 7 ? "よくできました！この調子でいこう"
           : "おつかれさま！イメージフラッシュカードで復習すると定着するよ")+"</p>"+
@@ -3299,6 +3314,10 @@ function pickQuiz(option){
   if(correct){
     s.score++;
     s.streak = (s.streak || 0) + 1;
+    /* 結果画面用に、正解1つにつきキラキラを1つ集める。色はそのときの
+       連続数で決まるので、連続正解するほど虹色に広がっていく */
+    if(!s.earnedSparkles) s.earnedSparkles = [];
+    s.earnedSparkles.push(s.streak - 1);
     s.sparklePop = true;
     var answeredIndex = s.index;
     window.setTimeout(function(){
@@ -3942,7 +3961,7 @@ function startFill(setId){
              scene:item[1], sentenceEn:item[2], sentenceJa:item[3] };
   });
   quizSession = { setId:setId, mode:"fill", questions:questions, index:0,
-                  picked:null, score:0, streak:0, sparklePop:false, saved:false };
+                  picked:null, score:0, streak:0, earnedSparkles:[], sparklePop:false, saved:false };
   renderQuiz(); scrollTop();
 }
 function startForm(setId){
@@ -3956,7 +3975,7 @@ function startForm(setId){
              family:fam, sentenceEn:fam[8], sentenceJa:fam[9], note:fam[10] };
   });
   quizSession = { setId:setId, mode:"form", questions:questions, index:0,
-                  picked:null, score:0, streak:0, sparklePop:false, saved:false };
+                  picked:null, score:0, streak:0, earnedSparkles:[], sparklePop:false, saved:false };
   renderQuiz(); scrollTop();
 }
 function blankSentence(en){
@@ -4027,7 +4046,7 @@ function startTranslate(setId){
              scene:item[1], sentenceEn:item[2], sentenceJa:item[3] };
   });
   quizSession = { setId:setId, mode:"translate", questions:questions, index:0,
-                  picked:null, score:0, streak:0, sparklePop:false, saved:false };
+                  picked:null, score:0, streak:0, earnedSparkles:[], sparklePop:false, saved:false };
   renderQuiz(); scrollTop();
 }
 function translateHeroHtml(q, color, picked){
@@ -4053,7 +4072,7 @@ function startSentence(setId, mode){
              sentenceEn:item[2], sentenceJa:item[3] };
   });
   quizSession = { setId:setId, mode:"sentence", questions:questions, index:0,
-                  picked:null, score:0, streak:0, sparklePop:false, saved:false };
+                  picked:null, score:0, streak:0, earnedSparkles:[], sparklePop:false, saved:false };
   renderQuiz(); scrollTop();
 }
 function highlightSentence(en, color){
