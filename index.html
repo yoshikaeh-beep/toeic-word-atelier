@@ -109,9 +109,12 @@
   .home-title .door-title-main{margin-top:.2rem;font-size:clamp(1.7rem,7.5vw,2.1rem)}
   .home-title .door-title-rule{margin-top:.6rem;width:3rem}
   .home-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
-  .avatar-door{position:relative;width:2.2rem;height:3rem;flex-shrink:0;overflow:hidden;
+  /* ドアのアイコンを押すとプロフィール変更（名前・ドアの色）が開く */
+  .avatar-door{position:relative;width:2.2rem;height:3rem;flex-shrink:0;
     border-radius:999px 999px .6rem .6rem;
     box-shadow:var(--shadow),inset 0 0 0 2px rgba(110,110,130,.22)}
+  .avatar-door::after{content:"";position:absolute;inset:-.5rem}
+  .avatar-door:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
   .avatar-door-inner{position:absolute;left:.34rem;right:.34rem;top:.62rem;bottom:.85rem;
     border:3px solid rgba(255,255,255,.42);border-radius:999px 999px .45rem .45rem}
   .avatar-door-inner2{position:absolute;left:.34rem;right:.34rem;bottom:.3rem;height:.4rem;
@@ -145,8 +148,6 @@
   .level-btn.selected{color:#fff;box-shadow:var(--shadow)}
   .level-btn:disabled{opacity:.38;cursor:default}
   .level-btn:disabled:active{transform:none}
-  .level-btn-note{margin-top:.55rem;text-align:center;font-size:.74rem;font-weight:700;
-    color:var(--dim);line-height:1.6}
   .level-btn-sub{display:block;margin-top:.12rem;font-size:.54rem;font-weight:800;
     opacity:.88;line-height:1.25;white-space:nowrap;letter-spacing:-.02em}
   .single-bar{height:1.5rem;border-radius:999px;overflow:hidden;background:var(--border)}
@@ -164,10 +165,12 @@
   .cat-icon .icon{width:1.45rem;height:1.45rem}
   /* トップの単語／文章は説明なしで左右に2つ並べる（アイコン＋名前だけ） */
   .big-btns.two{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
-  .big-btns.two .big-btn{flex-direction:column;justify-content:center;gap:.7rem;
-    min-width:0;min-height:7.25rem;padding:1.35rem .75rem;text-align:center}
+  .big-btns.two .big-btn{flex-direction:column;justify-content:center;gap:.55rem;
+    min-width:0;min-height:6rem;padding:1.05rem .75rem;text-align:center}
+  .big-btns.two .big-icon{width:2.8rem;height:2.8rem;border-radius:1rem}
+  .big-btns.two .big-icon .icon{width:1.5rem;height:1.5rem}
   .big-btns.two .big-text{flex:none}
-  .big-btns.two .big-title{font-size:1.55rem}
+  .big-btns.two .big-title{font-size:1.4rem}
   .placement-card{margin-top:1.25rem;border-radius:1.5rem;padding:1.25rem;box-shadow:var(--shadow);
     background:linear-gradient(135deg,var(--surface-alt) 0%,var(--accent-soft) 100%);color:var(--text)}
   /* 全体のトーンは少しパステル寄りに。虹色アクセントだけはスモーキーにせず、
@@ -190,6 +193,8 @@
     font-size:.92rem;font-weight:800;box-shadow:var(--shadow)}
   .menu-icon{display:inline-flex;flex-shrink:0}
   .menu-label{white-space:nowrap}
+  .menu-btn.share-btn{grid-column:span 2;justify-self:center;width:auto;
+    padding:.55rem 1.15rem;border-radius:999px;font-size:.85rem}
   .menu-badge{position:absolute;top:-.5rem;right:-.35rem;border-radius:999px;padding:.14rem .6rem;
     font-size:.72rem;font-weight:800;color:#fff;white-space:nowrap;box-shadow:var(--shadow)}
   .two-btns{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin-top:.85rem}
@@ -310,7 +315,8 @@
   /* ホームの名言は少し小さく、薄いグレーで */
   .home-quote{margin-top:1.4rem}
   .home-quote .quote-en{font-size:1.08rem;line-height:1.65;color:var(--quote-dim)}
-  .home-quote .quote-author{color:var(--quote-dim);font-size:.68rem}
+  .home-quote .quote-author{color:var(--quote-dim);font-size:.68rem;
+    margin-left:.5rem;white-space:nowrap}
   .door-mastered{text-align:center;margin-top:1.55rem}
   .door-mastered .label{font-size:.78rem;font-weight:800;letter-spacing:.18em;color:var(--dim)}
   .door-mastered .num{font-size:2.7rem;font-weight:800;line-height:1.15}
@@ -1367,18 +1373,6 @@ function scopeInfo(){
    上のレベルは薄く表示して選べない。 */
 function levelBtnsHtml(info){
   var curIdx = info.curIdx, curSet = info.curSet;
-  var note;
-  if(curIdx >= WORD_SETS.length - 1){
-    note = "全部のレベルとAllが選べるよ。復習したいレベルを選んでね。";
-  }else if(curIdx === 0){
-    note = "選べるのは"+curSet.targetScore+"点とAllだよ。"+
-      curSet.targetScore+"点セットを全部おぼえたら"+
-      WORD_SETS[curIdx + 1].targetScore+"点へ進めるよ。";
-  }else{
-    note = "選べるのは自分のレベル（"+curSet.targetScore+"点）以下とAllだよ。"+
-      WORD_SETS[curIdx + 1].targetScore+"点は"+curSet.targetScore+
-      "点セットを全部おぼえたら進めるよ。";
-  }
   return '<div class="level-btns" role="group" aria-label="練習する範囲を選ぶ">'+
     WORD_SETS.map(function(set, i){
       var selected = info.scope === set.id;
@@ -1404,8 +1398,7 @@ function levelBtnsHtml(info){
       'style="'+(info.isAll ? "background:linear-gradient(135deg,var(--btn-1),var(--btn-2))"
                         : "box-shadow:inset 0 0 0 2px var(--accent)")+'">All'+
       '<span class="level-btn-sub">全レベル</span></button>'+
-    "</div>"+
-    '<p class="level-btn-note">'+note+"</p>";
+    "</div>";
 }
 
 /* ===== 単語／文章のカテゴリ画面 =====
@@ -1484,15 +1477,6 @@ function renderHome(){
   var data = p.data;
   var per = perSetProgress();
   var mastered = per.reduce(function(n, s){ return n + s.mastered; }, 0);
-  var totalCorrect = 0, totalWrong = 0;
-  Object.keys(data.progress).forEach(function(id){
-    totalCorrect += data.progress[id].correct;
-    totalWrong += data.progress[id].wrong;
-  });
-  var attempts = totalCorrect + totalWrong;
-  var accuracy = attempts === 0 ? null : Math.round(totalCorrect / attempts * 100);
-  var bestQuiz = data.quizzes.length === 0 ? null :
-    Math.max.apply(null, data.quizzes.map(function(q){ return Math.round(q.score / q.total * 100); }));
   var flaggedCount = data.flagged.length;
   var isFresh = Object.keys(data.progress).length === 0 && data.quizzes.length === 0;
   var curIdx = currentLevelIndex();
@@ -1529,11 +1513,6 @@ function renderHome(){
       info.scopePer.total+"語のうち "+info.scopePer.mastered+' 語おぼえました">'+
       '<div class="fill" style="width:'+(info.scopePer.ratio * 100)+
       "%;background:"+scopeColor+'"></div></div>';
-
-  var statsLine = attempts === 0 ? "" :
-    '<p class="dim bold center" style="font-size:.8rem;margin-top:.85rem">正答率 '+
-    (accuracy === null ? "—" : accuracy+"%")+"　・　クイズ最高 "+
-    (bestQuiz === null ? "—" : bestQuiz+"%")+"　・　チャレンジ "+attempts+" 回</p>";
 
   /* トップの大きなボタンは「単語」と「文章」の2つだけ。中で練習が分かれる */
   var bigBtns = '<div class="big-btns two">'+
@@ -1573,8 +1552,8 @@ function renderHome(){
   var quoteHtml = '<button type="button" class="frameless-quote home-quote" data-act="quotes" '+
     'aria-label="名言コレクションを見る。今表示中の名言は '+esc(dispQuote[2])+' の言葉です">'+
     '<span class="quote-rule" style="display:block" aria-hidden="true"></span>'+
-    '<span class="quote-en" style="display:block">“'+esc(dispQuote[0])+'”</span>'+
-    '<span class="quote-author" style="display:block">— '+esc(dispQuote[2])+"</span>"+
+    '<span class="quote-en">“'+esc(dispQuote[0])+'”</span>'+
+    '<span class="quote-author">— '+esc(dispQuote[2])+"</span>"+
     "</button>";
 
   /* 苦手復習は「単語」の中、チェック復習は「チェックした単語」ページの
@@ -1595,8 +1574,9 @@ function renderHome(){
       '<span class="menu-icon" style="color:var(--star)">'+icon("sparkles")+'</span><span class="menu-label">名言コレクション</span>'+
       '<span class="menu-badge" style="background:#f2b84b">'+unlockedQuotes+" / "+QUOTES.length+"</span>"+
       "</button>"+
-    '<button type="button" class="menu-btn" data-act="share-progress" style="grid-column:span 2">'+
-      '<span class="menu-icon" style="color:#35b5a0">'+icon("share")+'</span><span class="menu-label">進捗を共有する</span>'+
+    '<button type="button" class="menu-btn share-btn" data-act="share-progress" '+
+      'aria-label="進捗を共有する">'+
+      '<span class="menu-icon" style="color:#35b5a0">'+icon("share")+'</span><span class="menu-label">共有</span>'+
       "</button>"+
     "</nav>";
 
@@ -1633,12 +1613,15 @@ function renderHome(){
         '<span class="door-title-rule"></span></span>'+
     "</button>"+
     '<div class="home-head"><div style="display:flex;align-items:center;gap:.75rem;min-width:0">'+
-      '<span class="avatar-door" style="background:'+doorColorOf(p)+'" aria-hidden="true">'+
-        '<span class="avatar-door-inner"></span><span class="avatar-door-inner2"></span>'+
-        '<span class="avatar-door-knob" style="color:var(--title)">'+icon("key")+"</span></span>"+
+      '<button type="button" class="avatar-door" data-act="edit-name" '+
+        'aria-label="プロフィール変更（名前とドアの色）" title="プロフィール変更" '+
+        'style="background:'+doorColorOf(p)+'">'+
+        '<span class="avatar-door-inner" aria-hidden="true"></span>'+
+        '<span class="avatar-door-inner2" aria-hidden="true"></span>'+
+        '<span class="avatar-door-knob" style="color:var(--title)" aria-hidden="true">'+
+        icon("key")+"</span></button>"+
       '<div><p class="xbold" style="line-height:1.25">'+esc(p.name)+" のお部屋</p>"+
-      '<p class="dim" style="font-size:.78rem">おかえりなさい ✨</p></div></div>'+
-      '<button type="button" class="pill-btn" data-act="edit-name">'+icon("pencil","icon-sm")+"プロフィール変更</button></div>"+
+      '<p class="dim" style="font-size:.78rem">おかえりなさい ✨</p></div></div></div>'+
     (homeState.editingName
       ? '<section class="pop-in card" style="margin-top:1rem">'+
           '<p class="xbold">プロフィール変更</p>'+
@@ -1667,7 +1650,7 @@ function renderHome(){
         ptHtml+"</div>"+
       levelBtns+
       '<div style="margin-top:.75rem">'+progressBar+"</div>"+
-      statsLine+levelHtml+
+      levelHtml+
     "</section>"+
 
     bigBtns + menu + shareHtml + resetHtml +
