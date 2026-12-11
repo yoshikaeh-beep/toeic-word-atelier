@@ -1651,7 +1651,7 @@ function drawShareImage(done){
     ctx.arc(PAD + 56, y + 54, 15, 0, Math.PI * 2);
     ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.fill();
     drawIcon("key", PAD + 56, y + 54, 16, C.title);
-    var roomName = p.name + " のお部屋";
+    var roomName = p.name + "'s Room";
     ctx.font = font(800, 37);
     while(roomName.length > 2 &&
           ctx.measureText(roomName).width > CW - 102){
@@ -2154,7 +2154,7 @@ function renderHome(){
         '<span class="avatar-door-inner2" aria-hidden="true"></span>'+
         '<span class="avatar-door-knob" style="color:var(--title)" aria-hidden="true">'+
         icon("key")+"</span></button>"+
-      '<div><p class="xbold" style="line-height:1.25">'+esc(p.name)+" のお部屋</p>"+
+      '<div><p class="xbold" style="line-height:1.25">'+esc(p.name)+"'s Room</p>"+
       '<p class="dim" style="font-size:.78rem">おかえりなさい ✨</p></div></div></div>'+
     (homeState.editingName
       ? '<section class="pop-in card" style="margin-top:1rem">'+
