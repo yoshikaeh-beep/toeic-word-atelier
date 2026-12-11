@@ -105,38 +105,49 @@
   .rainbow .fill{height:100%;transition:width .7s ease}
   .rainbow-labels{display:flex;margin-top:.35rem;font-size:.7rem;font-weight:700;color:var(--dim)}
   .rainbow-labels span{flex:1;text-align:right}
-  .stat-row{display:flex;gap:.5rem;margin-top:1rem;text-align:center}
-  .stat{flex:1;border-radius:1rem;background:var(--bg);padding:.6rem .35rem}
-  .stat .k{font-size:.7rem;font-weight:700;color:var(--dim)}
-  .stat .v{font-size:1.15rem;font-weight:800}
   .placement-card{margin-top:1.25rem;border-radius:1.5rem;padding:1.25rem;box-shadow:var(--shadow);
     background:linear-gradient(135deg,#ffe3ee 0%,#e6e1ff 100%);color:#4a3f55}
   @media (prefers-color-scheme: dark){
     .placement-card{background:linear-gradient(135deg,#4a2b40 0%,#38305c 100%);color:#f5eefc}
   }
-  .sentence-card{margin-top:1.25rem;border-radius:1.5rem;padding:1.25rem;box-shadow:var(--shadow);
-    background:linear-gradient(135deg,#d9f6ef 0%,#dbeafe 100%);color:#4a3f55}
-  @media (prefers-color-scheme: dark){
-    .sentence-card{background:linear-gradient(135deg,#1f3d3a 0%,#26355c 100%);color:#f5eefc}
-  }
-  .level-grid{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin-top:.9rem}
-  .level-btn{display:flex;flex-direction:column;align-items:center;gap:.15rem;border-radius:1rem;
-    background:var(--surface);padding:.75rem .5rem;font-size:1rem;font-weight:800}
-  .level-btn .sub{font-size:.72rem;font-weight:700;color:var(--dim)}
-  .hl-sample{background:#ffe58a;color:#4a3f55;border-radius:.35rem;padding:.05rem .3rem;font-weight:800}
-  .set-card{margin-top:.85rem}
-  .set-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
-  .set-badge{border-radius:999px;padding:.2rem .65rem;font-size:.75rem;font-weight:800;color:#fff;white-space:nowrap}
-  .set-progress{display:flex;align-items:center;gap:.6rem;margin-top:.65rem}
-  .set-progress .progress-track{flex:1;height:.9rem}
+  .big-btns{display:flex;flex-direction:column;gap:.85rem;margin-top:1.25rem}
+  .big-btn{display:flex;align-items:center;gap:1rem;width:100%;text-align:left;color:#fff;
+    border-radius:1.6rem;padding:1.2rem 1.25rem;box-shadow:var(--shadow-lg)}
+  .big-icon{width:3.3rem;height:3.3rem;border-radius:1.15rem;background:rgba(255,255,255,.28);
+    display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .big-icon .icon{width:1.75rem;height:1.75rem}
+  .big-text{flex:1;min-width:0}
+  .big-title{display:block;font-size:1.35rem;font-weight:800;line-height:1.3}
+  .big-sub{display:block;margin-top:.15rem;font-size:.83rem;font-weight:700;opacity:.94;line-height:1.5}
+  .big-chev{display:inline-flex;opacity:.9;flex-shrink:0}
+  .menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:1.6rem}
+  .menu-btn{position:relative;display:flex;align-items:center;gap:.45rem;width:100%;text-align:left;
+    border-radius:1.15rem;background:var(--surface);padding:.9rem .85rem;
+    font-size:.92rem;font-weight:800;box-shadow:var(--shadow)}
+  .menu-icon{display:inline-flex;flex-shrink:0}
+  .menu-label{white-space:nowrap}
+  .menu-badge{position:absolute;top:-.5rem;right:-.35rem;border-radius:999px;padding:.14rem .6rem;
+    font-size:.72rem;font-weight:800;color:#fff;white-space:nowrap;box-shadow:var(--shadow)}
   .two-btns{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin-top:.85rem}
   .two-btns .btn{padding:.7rem .5rem;font-size:.95rem}
-  .dashed-card{border:2px dashed var(--accent);box-shadow:none}
+
+  /* セットえらび */
+  .pick-list{display:flex;flex-direction:column;gap:.65rem;margin-top:1.15rem}
+  .pick-row{display:flex;align-items:center;gap:.9rem;width:100%;text-align:left;
+    border-radius:1.35rem;background:var(--surface);padding:1.05rem 1.15rem;box-shadow:var(--shadow)}
+  .pick-row.dashed{border:2px dashed var(--accent);box-shadow:none}
+  .pick-dot{width:1rem;height:1rem;border-radius:999px;flex-shrink:0}
+  .pick-icon{display:inline-flex;flex-shrink:0}
+  .pick-main{flex:1;min-width:0}
+  .pick-title{display:flex;align-items:center;gap:.45rem;font-size:1.05rem;font-weight:800;line-height:1.35}
+  .pick-sub{display:block;margin-top:.2rem;font-size:.82rem;font-weight:700;color:var(--dim);line-height:1.55}
+  .pick-progress{display:flex;align-items:center;gap:.6rem;margin-top:.55rem}
+  .pick-progress .progress-track{flex:1}
+  .pick-chev{display:inline-flex;color:var(--dim);flex-shrink:0}
   h1{font-size:1.9rem;font-weight:800;line-height:1.35;margin:.5rem 0 0}
   h2{font-size:1.15rem;font-weight:800;margin:0}
   h3{font-size:1rem;font-weight:800;margin:0}
   p{margin:0}
-  .section-title{margin-top:1.6rem;display:flex;align-items:center;gap:.4rem}
 
   /* game */
   .flip-scene{perspective:900px;margin-top:1.5rem}
@@ -231,7 +242,6 @@
   .cal-day.selected .n{background:rgba(255,255,255,.28)}
   .day-word{display:flex;align-items:baseline;justify-content:space-between;gap:.75rem;
     border-radius:1rem;background:var(--bg);padding:.65rem .9rem}
-  .recent-row{display:flex;align-items:center;justify-content:space-between;font-size:.92rem;padding:.3rem 0}
   .link-btn{font-size:.8rem;font-weight:700;color:var(--dim);text-decoration:underline;text-underline-offset:3px;
     padding:.6rem 1rem}
   @media (prefers-reduced-motion: reduce){
@@ -604,11 +614,10 @@ function renderHome(){
   var data = p.data;
   var per = perSetProgress();
   var mastered = per.reduce(function(n, s){ return n + s.mastered; }, 0);
-  var totalCorrect = 0, totalWrong = 0, weakCount = 0;
+  var totalCorrect = 0, totalWrong = 0;
   Object.keys(data.progress).forEach(function(id){
-    var row = data.progress[id];
-    totalCorrect += row.correct; totalWrong += row.wrong;
-    if(row.level < MASTERED_LEVEL && row.correct + row.wrong > 0) weakCount++;
+    totalCorrect += data.progress[id].correct;
+    totalWrong += data.progress[id].wrong;
   });
   var attempts = totalCorrect + totalWrong;
   var accuracy = attempts === 0 ? null : Math.round(totalCorrect / attempts * 100);
@@ -616,7 +625,6 @@ function renderHome(){
     Math.max.apply(null, data.quizzes.map(function(q){ return Math.round(q.score / q.total * 100); }));
   var flaggedCount = data.flagged.length;
   var isFresh = Object.keys(data.progress).length === 0 && data.quizzes.length === 0;
-  var recent = data.quizzes.slice(-5).reverse();
 
   var rainbow = '<div class="rainbow" role="img" aria-label="全'+TOTAL_WORDS+"語のうち "+mastered+' 語おぼえました">'+
     WORD_SETS.map(function(set, i){
@@ -627,54 +635,47 @@ function renderHome(){
       return "<span>"+set.targetScore+"点</span>";
     }).join("")+"</div>";
 
-  var setsHtml = WORD_SETS.map(function(set, i){
-    var pr = per[i], done = pr.ratio >= 1;
-    return '<section class="card set-card">'+
-      '<div class="set-head"><h3 style="display:flex;align-items:center;gap:.4rem">'+esc(set.title)+
-        (done ? '<span style="color:var(--star);display:inline-flex" aria-label="コンプリート">'+icon("crown","icon-sm")+"</span>" : "")+
-        '</h3><span class="set-badge" style="background:'+set.color+'">目標 '+set.targetScore+" 点</span></div>"+
-      '<div class="set-progress"><div class="progress-track"><div class="progress-fill" style="width:'+
-        (pr.ratio * 100)+"%;background:"+set.color+'"></div></div>'+
-        '<span class="small bold dim">'+pr.mastered+"/"+pr.total+" 語</span></div>"+
-      '<div class="two-btns">'+
-        '<button type="button" class="btn" data-act="cards" data-set="'+set.id+'" style="background:'+set.color+'">'+
-          icon("layers","icon-sm")+"カードで学ぶ</button>"+
-        '<button type="button" class="btn btn-outline" data-act="quiz" data-set="'+set.id+
-          '" style="border-color:'+set.color+";color:"+set.color+'">'+icon("list","icon-sm")+"4択クイズ</button>"+
-      "</div></section>";
-  }).join("");
+  var statsLine = attempts === 0 ? "" :
+    '<p class="dim bold center" style="font-size:.8rem;margin-top:.85rem">正答率 '+
+    (accuracy === null ? "—" : accuracy+"%")+"　・　クイズ最高 "+
+    (bestQuiz === null ? "—" : bestQuiz+"%")+"　・　チャレンジ "+attempts+" 回</p>";
 
-  var weakHtml = weakCount > 0 ?
-    '<section class="card set-card dashed-card"><h3>苦手な単語が '+weakCount+" 語あるよ</h3>"+
-    '<p class="dim small" style="margin-top:.25rem">もう一度チャレンジして「おぼえた！」にしよう。</p>'+
-    '<div class="two-btns">'+
-      '<button type="button" class="btn" data-act="cards" data-set="review" style="background:var(--accent)">'+
-        icon("rotate","icon-sm")+"カードで復習</button>"+
-      '<button type="button" class="btn btn-outline" data-act="quiz" data-set="review" '+
-        'style="border-color:var(--accent);color:var(--accent)">'+icon("list","icon-sm")+"クイズで復習</button>"+
-    "</div></section>" : "";
+  var bigBtns = '<div class="big-btns">'+
+    '<button type="button" class="big-btn" data-act="pick" data-kind="cards" '+
+      'style="background:linear-gradient(135deg,#ff7ba9,#ff9e7b)">'+
+      '<span class="big-icon">'+icon("layers")+"</span>"+
+      '<span class="big-text"><span class="big-title">フラッシュカード</span>'+
+      '<span class="big-sub">めくって覚える ・ 1回20枚</span></span>'+
+      '<span class="big-chev">'+icon("chevR")+"</span></button>"+
+    '<button type="button" class="big-btn" data-act="pick" data-kind="quiz" '+
+      'style="background:linear-gradient(135deg,#8f7ff5,#c07ff5)">'+
+      '<span class="big-icon">'+icon("list")+"</span>"+
+      '<span class="big-text"><span class="big-title">クイズ</span>'+
+      '<span class="big-sub">4択で意味を答える ・ 1回10問</span></span>'+
+      '<span class="big-chev">'+icon("chevR")+"</span></button>"+
+    '<button type="button" class="big-btn" data-act="pick" data-kind="sentence" '+
+      'style="background:linear-gradient(135deg,#38b6a5,#5b8def)">'+
+      '<span class="big-icon">'+icon("message")+"</span>"+
+      '<span class="big-text"><span class="big-title">文章で練習</span>'+
+      '<span class="big-sub">文章の中で意味を4択で ・ 1回10問</span></span>'+
+      '<span class="big-chev">'+icon("chevR")+"</span></button>"+
+    "</div>";
 
-  var flaggedHtml = flaggedCount > 0 ?
-    '<section class="card set-card dashed-card" style="border-color:'+FLAG_COLOR+'">'+
-    '<h3 style="display:flex;align-items:center;gap:.4rem">'+bookmarkIcon(true, FLAG_COLOR)+
-      "チェックした単語が "+flaggedCount+" 語あるよ</h3>"+
-    '<p class="dim small" style="margin-top:.25rem">正解したけど自信がなかった単語。復習して確実にしよう。</p>'+
-    '<div class="two-btns">'+
-      '<button type="button" class="btn" data-act="cards" data-set="flagged" style="background:'+FLAG_COLOR+'">'+
-        icon("rotate","icon-sm")+"カードで復習</button>"+
-      '<button type="button" class="btn btn-outline" data-act="quiz" data-set="flagged" '+
-        'style="border-color:'+FLAG_COLOR+";color:"+FLAG_COLOR+'">'+icon("list","icon-sm")+"クイズで復習</button>"+
-    "</div></section>" : "";
-
-  var recentHtml = recent.length > 0 ?
-    '<section class="card" style="margin-top:1.25rem"><h3 class="dim" style="font-size:.9rem">最近のクイズ</h3>'+
-    '<div style="margin-top:.4rem">'+recent.map(function(q){
-      var d = new Date(q.playedAt);
-      return '<div class="recent-row"><span class="dim">'+(d.getMonth()+1)+"/"+d.getDate()+
-        (q.kind === "sentence" ? ' <span style="border-radius:999px;padding:.1rem .5rem;font-size:.68rem;'+
-          'font-weight:800;color:#fff;background:#38b6a5">文章</span>' : "")+
-        '</span><span class="bold">'+q.score+" / "+q.total+" 問正解</span></div>";
-    }).join("")+"</div></section>" : "";
+  var menu = '<nav class="menu-grid" aria-label="メニュー">'+
+    '<button type="button" class="menu-btn" data-act="book">'+
+      '<span class="menu-icon" style="color:#ff7ba9">'+icon("book")+'</span><span class="menu-label">単語帳</span></button>'+
+    '<button type="button" class="menu-btn" data-act="calendar">'+
+      '<span class="menu-icon" style="color:#f5a623">'+icon("calendar")+'</span><span class="menu-label">カレンダー</span></button>'+
+    '<button type="button" class="menu-btn" data-act="book" data-filter="flagged">'+
+      '<span class="menu-icon" style="color:'+FLAG_COLOR+'">'+icon("bookmark")+'</span><span class="menu-label">チェックした単語</span>'+
+      (flaggedCount > 0 ?
+        '<span class="menu-badge" style="background:'+FLAG_COLOR+'">'+flaggedCount+" 語</span>" : "")+
+      "</button>"+
+    '<button type="button" class="menu-btn" data-act="placement">'+
+      '<span class="menu-icon" style="color:#8f7ff5">'+icon("doorOpen")+'</span><span class="menu-label">お部屋選び</span>'+
+      (isFresh ? '<span class="menu-badge" style="background:#ff7ba9">おすすめ</span>' : "")+
+      "</button>"+
+    "</nav>";
 
   var resetHtml = homeState.confirmReset ?
     '<div class="pop-in card center" style="margin-top:2rem">'+
@@ -686,24 +687,6 @@ function renderHome(){
     : '<div class="center" style="margin-top:2rem">'+
         '<button type="button" class="link-btn" data-act="reset-ask">自分の記録をリセットする</button></div>';
 
-  var sentenceTotal = WORD_SETS.reduce(function(n, set){
-    return n + (SENTENCE_BANK[set.id] || []).length;
-  }, 0);
-  var sentenceHtml = '<section class="sentence-card"><h2 style="display:flex;align-items:center;gap:.45rem">'+
-    '<span style="color:#1d9e8c;display:inline-flex">'+icon("message")+"</span>文章で練習しよう</h2>"+
-    '<p class="small bold" style="margin-top:.5rem;line-height:1.75">TOEICによく出る場面の文章の中で、'+
-    '<mark class="hl-sample">ハイライト</mark>された単語の意味を4択で答えるクイズだよ。'+
-    "全"+sentenceTotal+"文から、1回10問出題されるよ。</p>"+
-    '<div class="level-grid">'+WORD_SETS.map(function(set){
-      return '<button type="button" class="level-btn" data-act="sentence" data-set="'+set.id+
-        '" style="box-shadow:inset 0 0 0 2px '+set.color+',var(--shadow)">'+
-        '<span style="color:'+set.color+'">'+set.targetScore+"点レベル</span>"+
-        '<span class="sub">'+(SENTENCE_BANK[set.id] || []).length+"文</span></button>";
-    }).join("")+"</div>"+
-    '<button type="button" class="btn" data-act="sentence" data-set="mix" style="margin-top:.55rem;'+
-      'background:linear-gradient(90deg,#38b6a5,#5b8def)">'+icon("sparkles","icon-sm")+
-      "全レベルミックスで練習</button></section>";
-
   app.innerHTML = "<main>"+
     '<div class="home-head"><div style="display:flex;align-items:center;gap:.75rem;min-width:0">'+
       '<span class="avatar" style="background:'+p.color+'" aria-hidden="true">'+esc(p.name.slice(0,1))+"</span>"+
@@ -712,43 +695,113 @@ function renderHome(){
       '<button type="button" class="pill-btn" data-act="lock">'+icon("doorClosed","icon-sm")+"ドアを閉める</button></div>"+
 
     '<section class="card" style="margin-top:1.25rem">'+
-      '<button type="button" data-act="calendar" aria-label="おぼえた単語 '+mastered+
-        ' 語。タップでカレンダーを開く" style="display:block;width:100%;text-align:left;border-radius:1rem">'+
-        '<p class="small bold dim" style="display:flex;align-items:center;gap:.4rem">'+
-          '<span style="color:var(--accent);display:inline-flex">'+icon("sparkles","icon-sm")+"</span>おぼえた単語"+
-          '<span style="margin-left:auto;display:inline-flex;align-items:center;gap:.3rem;border-radius:999px;'+
-            "padding:.25rem .65rem;font-size:.7rem;font-weight:800;color:#fff;background:"+p.color+'">'+
-            icon("calendar","icon-sm")+"カレンダー</span></p>"+
-        '<p style="margin-top:.25rem"><span style="font-size:3rem;font-weight:800;color:'+p.color+'">'+mastered+
-          '</span><span class="dim bold" style="font-size:1.1rem;margin-left:.3rem">/ '+TOTAL_WORDS+" 語</span></p>"+
-        '<p class="dim bold" style="font-size:.75rem;margin-top:.25rem">タップすると、その日に何語おぼえたかカレンダーで見られるよ</p>'+
-      "</button>"+
-      '<div style="margin-top:1rem">'+rainbow+"</div>"+
-      '<div class="stat-row">'+
-        '<div class="stat"><p class="k">正答率</p><p class="v">'+(accuracy === null ? "—" : accuracy+"%")+"</p></div>"+
-        '<div class="stat"><p class="k">クイズ最高</p><p class="v">'+(bestQuiz === null ? "—" : bestQuiz+"%")+"</p></div>"+
-        '<div class="stat"><p class="k">チャレンジ</p><p class="v">'+attempts+" 回</p></div>"+
-      "</div></section>"+
+      '<p class="small bold dim" style="display:flex;align-items:center;gap:.4rem">'+
+        '<span style="color:var(--accent);display:inline-flex">'+icon("sparkles","icon-sm")+
+        "</span>おぼえた単語の進み具合</p>"+
+      '<p style="margin-top:.25rem"><span style="font-size:3rem;font-weight:800;color:'+p.color+'">'+mastered+
+        '</span><span class="dim bold" style="font-size:1.1rem;margin-left:.3rem">/ '+TOTAL_WORDS+" 語</span></p>"+
+      '<div style="margin-top:.9rem">'+rainbow+"</div>"+
+      statsLine+
+    "</section>"+
 
-    '<section class="placement-card"><h2 style="display:flex;align-items:center;gap:.45rem">'+
+    bigBtns + menu + resetHtml +
+  "</main>";
+}
+
+/* ===== セットえらび（大きなボタンから） ===== */
+function renderPicker(kind){
+  var p = me(); if(!p){ renderDoor(); return; }
+  var meta = {
+    cards:{ title:"フラッシュカード", color:"#ff7ba9", icon:"layers",
+            lead:"めくって覚えるカードだよ。どのセットで遊ぶ？" },
+    quiz:{ title:"クイズ", color:"#8f7ff5", icon:"list",
+           lead:"単語の意味を4択で答えるクイズだよ。どのセットで遊ぶ？" },
+    sentence:{ title:"文章で練習", color:"#38b6a5", icon:"message",
+               lead:"TOEICによく出る場面の文章の中で、ハイライトされた単語の意味を4択で答えるよ（1回10問）。どのレベルで遊ぶ？" }
+  }[kind];
+  if(!meta){ renderHome(); return; }
+
+  var rows;
+  if(kind === "sentence"){
+    var sentenceTotal = WORD_SETS.reduce(function(n, set){
+      return n + (SENTENCE_BANK[set.id] || []).length;
+    }, 0);
+    rows = WORD_SETS.map(function(set){
+      return '<button type="button" class="pick-row" data-act="sentence" data-set="'+set.id+'">'+
+        '<span class="pick-dot" style="background:'+set.color+'" aria-hidden="true"></span>'+
+        '<span class="pick-main"><span class="pick-title">'+set.targetScore+"点レベル</span>"+
+        '<span class="pick-sub">'+(SENTENCE_BANK[set.id] || []).length+"文</span></span>"+
+        '<span class="pick-chev">'+icon("chevR")+"</span></button>";
+    }).join("")+
+    '<button type="button" class="pick-row" data-act="sentence" data-set="mix" '+
+      'style="background:linear-gradient(135deg,#38b6a5,#5b8def);color:#fff">'+
+      '<span class="pick-icon">'+icon("sparkles")+"</span>"+
+      '<span class="pick-main"><span class="pick-title">全レベルミックス</span>'+
+      '<span class="pick-sub" style="color:rgba(255,255,255,.92)">全'+sentenceTotal+
+        "文からランダムに</span></span>"+
+      '<span class="pick-chev" style="color:#fff">'+icon("chevR")+"</span></button>";
+  }else{
+    var per = perSetProgress();
+    rows = WORD_SETS.map(function(set, i){
+      var pr = per[i], done = pr.ratio >= 1;
+      return '<button type="button" class="pick-row" data-act="'+kind+'" data-set="'+set.id+'">'+
+        '<span class="pick-dot" style="background:'+set.color+'" aria-hidden="true"></span>'+
+        '<span class="pick-main"><span class="pick-title">'+esc(set.title)+
+          (done ? '<span style="color:var(--star);display:inline-flex" aria-label="コンプリート">'+
+            icon("crown","icon-sm")+"</span>" : "")+
+          "</span>"+
+        '<span class="pick-progress"><span class="progress-track"><span class="progress-fill" '+
+          'style="display:block;width:'+(pr.ratio * 100)+"%;background:"+set.color+'"></span></span>'+
+          '<span class="small bold dim">'+pr.mastered+"/"+pr.total+" 語</span></span></span>"+
+        '<span class="pick-chev">'+icon("chevR")+"</span></button>";
+    }).join("");
+    var weakCount = deckFor("review").length;
+    var flaggedCount = deckFor("flagged").length;
+    if(weakCount > 0){
+      rows += '<button type="button" class="pick-row dashed" data-act="'+kind+'" data-set="review">'+
+        '<span class="pick-icon" style="color:var(--accent)">'+icon("rotate")+"</span>"+
+        '<span class="pick-main"><span class="pick-title">苦手な単語を復習</span>'+
+        '<span class="pick-sub">'+weakCount+" 語 ・ もう一度チャレンジして「おぼえた！」にしよう</span></span>"+
+        '<span class="pick-chev">'+icon("chevR")+"</span></button>";
+    }
+    if(flaggedCount > 0){
+      rows += '<button type="button" class="pick-row dashed" style="border-color:'+FLAG_COLOR+
+        '" data-act="'+kind+'" data-set="flagged">'+
+        '<span class="pick-icon">'+bookmarkIcon(true, FLAG_COLOR)+"</span>"+
+        '<span class="pick-main"><span class="pick-title">チェックした単語を復習</span>'+
+        '<span class="pick-sub">'+flaggedCount+" 語 ・ 正解したけど自信がなかった単語</span></span>"+
+        '<span class="pick-chev">'+icon("chevR")+"</span></button>";
+    }
+  }
+
+  app.innerHTML = "<main>"+
+    '<div class="screen-head"><button type="button" class="back-btn" data-act="home" aria-label="お部屋にもどる">'+
+      icon("arrowLeft")+"</button>"+
+      '<h1 style="font-size:1.3rem;margin:0;display:flex;align-items:center;gap:.5rem">'+
+      '<span style="color:'+meta.color+';display:inline-flex">'+icon(meta.icon)+"</span>"+
+      meta.title+"</h1></div>"+
+    '<p class="dim bold" style="margin-top:.9rem;font-size:.92rem;line-height:1.75">'+meta.lead+"</p>"+
+    '<div class="pick-list">'+rows+"</div>"+
+  "</main>";
+}
+
+/* ===== お部屋選びの説明 ===== */
+function renderPlacementIntro(){
+  var p = me(); if(!p){ renderDoor(); return; }
+  var isFresh = Object.keys(p.data.progress).length === 0 && p.data.quizzes.length === 0;
+  app.innerHTML = "<main>"+
+    '<div class="screen-head"><button type="button" class="back-btn" data-act="home" aria-label="お部屋にもどる">'+
+      icon("arrowLeft")+"</button>"+
+      '<h1 style="font-size:1.3rem;margin:0;display:flex;align-items:center;gap:.5rem">'+
       '<span style="color:#ff7ba9;display:inline-flex">'+icon("doorOpen")+"</span>"+
-      (isFresh ? "はじめてのお部屋選び" : "お部屋選び")+"</h2>"+
-      '<p class="small bold" style="margin-top:.5rem;line-height:1.75">もう知っている単語は、最初から覚え直さなくて大丈夫。'+
+      (isFresh ? "はじめてのお部屋選び" : "お部屋選び")+"</h1></div>"+
+    '<section class="placement-card"><p class="small bold" style="line-height:1.85">'+
+      "もう知っている単語は、最初から覚え直さなくて大丈夫。"+
       "レベル判定クイズ（全"+(WORD_SETS.length * 5)+"問）を受けると、結果画面でスタートするレベルを選べて、"+
       "それより下のセットを「おぼえた！」にしてスキップできます（990点セット自体はスキップされません）。"+
       (isFresh ? "" : " いつでも受け直せて、スキップ済みの単語はそのまま残ります。")+"</p>"+
-      '<button type="button" class="btn" data-act="placement" style="margin-top:.9rem;background:#ff7ba9">'+
+      '<button type="button" class="btn" data-act="placement-start" style="margin-top:1rem;background:#ff7ba9">'+
         icon("sparkles")+"レベル判定クイズを受ける</button></section>"+
-
-    sentenceHtml +
-
-    '<h2 class="section-title"><span style="color:var(--accent);display:inline-flex">'+icon("book")+
-      "</span>セットをえらんで遊ぼう</h2>"+
-    setsHtml + weakHtml + flaggedHtml +
-
-    '<button type="button" class="btn btn-outline" data-act="book" style="margin-top:1.25rem;box-shadow:var(--shadow)">'+
-      '<span style="color:var(--accent);display:inline-flex">'+icon("book")+"</span>単語帳をみる</button>"+
-    recentHtml + resetHtml +
   "</main>";
 }
 
@@ -1529,8 +1582,12 @@ app.addEventListener("click", function(ev){
     case "cards": startCards(btn.getAttribute("data-set")); break;
     case "quiz": startQuiz(btn.getAttribute("data-set")); break;
     case "sentence": startSentence(btn.getAttribute("data-set")); break;
-    case "placement": startPlacement(); break;
-    case "book": bookState = { filter:"all", openId:null }; renderBook(); scrollTop(); break;
+    case "pick": renderPicker(btn.getAttribute("data-kind")); scrollTop(); break;
+    case "placement": renderPlacementIntro(); scrollTop(); break;
+    case "placement-start": startPlacement(); break;
+    case "book":
+      bookState = { filter:btn.getAttribute("data-filter") || "all", openId:null };
+      renderBook(); scrollTop(); break;
     case "calendar": startCalendar(); break;
     case "flip":
       if(cardSession){ cardSession.flipped = !cardSession.flipped; renderCards(); }
