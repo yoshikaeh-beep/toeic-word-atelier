@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
-<title>TOEIC単語ゲーム共有版</title>
+<title>TOEIC Word Atelier</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet" />
@@ -114,6 +114,16 @@
   @media (prefers-color-scheme: dark){
     .placement-card{background:linear-gradient(135deg,#4a2b40 0%,#38305c 100%);color:#f5eefc}
   }
+  .sentence-card{margin-top:1.25rem;border-radius:1.5rem;padding:1.25rem;box-shadow:var(--shadow);
+    background:linear-gradient(135deg,#d9f6ef 0%,#dbeafe 100%);color:#4a3f55}
+  @media (prefers-color-scheme: dark){
+    .sentence-card{background:linear-gradient(135deg,#1f3d3a 0%,#26355c 100%);color:#f5eefc}
+  }
+  .level-grid{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin-top:.9rem}
+  .level-btn{display:flex;flex-direction:column;align-items:center;gap:.15rem;border-radius:1rem;
+    background:var(--surface);padding:.75rem .5rem;font-size:1rem;font-weight:800}
+  .level-btn .sub{font-size:.72rem;font-weight:700;color:var(--dim)}
+  .hl-sample{background:#ffe58a;color:#4a3f55;border-radius:.35rem;padding:.05rem .3rem;font-weight:800}
   .set-card{margin-top:.85rem}
   .set-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
   .set-badge{border-radius:999px;padding:.2rem .65rem;font-size:.75rem;font-weight:800;color:#fff;white-space:nowrap}
@@ -155,6 +165,13 @@
   .option.wrong{border-color:var(--danger);background:var(--ng-bg);color:var(--ng-text)}
   .option.faded{opacity:.55}
   .feedback{margin-top:1rem;border-radius:1rem;background:var(--surface);padding:1rem;box-shadow:var(--shadow)}
+  .sentence-hero{margin-top:1.5rem;border-radius:2rem;padding:1.4rem 1.35rem;background:var(--surface);box-shadow:var(--shadow-lg)}
+  .scene-row{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+  .scene-chip{display:inline-flex;align-items:center;gap:.35rem;border-radius:999px;color:#fff;
+    padding:.3rem .75rem;font-size:.78rem;font-weight:800}
+  .sentence-text{margin-top:.9rem;font-size:1.3rem;font-weight:700;line-height:1.85;word-break:break-word}
+  @media(min-width:640px){.sentence-text{font-size:1.45rem}}
+  mark.hl{color:inherit;border-radius:.35rem;padding:.05rem .2rem;font-weight:800}
   .pop-in{animation:pop-in .25s ease-out}
   @keyframes pop-in{0%{transform:scale(.92);opacity:0}100%{transform:scale(1);opacity:1}}
   .float-star{position:absolute;right:1.5rem;top:.5rem;z-index:2;pointer-events:none;
@@ -172,6 +189,10 @@
   .check-box{display:flex;width:1.3rem;height:1.3rem;align-items:center;justify-content:center;
     border-radius:.4rem;border:2px solid var(--dim);color:#fff;flex-shrink:0}
   .check-box.on{border-color:transparent;background:var(--row-color)}
+  .radio-dot{display:flex;width:1.3rem;height:1.3rem;align-items:center;justify-content:center;
+    border-radius:999px;border:2px solid var(--dim);flex-shrink:0}
+  .radio-dot.on{border-color:transparent;background:var(--row-color)}
+  .radio-dot .inner{width:.55rem;height:.55rem;border-radius:999px;background:#fff}
   .dot{width:.8rem;height:.8rem;border-radius:999px;flex-shrink:0}
 
   /* wordbook */
@@ -352,6 +373,7 @@ var ICON_PATHS = {
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
   layers:'<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>',
   list:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 5l1 1 2-2M4 11l1 1 2-2M4 17l1 1 2-2"/>',
+  message:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   crown:'<path d="M3 18h18M4 18L2.5 8 8 12l4-7 4 7 5.5-4L20 18H4z"/>',
   trophy:'<path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/>',
   calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
@@ -437,7 +459,7 @@ function renderDoor(){
   var html = '<main>'+
     '<div class="center">'+
       '<p class="bold" style="color:var(--accent);display:flex;align-items:center;justify-content:center;gap:.4rem">'+
-        icon("sparkles","icon-sm")+'TOEIC単語ゲーム</p>'+
+        icon("sparkles","icon-sm")+'TOEIC Word Atelier</p>'+
       '<h1>あなたのドアは<br>どれかな？</h1>'+
       '<p class="dim small" style="margin-top:.6rem;line-height:1.7">自分のドアを選んで、My key 🔑 で開けてね。<br>'+
       '記録はこのブラウザに保存され、ドアごとに別々で相手には見えません。</p>'+
@@ -649,6 +671,8 @@ function renderHome(){
     '<div style="margin-top:.4rem">'+recent.map(function(q){
       var d = new Date(q.playedAt);
       return '<div class="recent-row"><span class="dim">'+(d.getMonth()+1)+"/"+d.getDate()+
+        (q.kind === "sentence" ? ' <span style="border-radius:999px;padding:.1rem .5rem;font-size:.68rem;'+
+          'font-weight:800;color:#fff;background:#38b6a5">文章</span>' : "")+
         '</span><span class="bold">'+q.score+" / "+q.total+" 問正解</span></div>";
     }).join("")+"</div></section>" : "";
 
@@ -661,6 +685,24 @@ function renderHome(){
       "</div></div>"
     : '<div class="center" style="margin-top:2rem">'+
         '<button type="button" class="link-btn" data-act="reset-ask">自分の記録をリセットする</button></div>';
+
+  var sentenceTotal = WORD_SETS.reduce(function(n, set){
+    return n + (SENTENCE_BANK[set.id] || []).length;
+  }, 0);
+  var sentenceHtml = '<section class="sentence-card"><h2 style="display:flex;align-items:center;gap:.45rem">'+
+    '<span style="color:#1d9e8c;display:inline-flex">'+icon("message")+"</span>文章で練習しよう</h2>"+
+    '<p class="small bold" style="margin-top:.5rem;line-height:1.75">TOEICによく出る場面の文章の中で、'+
+    '<mark class="hl-sample">ハイライト</mark>された単語の意味を4択で答えるクイズだよ。'+
+    "全"+sentenceTotal+"文から、1回10問出題されるよ。</p>"+
+    '<div class="level-grid">'+WORD_SETS.map(function(set){
+      return '<button type="button" class="level-btn" data-act="sentence" data-set="'+set.id+
+        '" style="box-shadow:inset 0 0 0 2px '+set.color+',var(--shadow)">'+
+        '<span style="color:'+set.color+'">'+set.targetScore+"点レベル</span>"+
+        '<span class="sub">'+(SENTENCE_BANK[set.id] || []).length+"文</span></button>";
+    }).join("")+"</div>"+
+    '<button type="button" class="btn" data-act="sentence" data-set="mix" style="margin-top:.55rem;'+
+      'background:linear-gradient(90deg,#38b6a5,#5b8def)">'+icon("sparkles","icon-sm")+
+      "全レベルミックスで練習</button></section>";
 
   app.innerHTML = "<main>"+
     '<div class="home-head"><div style="display:flex;align-items:center;gap:.75rem;min-width:0">'+
@@ -692,11 +734,13 @@ function renderHome(){
       '<span style="color:#ff7ba9;display:inline-flex">'+icon("doorOpen")+"</span>"+
       (isFresh ? "はじめてのお部屋選び" : "お部屋選び")+"</h2>"+
       '<p class="small bold" style="margin-top:.5rem;line-height:1.75">もう知っている単語は、最初から覚え直さなくて大丈夫。'+
-      "レベル判定クイズ（全"+(WORD_SETS.length * 5)+"問）を受けると、合格したセットを結果画面で選んで"+
-      "「おぼえた！」にしてスキップできます。"+
+      "レベル判定クイズ（全"+(WORD_SETS.length * 5)+"問）を受けると、結果画面でスタートするレベルを選べて、"+
+      "それより下のセットを「おぼえた！」にしてスキップできます（990点セット自体はスキップされません）。"+
       (isFresh ? "" : " いつでも受け直せて、スキップ済みの単語はそのまま残ります。")+"</p>"+
       '<button type="button" class="btn" data-act="placement" style="margin-top:.9rem;background:#ff7ba9">'+
         icon("sparkles")+"レベル判定クイズを受ける</button></section>"+
+
+    sentenceHtml +
 
     '<h2 class="section-title"><span style="color:var(--accent);display:inline-flex">'+icon("book")+
       "</span>セットをえらんで遊ぼう</h2>"+
@@ -725,10 +769,16 @@ function deckFor(setId){
 function deckColor(setId){
   if(setId === "review") return "#ff7ba9";
   if(setId === "flagged") return FLAG_COLOR;
+  if(setId === "mix") return "#38b6a5";
   var set = WORD_SETS.filter(function(s){ return s.id === setId; })[0];
   return set ? set.color : "#ff7ba9";
 }
 function deckTitle(setId, kind){
+  if(kind === "sentence"){
+    if(setId === "mix") return "文章クイズ（ミックス）";
+    var set = WORD_SETS.filter(function(s){ return s.id === setId; })[0];
+    return "文章クイズ" + (set ? "（"+set.targetScore+"点レベル）" : "");
+  }
   if(setId === "review") return kind === "cards" ? "苦手リトライ（カード）" : "苦手リトライ（クイズ）";
   if(setId === "flagged") return kind === "cards" ? "あやしい単語（カード）" : "あやしい単語（クイズ）";
   return kind === "cards" ? "フラッシュカード" : "4択クイズ";
@@ -830,7 +880,7 @@ function buildQuizQuestions(setId){
   });
 }
 function startQuiz(setId){
-  quizSession = { setId:setId, questions:buildQuizQuestions(setId), index:0,
+  quizSession = { setId:setId, mode:"word", questions:buildQuizQuestions(setId), index:0,
                   picked:null, score:0, stars:false, saved:false };
   renderQuiz(); scrollTop();
 }
@@ -876,26 +926,33 @@ function renderQuiz(){
         '<button type="button" class="btn" data-act="home" style="background:'+color+'">お部屋にもどる</button>'+
       "</div></div>";
   }else{
-    body = '<div style="position:relative">'+
-      (s.stars ? '<span class="float-star" aria-hidden="true">'+starIcon(true, "#ffc93c", "icon-lg")+"</span>" : "")+
+    var heroHtml = s.mode === "sentence" ? sentenceHeroHtml(q, color) :
       '<div class="quiz-hero" style="background:linear-gradient(150deg,'+color+","+color+'bb)">'+
         '<p style="font-size:.78rem;font-weight:700;color:rgba(255,255,255,.85)">この単語の意味は？</p>'+
-        '<p class="word-big" style="margin-top:.3rem">'+esc(q.word.en)+"</p></div>"+
+        '<p class="word-big" style="margin-top:.3rem">'+esc(q.word.en)+"</p></div>";
+    var explainHtml = s.mode === "sentence" ?
+        '<p class="small bold" style="margin-top:.45rem;line-height:1.7">'+
+          esc(q.word.en)+" ＝ "+esc(q.word.ja)+"</p>"+
+        '<p class="small dim" style="line-height:1.7">'+esc(q.sentenceJa)+"</p>"
+      : '<p class="small bold" style="margin-top:.45rem;line-height:1.7">'+esc(q.word.exampleEn)+"</p>"+
+        '<p class="small dim" style="line-height:1.7">'+esc(q.word.exampleJa)+"</p>";
+    body = '<div style="position:relative">'+
+      (s.stars ? '<span class="float-star" aria-hidden="true">'+starIcon(true, "#ffc93c", "icon-lg")+"</span>" : "")+
+      heroHtml+
       optionsHtml(q, s.picked)+
       (s.picked !== null ?
         '<div class="pop-in feedback"><p class="bold">'+
           (s.picked === q.word.ja
             ? '<span style="color:var(--ok-text)">⭕ 正解！</span>'
             : '<span style="color:var(--ng-text)">❌ 正解は「'+esc(q.word.ja)+"」</span>")+"</p>"+
-          '<p class="small bold" style="margin-top:.45rem;line-height:1.7">'+esc(q.word.exampleEn)+"</p>"+
-          '<p class="small dim" style="line-height:1.7">'+esc(q.word.exampleJa)+"</p>"+
+          explainHtml+
           '<div style="margin-top:.8rem">'+flagButton(q.word.id)+"</div>"+
           '<button type="button" class="btn" data-act="quiz-next" style="margin-top:.8rem;background:'+color+'">'+
             (s.index + 1 >= s.questions.length ? "結果を見る" : "次の問題へ")+"</button></div>"
         : "")+
     "</div>";
   }
-  app.innerHTML = "<main>"+screenHead(deckTitle(s.setId, "quiz"), color, s.index, s.questions.length)+body+"</main>";
+  app.innerHTML = "<main>"+screenHead(deckTitle(s.setId, s.mode === "sentence" ? "sentence" : "quiz"), color, s.index, s.questions.length)+body+"</main>";
 }
 function pickQuiz(option){
   var s = quizSession; if(!s || s.picked !== null) return;
@@ -919,11 +976,223 @@ function nextQuiz(){
     var p = me();
     if(p){
       p.data.quizzes.push({ score:s.score, total:s.questions.length,
+                            kind:s.mode === "sentence" ? "sentence" : "word",
                             playedAt:new Date().toISOString() });
       saveDB();
     }
   }
   renderQuiz(); scrollTop();
+}
+
+/* ===== 文章クイズ =====
+   TOEICによく出る場面（メール・お知らせ・会議・旅行など）の文章の中で、
+   ハイライトされた単語（*...* で囲んだ部分）の意味を4択で答える。
+   各行: [単語ID, 場面, 文章(英), 文章(和)]。単語IDは既存の単語データと共通なので、
+   正解・不正解はその単語の記録（おぼえた数・カレンダー・あやしい単語）に反映される。 */
+var SENTENCE_BANK = {
+set1: [
+["set1-1","メール","I would like to make an *appointment* with Dr. Lee for next Tuesday morning.","来週火曜日の午前中にリー先生との予約を取りたいです。"],
+["set1-10","会議","The conference room is *available* on Friday afternoon.","会議室は金曜日の午後に空いています。"],
+["set1-64","お知らせ","According to the *announcement*, the library will close early on Friday.","お知らせによると、図書館は金曜日は早く閉まります。"],
+["set1-71","求人","Please submit your *application* by the end of this month.","今月末までに応募書類を提出してください。"],
+["set1-75","ホテル","The hotel can *arrange* a taxi to the airport for you.","ホテルが空港行きのタクシーを手配できます。"],
+["set1-121","旅行","If you need to *cancel* your reservation, please call us at least one day in advance.","予約をキャンセルする場合は、少なくとも1日前にお電話ください。"],
+["set1-137","店舗","There is no extra *charge* for delivery within the city.","市内への配達には追加料金はかかりません。"],
+["set1-148","オフィス","Our *client* was very satisfied with the new design.","私たちの顧客は新しいデザインにとても満足していました。"],
+["set1-215","広告","Members receive a 20 percent *discount* on all items this week.","会員は今週、全商品が20％割引になります。"],
+["set1-220","オフィス","Please attach the *document* to your email and send it again.","その書類をメールに添付して、もう一度送ってください。"],
+["set2-1","オフィス","The *deadline* for the report is next Monday at noon.","レポートの締め切りは来週月曜日の正午です。"],
+["set2-2","オフィス","Ms. Park works in the marketing *department*.","パークさんはマーケティング部で働いています。"],
+["set2-6","契約","Before you sign the *contract*, please read all the terms carefully.","契約書に署名する前に、すべての条件をよく読んでください。"],
+["set2-11","ニュース","Sales *increased* by 10 percent last year.","売上は昨年10％増加しました。"],
+["set2-26","研修","All managers are required to *attend* the training session tomorrow.","すべてのマネージャーは明日の研修に出席しなければなりません。"],
+["set2-34","会議","The first item on the *agenda* is the budget for next year.","議題の最初の項目は来年度の予算です。"],
+["set2-42","オフィス","We need your manager's *approval* before we can order the equipment.","機器を注文する前に、上司の承認が必要です。"],
+["set2-53","メール","I have *attached* the price list to this email.","このメールに価格表を添付しました。"],
+["set2-75","旅行","You can pick up a *brochure* about the tour at the front desk.","ツアーのパンフレットはフロントで受け取れます。"],
+["set2-78","求人","We interviewed five *candidates* for the sales position.","営業職の候補者5名と面接しました。"],
+["set2-83","広告","Our new *catalog* will be sent to customers next week.","新しいカタログは来週、顧客に送られます。"],
+["set2-88","研修","Participants will receive a *certificate* at the end of the course.","参加者はコース終了時に証明書を受け取ります。"],
+["set2-99","店舗","You can *claim* a refund if the product is damaged.","製品が破損している場合は、返金を請求できます。"],
+["set2-114","案内","Mr. Kim *commutes* to work by train every day.","キムさんは毎日電車で通勤しています。"],
+["set2-152","ホテル","The hotel is in a *convenient* location near the station.","そのホテルは駅近くの便利な場所にあります。"],
+["set2-193","旅行","The *departure* time of Flight 205 has been changed to 9:30.","205便の出発時刻は9時30分に変更されました。"],
+["set2-195","ホテル","A *deposit* of $100 is required to reserve the room.","部屋を予約するには100ドルの保証金が必要です。"],
+["set2-201","旅行","Our final *destination* is Seattle, where the conference will be held.","最終目的地は、会議が開かれるシアトルです。"],
+["set2-250","案内","Only full-time employees are *eligible* for this benefit.","この福利厚生を受けられる資格があるのは正社員のみです。"],
+["set5-5","案内","Your membership card has *expired*, so please renew it at the counter.","会員カードは期限切れなので、カウンターで更新してください。"],
+["set5-27","メール","Please do not *hesitate* to contact us if you have any questions.","ご質問があれば、ためらわずにお問い合わせください。"],
+["set5-18","オフィス","Please follow the *procedure* described in the manual.","マニュアルに記載された手順に従ってください。"],
+["set5-101","会議","We need to *reschedule* the meeting because the director is away.","部長が不在のため、会議の日程を組み直す必要があります。"],
+["set5-95","案内","Your *subscription* to the magazine will end next month.","雑誌の購読は来月で終了します。"],
+["set5-142","案内","This coupon is *valid* until December 31.","このクーポンは12月31日まで有効です。"],
+["set5-249","旅行","The tour price includes *accommodation* and breakfast.","ツアー料金には宿泊施設と朝食が含まれています。"],
+["set5-176","旅行","Please collect your *baggage* at carousel number three.","3番のターンテーブルで荷物を受け取ってください。"],
+["set5-179","お知らせ","The seminar has been *postponed* until next Friday due to bad weather.","セミナーは悪天候のため来週金曜日に延期されました。"],
+["set5-218","メール","This email is a *reminder* that your payment is due tomorrow.","このメールは、支払い期限が明日であることの催促です。"],
+["set5-227","お知らせ","You will receive a *notification* when your order is shipped.","ご注文が発送されると通知が届きます。"]
+],
+set2: [
+["set5-291","会議","Thank you for your hard work in *preparation* for the conference.","会議の準備にご尽力いただきありがとうございます。"],
+["set5-294","会社","The company has a good *reputation* for excellent customer service.","その会社は優れた顧客サービスで評判が良いです。"],
+["set5-307","求人","Applicants must have the *qualifications* listed below.","応募者は以下に挙げる資格を持っている必要があります。"],
+["set5-308","メール","Please respond *promptly* to customer inquiries.","顧客からの問い合わせには早速対応してください。"],
+["set5-313","求人","We offer *flexible* working hours for part-time staff.","パートタイムスタッフには柔軟な勤務時間を用意しています。"],
+["set5-314","お知らせ","We apologize for any *inconvenience* caused by the construction.","工事によりご不便をおかけし申し訳ございません。"],
+["set5-315","オフィス","The deadline for the *submission* of proposals is March 15.","提案書の提出期限は3月15日です。"],
+["set5-328","メール","Thank you for your *inquiry* about our products.","当社製品についてお問い合わせいただきありがとうございます。"],
+["set5-333","店舗","The shoes are available at major *retailers* nationwide.","その靴は全国の主要な小売業者で購入できます。"],
+["set5-345","取引","We sell our products at *wholesale* prices to other businesses.","当社は他社に卸し価格で製品を販売しています。"],
+["set5-347","契約","Under the contract, the supplier has an *obligation* to deliver on time.","契約上、供給業者は期日通りに納品する義務があります。"],
+["set5-348","案内","It is easy to *identify* our staff by their blue uniforms.","青い制服で私たちのスタッフを見分けるのは簡単です。"],
+["set3-26","配送","The products are stored in a *warehouse* outside the city.","製品は市外の倉庫に保管されています。"],
+["set5-357","研修","Employees will take an *assessment* at the end of the training.","従業員は研修の最後に評価テストを受けます。"],
+["set5-374","会議","Please bring all *relevant* documents to the meeting.","関連のある書類をすべて会議に持参してください。"],
+["set5-384","施設","The building is *maintained* by a local company.","その建物は地元の会社によって維持管理されています。"],
+["set5-385","会社","The company's *income* grew despite higher costs.","コストの上昇にもかかわらず、会社の所得は伸びました。"],
+["set5-414","お知らせ","Due to a *shortage* of staff, the store will close early today.","人手不足のため、本日は早く閉店します。"],
+["set5-425","契約","The company failed to *fulfill* its obligations under the contract.","会社は契約上の義務を果たすことができませんでした。"],
+["set5-437","求人","The manager will *supervise* a team of ten employees.","そのマネージャーは10名のチームを監督します。"],
+["set5-443","会社","Ms. Lee will *represent* our company at the trade fair.","リーさんが展示会で当社を代表します。"],
+["set5-444","ホテル","The staff treated every guest with *courtesy* and respect.","スタッフはすべての客に礼儀と敬意を持って接しました。"],
+["set5-445","会社","The *expansion* of the factory will create 200 new jobs.","工場の拡張により200人の新しい雇用が生まれます。"],
+["set5-504","旅行","Please confirm your *booking* at least two days before arrival.","到着の少なくとも2日前までに予約を確認してください。"],
+["set5-517","アンケート","We received positive *feedback* from customers about the new menu.","新メニューについて、顧客から好意的な反応を受けました。"],
+["set5-519","お知らせ","Smoking is *prohibited* inside the building.","建物内での喫煙は禁止されています。"],
+["set5-523","施設","A technician will *inspect* the elevator next week.","技術者が来週エレベーターを点検します。"],
+["set5-543","オフィス","Please complete the *paperwork* before your first day of work.","勤務初日までに書類作業を済ませてください。"],
+["set5-558","旅行","The airline offered *compensation* to passengers for the delay.","航空会社は遅延に対して乗客に補償を提示しました。"],
+["set3-27","製品","The *warranty* covers repairs for two years.","その保証は2年間の修理をカバーします。"],
+["set3-3","会議","The project was completed within *budget* and on schedule.","プロジェクトは予算内で予定通り完了しました。"],
+["set3-4","メール","Please *confirm* your attendance by replying to this email.","このメールに返信して出席を確認してください。"],
+["set3-5","配送","Your *delivery* is scheduled to arrive between 2 and 4 p.m.","配達は午後2時から4時の間に到着予定です。"],
+["set3-6","オフィス","The new *equipment* will be installed next month.","新しい機器は来月設置されます。"],
+["set3-7","ホテル","The hotel has a fitness *facility* on the second floor.","ホテルの2階にはフィットネス施設があります。"],
+["set3-8","広告","All our products come with a one-year *guarantee*.","当社の全製品には1年間の保証が付いています。"],
+["set3-9","会社","The company's *headquarters* is located in Chicago.","その会社の本社はシカゴにあります。"],
+["set3-11","店舗","We check our *inventory* at the end of every month.","毎月末に在庫を確認しています。"],
+["set3-14","取引","The two companies are *negotiating* the terms of the contract.","両社は契約条件を交渉しています。"],
+["set3-22","配送","The *shipment* arrived at the warehouse this morning.","出荷品は今朝、倉庫に到着しました。"]
+],
+set3: [
+["set6-116","ニュース","The report received a *favorable* response from investors.","その報告書は投資家から好ましい反応を得ました。"],
+["set6-120","ニュース","Sales have increased *considerably* since the new store opened.","新店舗の開店以来、売上はかなり増加しています。"],
+["set6-121","会社","The committee will *investigate* the cause of the delay.","委員会は遅延の原因を調査します。"],
+["set6-122","表彰","Ms. Chen received an award for her outstanding *achievement*.","チェンさんは目覚ましい達成に対して賞を受けました。"],
+["set6-123","広告","The office is located in close *proximity* to the station.","オフィスは駅のすぐ近くにあります。"],
+["set6-128","会社","The small shop *eventually* grew into a national chain.","その小さな店は最終的には全国チェーンに成長しました。"],
+["set6-130","会議","For *clarity*, please use simple language in the report.","明快さのため、報告書では平易な言葉を使ってください。"],
+["set6-132","店舗","Customers can return *faulty* products within 30 days.","顧客は欠点のある製品を30日以内に返品できます。"],
+["set6-139","求人","Please write your current *occupation* on the form.","用紙に現在の職業を記入してください。"],
+["set6-142","製品","The two models are almost *identical* in design.","2つのモデルはデザインがほぼ全く同じです。"],
+["set6-153","製品","This *portable* printer is ideal for business trips.","この携帯できるプリンターは出張に最適です。"],
+["set6-167","資料","Please refer to the *supplementary* materials in the folder.","フォルダ内の補足資料をご参照ください。"],
+["set6-169","会社","Despite *persistent* efforts, the problem was not solved.","根気強い努力にもかかわらず、問題は解決しませんでした。"],
+["set6-172","配送","Please give *precise* directions to the delivery driver.","配達員に正確な道順を伝えてください。"],
+["set6-177","求人","We currently have a *vacancy* in the sales department.","現在、営業部に欠員があります。"],
+["set6-178","店舗","You can *substitute* the soup with a salad for an extra dollar.","追加で1ドル払えば、スープをサラダに代替できます。"],
+["set6-176","会社","The company received *numerous* complaints about the service.","会社はサービスについて多数の苦情を受けました。"],
+["set6-185","ニュース","Prices remained *stable* throughout the year.","価格は年間を通じて安定していました。"],
+["set6-188","アンケート","Some customers expressed *dissatisfaction* with the long waiting time.","一部の顧客は長い待ち時間への不満を表明しました。"],
+["set6-196","求人","The job involves *clerical* work such as filing and data entry.","その仕事にはファイリングやデータ入力などの事務作業が含まれます。"],
+["set6-198","人事","Performance *evaluations* are conducted twice a year.","業績評価は年2回実施されます。"],
+["set6-199","会議","We need to assess the *extent* of the damage.","損害の程度を評価する必要があります。"],
+["set6-202","お知らせ","Parking here is a *violation* of city regulations.","ここへの駐車は市の規則違反です。"],
+["set6-452","お知らせ","Details of the *forthcoming* seminar will be sent by email.","今後のセミナーの詳細はメールで送られます。"],
+["set6-210","メール","The report will be ready on Friday; in the *meantime*, please review the draft.","報告書は金曜日に完成します。その合間に草案を確認してください。"],
+["set6-212","オフィス","The system is *routinely* checked for errors.","システムは日常的にエラーがないか確認されています。"],
+["set6-214","お知らせ","The *removal* of the old equipment will take place this weekend.","古い機器の除去は今週末に行われます。"],
+["set6-247","会社","The product was *initially* sold only in Japan.","その製品は最初は日本でのみ販売されていました。"],
+["set6-249","製品","There is little *variation* in quality among the factories.","工場間で品質の変動はほとんどありません。"],
+["set6-252","配送","The new software helps *optimize* our delivery routes.","新しいソフトウェアは配達ルートを最適化するのに役立ちます。"],
+["set6-253","会社","The partnership will *strengthen* our position in Asia.","その提携はアジアでの当社の地位を強化します。"],
+["set6-257","ニュース","The region has *abundant* natural resources.","その地域には豊富な天然資源があります。"],
+["set6-268","会議","Please provide a *breakdown* of the costs in your report.","報告書に費用の内訳を示してください。"],
+["set6-265","資料","Each item has a *corresponding* code in the catalog.","各商品にはカタログに対応するコードがあります。"],
+["set6-273","会議","Please *summarize* the main points of the discussion.","議論の要点をまとめてください。"],
+["set6-280","会社","The *approximate* cost of the renovation is $50,000.","改装のおおよその費用は5万ドルです。"],
+["set6-415","製品","The design was *modified* to meet customer needs.","デザインは顧客のニーズに合わせて修正されました。"],
+["set6-392","会社","We have *sufficient* funds to complete the project.","プロジェクトを完了するのに十分な資金があります。"],
+["set6-406","店舗","This item is sold *exclusively* at our online store.","この商品は当社のオンラインストアでのみ販売されています。"],
+["set6-408","会社","The two departments will be *incorporated* into a single division.","2つの部門は1つの事業部に合体されます。"]
+],
+set4: [
+["set6-903","会社","The company's finances came under close *scrutiny*.","会社の財務は綿密な調査の対象となりました。"],
+["set6-904","会議","Both sides made *concessions* to reach an agreement.","合意に達するため、双方が譲歩しました。"],
+["set6-905","求人","He started as an *apprentice* at a local bakery.","彼は地元のパン屋で見習いとして働き始めました。"],
+["set6-906","会社","Ms. Ito acts as a *liaison* between the two departments.","伊藤さんは2つの部門間の連絡係を務めています。"],
+["set6-907","劇場","There will be a 15-minute *intermission* during the play.","演劇の途中に15分の休憩時間があります。"],
+["set4-108","ホテル","The hotel offers *amenities* such as a pool and a gym.","ホテルにはプールやジムなどの設備があります。"],
+["set6-910","広告","The campaign gained *momentum* after the TV commercial aired.","テレビCM放送後、キャンペーンは勢いを増しました。"],
+["set6-911","オフィス","Due to a *lapse* in communication, the order was delayed.","連絡のうっかりミスにより、注文が遅れました。"],
+["set6-913","会社","The company signed a *lucrative* contract with a major retailer.","会社は大手小売業者と儲かる契約を結びました。"],
+["set6-917","オフィス","In the *interim*, please use the temporary office on the third floor.","その間、3階の仮オフィスをご利用ください。"],
+["set6-918","案内","*Subscribers* will receive the magazine every month.","購読者は毎月雑誌を受け取ります。"],
+["set6-920","環境","The city launched a water *conservation* program.","市は水の保存・管理プログラムを開始しました。"],
+["set6-923","案内","You can pay by credit card; *alternatively*, we accept bank transfers.","クレジットカードで支払えます。あるいは銀行振込も受け付けています。"],
+["set6-924","お知らせ","Access to this area is *strictly* limited to staff.","このエリアへの立ち入りはスタッフのみに厳しく制限されています。"],
+["set6-925","契約","The agreement is *mutually* beneficial to both companies.","その合意は両社にとって相互に有益です。"],
+["set6-927","オフィス","There was *scarcely* enough time to finish the report.","レポートを終える時間はほとんどありませんでした。"],
+["set6-959","配送","Please make sure the *recipient*'s address is correct.","受取人の住所が正しいか確認してください。"],
+["set6-960","メール","This is an *urgent* matter that requires immediate attention.","これは直ちに対応が必要な緊急の案件です。"],
+["set6-963","調査","The survey was designed to avoid *bias*.","その調査は偏見を避けるよう設計されました。"],
+["set6-967","会社","The two firms will merge into a single *entity*.","2社は1つの実体に統合されます。"],
+["set6-969","ニュース","The small bookstore *vanished* from the street last year.","その小さな書店は昨年通りから消えました。"],
+["set6-974","オフィス","We redesigned the process to *minimize* errors.","エラーを最小化するため工程を見直しました。"],
+["set6-978","研究","The laboratory purchased new *apparatus* for the experiment.","研究室は実験用の新しい装置を購入しました。"],
+["set6-981","会社","The risks *attendant* on this project are minimal.","このプロジェクトに付帯するリスクは最小限です。"],
+["set6-1001","ニュース","The report *concealed* important information from investors.","その報告書は投資家から重要な情報を隠していました。"],
+["set6-1003","会議","The manager faced a *dilemma* over whether to cut costs or staff.","マネージャーはコスト削減か人員削減かという板ばさみに直面しました。"],
+["set4-14","製品","The old system became *obsolete* and was replaced.","古いシステムは時代遅れになり、置き換えられました。"],
+["set4-15","表彰","She received praise for her *outstanding* performance.","彼女は傑出した業績で称賛を受けました。"],
+["set4-16","会議","The *preliminary* results will be announced next week.","予備の結果は来週発表されます。"],
+["set4-17","求人","Applicants must be *proficient* in Microsoft Excel.","応募者はMicrosoft Excelに熟達している必要があります。"],
+["set4-18","ホテル","The hotel will *renovate* its lobby this winter.","ホテルはこの冬ロビーを改装します。"],
+["set4-19","オフィス","Employees can request *reimbursement* for travel expenses.","従業員は出張費の払い戻しを請求できます。"],
+["set4-20","人事","Some staff were *reluctant* to accept the new schedule.","一部のスタッフは新しいスケジュールを受け入れることに気が進みませんでした。"],
+["set4-21","会社","Annual *revenue* rose by 8 percent.","年間収益は8％増加しました。"],
+["set4-22","オフィス","The new system will *streamline* the approval process.","新システムは承認プロセスを合理化します。"],
+["set4-23","会社","The company made a *substantial* investment in new equipment.","会社は新しい機器に相当な投資をしました。"],
+["set4-24","会議","We have a *tentative* schedule for the product launch.","製品発売の仮のスケジュールがあります。"],
+["set4-25","製品","This *versatile* tool can be used for many tasks.","この多用途な道具は多くの作業に使えます。"],
+["set4-26","広告","Regular *vigorous* exercise is good for your health.","定期的な活発な運動は健康に良いです。"],
+["set4-27","旅行","Participants must sign a *waiver* before joining the tour.","参加者はツアーに参加する前に権利放棄書に署名しなければなりません。"]
+]
+};
+function sentencePool(setId){
+  var items = [];
+  if(setId === "mix"){
+    WORD_SETS.forEach(function(set){
+      (SENTENCE_BANK[set.id] || []).forEach(function(item){ items.push(item); });
+    });
+  }else{
+    items = (SENTENCE_BANK[setId] || []).slice();
+  }
+  return items.filter(function(item){ return !!WORD_BY_ID[item[0]]; });
+}
+function startSentence(setId){
+  var pool = sentencePool(setId).slice().sort(function(a, b){
+    var d = levelOf(a[0]) - levelOf(b[0]);
+    return d !== 0 ? d : Math.random() - 0.5;
+  }).slice(0, 10);
+  var questions = shuffle(pool).map(function(item){
+    var word = WORD_BY_ID[item[0]];
+    return { word:word, options:makeOptions(word), scene:item[1],
+             sentenceEn:item[2], sentenceJa:item[3] };
+  });
+  quizSession = { setId:setId, mode:"sentence", questions:questions, index:0,
+                  picked:null, score:0, stars:false, saved:false };
+  renderQuiz(); scrollTop();
+}
+function highlightSentence(en, color){
+  return esc(en).replace(/\*([^*]+)\*/g,
+    '<mark class="hl" style="background:'+color+'40;box-shadow:inset 0 -.5em 0 '+color+'59">$1</mark>');
+}
+function sentenceHeroHtml(q, color){
+  return '<div class="sentence-hero"><div class="scene-row">'+
+    '<span class="scene-chip" style="background:'+color+'">'+icon("message","icon-sm")+esc(q.scene)+"</span>"+
+    '<span class="small bold dim">ハイライトされた単語の意味は？</span></div>'+
+    '<p class="sentence-text">'+highlightSentence(q.sentenceEn, color)+"</p></div>";
 }
 
 /* ===== お部屋選び（レベル判定） ===== */
@@ -937,7 +1206,7 @@ function startPlacement(){
   });
   placeSession = { questions:questions, index:0, picked:null,
                    perSet:WORD_SETS.map(function(){ return 0; }),
-                   done:false, pickedSets:null };
+                   done:false, startIndex:null };
   renderPlacement(); scrollTop();
 }
 function renderPlacement(){
@@ -950,29 +1219,43 @@ function renderPlacement(){
   if(s.done){
     var passedSets = 0;
     while(passedSets < WORD_SETS.length && s.perSet[passedSets] >= PLACE_PASS) passedSets++;
-    var judged = passedSets > 0 ? WORD_SETS[passedSets - 1] : null;
-    var passedIndices = WORD_SETS.map(function(_, i){ return i; })
-      .filter(function(i){ return s.perSet[i] >= PLACE_PASS; });
-    var selectedSets = s.pickedSets || passedIndices;
-    var skipCount = WORD_SETS.filter(function(_, i){ return selectedSets.indexOf(i) !== -1; })
-      .reduce(function(n, set){ return n + set.words.length; }, 0);
+    var judgedIndex = passedSets - 1;
+    var judged = judgedIndex >= 0 ? WORD_SETS[judgedIndex] : null;
+    /* スタートできるのは判定レベルまで。選んだレベルより下のセットだけスキップし、
+       990点セット自体はスキップしない（最高でも990点セットからスタート）。 */
+    var maxStart = Math.max(0, judgedIndex);
+    var startIndex = (s.startIndex === null || s.startIndex === undefined)
+      ? maxStart : Math.min(Math.max(0, s.startIndex), maxStart);
+    var startSet = WORD_SETS[startIndex];
+    var skipSets = WORD_SETS.slice(0, startIndex);
+    var skipCount = skipSets.reduce(function(n, set){ return n + set.words.length; }, 0);
     var rows = WORD_SETS.map(function(set, i){
       var passed = s.perSet[i] >= PLACE_PASS;
-      var selected = passed && selectedSets.indexOf(i) !== -1;
-      var inner = '<span style="display:flex;align-items:center;gap:.55rem">'+
-        (passed ? '<span class="check-box'+(selected ? " on" : "")+'" aria-hidden="true">'+
-          (selected ? icon("check","icon-sm") : "")+"</span>" : "")+
+      return '<li><div class="place-row" style="--row-color:'+set.color+'">'+
+        '<span style="display:flex;align-items:center;gap:.55rem">'+
         '<span class="dot" style="background:'+set.color+'" aria-hidden="true"></span>'+
         set.targetScore+"点セット</span>"+
         "<span>"+s.perSet[i]+" / "+PLACE_PER_SET+" 問正解"+
-        (passed ? '<span style="margin-left:.4rem;color:var(--ok)">合格✨</span>' : "")+"</span>";
-      if(passed){
-        return '<li><button type="button" class="place-row'+(selected ? " selected" : " unselected")+
-          '" data-act="place-toggle" data-index="'+i+'" aria-pressed="'+selected+
-          '" aria-label="'+set.targetScore+"点セットをスキップ対象に"+(selected ? "外す" : "入れる")+
-          '" style="--row-color:'+set.color+'">'+inner+"</button></li>";
-      }
-      return '<li><div class="place-row" style="--row-color:'+set.color+'">'+inner+"</div></li>";
+        (passed ? '<span style="margin-left:.4rem;color:var(--ok)">合格✨</span>' : "")+"</span>"+
+        "</div></li>";
+    }).join("");
+    var startOptions = WORD_SETS.slice(0, maxStart + 1).map(function(set, i){
+      var selected = i === startIndex;
+      var below = WORD_SETS.slice(0, i);
+      var sub = below.length === 0 ? "スキップなし・最初から"
+        : below.map(function(b){ return b.targetScore+"点"; }).join("・")+"セットをスキップ";
+      return '<li><button type="button" class="place-row'+(selected ? " selected" : "")+
+        '" data-act="place-start" data-index="'+i+'" aria-pressed="'+selected+
+        '" aria-label="開始レベルを選ぶ: '+set.targetScore+"点セットから始める"+
+        '" style="--row-color:'+set.color+'">'+
+        '<span style="display:flex;align-items:center;gap:.55rem;min-width:0">'+
+        '<span class="radio-dot'+(selected ? " on" : "")+'" aria-hidden="true">'+
+        (selected ? '<span class="inner"></span>' : "")+"</span>"+
+        '<span class="dot" style="background:'+set.color+'" aria-hidden="true"></span>'+
+        '<span style="display:flex;flex-direction:column;align-items:flex-start;gap:.1rem">'+
+        "<span>"+set.targetScore+"点セットから始める</span>"+
+        '<span class="dim" style="font-size:.75rem;font-weight:700">'+sub+"</span></span></span>"+
+        "</button></li>";
     }).join("");
     body = '<div class="pop-in card result-card" style="margin-top:2rem">'+
       '<span style="color:var(--accent);display:inline-flex">'+icon("party","icon-lg")+"</span>"+
@@ -981,19 +1264,20 @@ function renderPlacement(){
         ? '<p class="bold" style="margin-top:.5rem">あなたは<span style="margin:0 .3rem;font-size:1.25rem;'+
           "font-weight:800;color:"+judged.color+'">'+judged.targetScore+"点レベル</span>と判定！</p>"
         : '<p class="bold" style="margin-top:.5rem">まずは600点セットから始めよう！</p>')+
-      (passedIndices.length > 0
-        ? '<p class="small bold dim" style="margin-top:1rem;line-height:1.75;text-align:left">'+
-          "合格したセットはタップで選べるよ。選んだセットの単語は「おぼえた！」にしてスキップします。</p>"
-        : "")+
       '<ul style="list-style:none;margin:.8rem 0 0;padding:0;display:flex;flex-direction:column;gap:.4rem">'+rows+"</ul>"+
-      (passedIndices.length > 0
-        ? '<button type="button" class="btn" data-act="place-skip" '+(skipCount === 0 ? "disabled " : "")+
-            'style="margin-top:1rem;background:var(--accent)">'+icon("doorOpen")+
-            (skipCount > 0
-              ? "選んだ"+selectedSets.length+"セット（"+skipCount+"語）をおぼえたことにしてスキップ"
-              : "スキップするセットを選んでね")+"</button>"+
-          '<button type="button" class="btn btn-outline" data-act="home" style="margin-top:.65rem">スキップせず最初からがんばる</button>'
-        : '<button type="button" class="btn" data-act="home" style="margin-top:1.25rem;background:var(--accent)">お部屋にもどる</button>')+
+      '<h3 style="margin-top:1.3rem;text-align:left">どこから始める？</h3>'+
+      '<p class="small bold dim" style="margin-top:.35rem;line-height:1.75;text-align:left">'+
+      (maxStart > 0
+        ? "スタートするレベルを選んでね。選んだレベルより下のセットは「おぼえた！」にしてスキップします。"+
+          "990点セット自体はスキップされません。"
+        : "600点セットから始めて、少しずつ進んでいこう。")+"</p>"+
+      '<ul style="list-style:none;margin:.7rem 0 0;padding:0;display:flex;flex-direction:column;gap:.4rem">'+
+        startOptions+"</ul>"+
+      '<button type="button" class="btn" data-act="place-confirm" '+
+        'style="margin-top:1rem;background:var(--accent)">'+icon("doorOpen")+
+        startSet.targetScore+"点セットから始める"+
+        (skipCount > 0 ? "（"+skipCount.toLocaleString("ja-JP")+"語をスキップ）" : "")+
+        "</button>"+
     "</div>";
   }else if(q){
     body = '<p class="dim" style="margin-top:1.5rem;font-size:.78rem;font-weight:700;display:flex;align-items:center;gap:.35rem">'+
@@ -1028,15 +1312,17 @@ function pickPlacement(option){
   if(option === q.word.ja) s.perSet[q.setIndex]++;
   renderPlacement();
 }
-function skipPlacement(){
+function confirmPlacementStart(){
   var s = placeSession; if(!s) return;
-  var passedIndices = WORD_SETS.map(function(_, i){ return i; })
-    .filter(function(i){ return s.perSet[i] >= PLACE_PASS; });
-  var selectedSets = s.pickedSets || passedIndices;
+  var passedSets = 0;
+  while(passedSets < WORD_SETS.length && s.perSet[passedSets] >= PLACE_PASS) passedSets++;
+  var maxStart = Math.max(0, passedSets - 1);
+  var startIndex = (s.startIndex === null || s.startIndex === undefined)
+    ? maxStart : Math.min(Math.max(0, s.startIndex), maxStart);
   var p = me(); if(!p) return;
   var now = new Date().toISOString();
   WORD_SETS.forEach(function(set, i){
-    if(selectedSets.indexOf(i) === -1) return;
+    if(i >= startIndex) return; /* 開始レベル以上のセット（990含む）はスキップしない */
     set.words.forEach(function(w){
       var row = p.data.progress[w.id];
       if(!row){
@@ -1242,6 +1528,7 @@ app.addEventListener("click", function(ev){
       renderHome(); scrollTop(); break;
     case "cards": startCards(btn.getAttribute("data-set")); break;
     case "quiz": startQuiz(btn.getAttribute("data-set")); break;
+    case "sentence": startSentence(btn.getAttribute("data-set")); break;
     case "placement": startPlacement(); break;
     case "book": bookState = { filter:"all", openId:null }; renderBook(); scrollTop(); break;
     case "calendar": startCalendar(); break;
@@ -1258,7 +1545,12 @@ app.addEventListener("click", function(ev){
     }
     case "quiz-pick": pickQuiz(btn.getAttribute("data-option")); break;
     case "quiz-next": nextQuiz(); break;
-    case "quiz-retry": if(quizSession) startQuiz(quizSession.setId); break;
+    case "quiz-retry":
+      if(quizSession){
+        if(quizSession.mode === "sentence") startSentence(quizSession.setId);
+        else startQuiz(quizSession.setId);
+      }
+      break;
     case "place-pick": pickPlacement(btn.getAttribute("data-option")); break;
     case "place-next":
       if(placeSession){
@@ -1268,18 +1560,13 @@ app.addEventListener("click", function(ev){
         renderPlacement(); scrollTop();
       }
       break;
-    case "place-toggle": {
-      if(!placeSession) break;
-      var idx = Number(btn.getAttribute("data-index"));
-      var passed = WORD_SETS.map(function(_, i){ return i; })
-        .filter(function(i){ return placeSession.perSet[i] >= PLACE_PASS; });
-      var base = placeSession.pickedSets || passed;
-      placeSession.pickedSets = base.indexOf(idx) !== -1
-        ? base.filter(function(x){ return x !== idx; })
-        : base.concat([idx]).sort();
-      renderPlacement(); break;
-    }
-    case "place-skip": skipPlacement(); break;
+    case "place-start":
+      if(placeSession){
+        placeSession.startIndex = Number(btn.getAttribute("data-index"));
+        renderPlacement();
+      }
+      break;
+    case "place-confirm": confirmPlacementStart(); break;
     case "book-filter":
       bookState.filter = btn.getAttribute("data-filter");
       bookState.openId = null;
