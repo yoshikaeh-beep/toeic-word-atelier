@@ -97,6 +97,13 @@
   .color-dot[aria-pressed="true"]{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--dim);transform:scale(1.1)}
 
   /* home */
+  .home-title{display:flex;align-items:center;justify-content:center;gap:.5rem;width:100%;
+    margin-bottom:1.15rem;padding:.35rem .5rem;font-size:1.45rem;font-weight:800;
+    line-height:1.3;letter-spacing:.02em;color:var(--text)}
+  .home-title .sparkle{color:var(--accent);display:inline-flex}
+  .home-title-door{display:inline-flex;align-items:center;justify-content:center;
+    width:2rem;height:2rem;border-radius:999px;background:var(--surface);
+    color:var(--accent);box-shadow:var(--shadow);flex-shrink:0}
   .home-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
   .avatar{width:2.75rem;height:2.75rem;border-radius:999px;color:#fff;font-size:1.15rem;font-weight:800;
     display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow);flex-shrink:0}
@@ -325,7 +332,7 @@
   }
 </style>
 <link rel="manifest" href="manifest.json" />
-
+<link rel="apple-touch-icon" href="icon-192.png" />
 </head>
 <body>
 <div id="app"></div>
@@ -1165,6 +1172,12 @@ function renderHome(){
         "</section>"
       : "");
   app.innerHTML = "<main>"+
+    '<button type="button" class="home-title" data-act="door-page" '+
+      'aria-label="TOEIC Word Atelier（タップでドアページへ）">'+
+      '<span class="sparkle" aria-hidden="true">'+icon("sparkles")+"</span>"+
+      "<span>TOEIC Word Atelier</span>"+
+      '<span class="home-title-door" aria-hidden="true">'+icon("doorClosed","icon-sm")+"</span>"+
+    "</button>"+
     '<div class="home-head"><div style="display:flex;align-items:center;gap:.75rem;min-width:0">'+
       '<span class="avatar" style="background:'+p.color+'" aria-hidden="true">'+esc(p.name.slice(0,1))+"</span>"+
       '<div><p class="xbold" style="line-height:1.25">'+esc(p.name)+" のお部屋</p>"+
@@ -3093,6 +3106,16 @@ app.addEventListener("click", function(ev){
   var act = btn.getAttribute("data-act");
   switch(act){
     case "knock": knockDoor(); break;
+    case "door-page":
+      /* その日2回目以降でも、ホームのタイトルからドアページを見に行ける。
+         ドアページの名言は毎回ランダムに引き直し、3回ノックでホームに戻る。 */
+      homeState.confirmReset = false;
+      homeState.editingName = false;
+      homeState.shareMsg = null;
+      homeState.shareText = null;
+      doorPageState = { knocks:0, opening:false,
+                        quoteIndex:Math.floor(Math.random() * QUOTES.length) };
+      renderDoorPage(); scrollTop(); break;
     case "setup-start": finishSetup(); break;
     case "sentence-mode":
       sentenceMode = btn.getAttribute("data-mode") || "meaning";
