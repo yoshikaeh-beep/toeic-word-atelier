@@ -436,6 +436,20 @@
     border-radius:1rem;background:var(--bg);padding:.65rem .9rem;font-size:.9rem;font-weight:700;text-align:left}
   .place-row.selected{box-shadow:inset 0 0 0 2px var(--row-color)}
   .place-row.unselected{opacity:.55}
+  /* レベル判定の階段（600→730→860→990）といまの条件 */
+  .place-ladder{display:flex;align-items:center;gap:.35rem;margin-top:1.1rem}
+  .place-chip{flex:1;text-align:center;border-radius:999px;padding:.4rem .15rem;
+    font-size:.82rem;font-weight:800;background:var(--surface);color:var(--dim);
+    box-shadow:var(--shadow);white-space:nowrap}
+  .place-chip.cleared{background:var(--chip-color);color:#fff;opacity:.5}
+  .place-chip.current,.place-chip.determined{background:var(--chip-color);color:#fff;
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.65),var(--shadow)}
+  .place-arrow{color:var(--dim);font-weight:800;font-size:.8rem;flex-shrink:0}
+  .place-status{margin-top:.85rem;display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;
+    font-size:.8rem;font-weight:700;color:var(--dim);line-height:1.6}
+  .place-dots{display:inline-flex;gap:.28rem;align-items:center}
+  .place-dot{width:.55rem;height:.55rem;border-radius:999px;background:var(--border)}
+  .place-dot.on{background:var(--chip-color)}
   .check-box{display:flex;width:1.3rem;height:1.3rem;align-items:center;justify-content:center;
     border-radius:.4rem;border:2px solid var(--dim);color:#fff;flex-shrink:0}
   .check-box.on{border-color:transparent;background:var(--row-color)}
@@ -4082,48 +4096,114 @@ function sentenceHeroHtml(q, color){
     '<p class="sentence-text">'+highlightSentence(q.sentenceEn, color)+"</p></div>";
 }
 
-/* ===== レベル判定（レベル判定） ===== */
-var PLACE_PER_SET = 5, PLACE_PASS = 3;
+/* ===== レベル判定 =====
+   600点レベルから始めて、間違えずに4問連続正解したら次のレベルへ。
+   間違えたレベルは最大10問までで、8問正解できたら次のレベルへ進み、
+   8問に届かなくなった時点でそのレベルに確定する。
+   （8問正解が決まった／届かなくなった時点で早めに切り上げるので、
+     判定結果は10問最後までやった場合と同じで、問題数は少なくて済む） */
+var PLACE_STREAK = 4, PLACE_MAX = 10, PLACE_PASS = 8;
+function placeQuestion(s){
+  var word = s.pools[s.levelIndex][s.levelAsked];
+  return { word:word, setIndex:s.levelIndex, options:makeOptions(word) };
+}
 function startPlacement(){
-  var questions = [];
-  WORD_SETS.forEach(function(set, setIndex){
-    shuffle(set.words).slice(0, PLACE_PER_SET).forEach(function(word){
-      questions.push({ word:word, setIndex:setIndex, options:makeOptions(word) });
-    });
-  });
-  placeSession = { questions:questions, index:0, picked:null,
-                   perSet:WORD_SETS.map(function(){ return 0; }),
-                   done:false, startIndex:null };
+  placeSession = {
+    pools:WORD_SETS.map(function(set){ return shuffle(set.words).slice(0, PLACE_MAX); }),
+    levelIndex:0, levelAsked:0, levelCorrect:0, streak:0, missed:false,
+    question:null, picked:null, gaveUp:false, firstMiss:false, pending:null,
+    history:[], done:false, judgedIndex:null, startIndex:null
+  };
+  placeSession.question = placeQuestion(placeSession);
   renderPlacement(); scrollTop();
+}
+function placeLadderHtml(s){
+  var cleared = {};
+  s.history.forEach(function(h){ if(h.outcome !== "determined") cleared[h.setIndex] = true; });
+  return '<div class="place-ladder" aria-label="レベル判定の進み具合">'+
+    WORD_SETS.map(function(set, i){
+      var cls = cleared[i] ? " cleared"
+        : s.done && i === s.judgedIndex ? " determined"
+        : !s.done && i === s.levelIndex ? " current" : "";
+      var mark = cleared[i] ? " ✓" : "";
+      return (i > 0 ? '<span class="place-arrow" aria-hidden="true">›</span>' : "")+
+        '<span class="place-chip'+cls+'" style="--chip-color:'+set.color+'">'+
+        set.targetScore+mark+"</span>";
+    }).join("")+"</div>";
+}
+function placeStatusHtml(s){
+  if(s.done) return "";
+  var set = WORD_SETS[s.levelIndex];
+  var goal = s.levelIndex + 1 < WORD_SETS.length ? "次のレベルへ" : "クリア";
+  if(!s.missed){
+    var dots = "";
+    for(var i = 0; i < PLACE_STREAK; i++){
+      dots += '<span class="place-dot'+(i < s.streak ? " on" : "")+'" aria-hidden="true"></span>';
+    }
+    return '<p class="place-status" style="--chip-color:'+set.color+'">'+
+      "<span>"+set.targetScore+"点レベル ・ "+PLACE_STREAK+"問連続正解で"+goal+"✨</span>"+
+      '<span class="place-dots" role="img" aria-label="'+s.streak+'問連続正解中">'+dots+"</span></p>";
+  }
+  return '<p class="place-status"><span>'+set.targetScore+"点レベル ・ 最大"+PLACE_MAX+"問で"+
+    PLACE_PASS+"問正解したら"+goal+"（いま"+s.levelCorrect+" / "+s.levelAsked+"問正解）</span></p>";
+}
+function placeNoteHtml(s){
+  var isLast = s.levelIndex + 1 >= WORD_SETS.length;
+  var next = isLast ? null : WORD_SETS[s.levelIndex + 1];
+  var note = "";
+  if(s.pending === "clear-streak"){
+    note = isLast ? PLACE_STREAK+"問連続正解！"+WORD_SETS[s.levelIndex].targetScore+"点レベルもクリア✨"
+                  : PLACE_STREAK+"問連続正解！"+next.targetScore+"点レベルへ進もう✨";
+  }else if(s.pending === "clear-eight"){
+    note = isLast ? PLACE_PASS+"問正解！"+WORD_SETS[s.levelIndex].targetScore+"点レベルもクリア✨"
+                  : PLACE_PASS+"問正解！"+next.targetScore+"点レベルへ進もう✨";
+  }else if(s.pending === "determined"){
+    note = "判定はここで決まったよ✨";
+  }else if(s.firstMiss){
+    note = "ここからは最大"+PLACE_MAX+"問。"+PLACE_PASS+"問正解できたら"+
+      (isLast ? "クリアだよ！" : "次のレベルへ進めるよ！");
+  }
+  return note ? '<p class="small bold" style="margin-top:.45rem;color:var(--accent)">'+note+"</p>" : "";
+}
+function placeNextLabel(s){
+  if(s.pending === "determined") return "判定結果を見る";
+  if(s.pending === "clear-streak" || s.pending === "clear-eight"){
+    return s.levelIndex + 1 < WORD_SETS.length
+      ? WORD_SETS[s.levelIndex + 1].targetScore+"点レベルの問題へ" : "判定結果を見る";
+  }
+  return "次の問題へ";
 }
 function renderPlacement(){
   var s = placeSession; if(!s){ renderHome(); return; }
-  var q = s.questions[s.index];
+  var q = s.question;
   var color = q ? WORD_SETS[q.setIndex].color : "#dd7ba3";
   var head = screenHead("レベル判定クイズ", "#dd7ba3",
-                        s.done ? s.questions.length : s.index, s.questions.length);
+                        s.done ? WORD_SETS.length : s.levelIndex, WORD_SETS.length);
   var body;
   if(s.done){
-    var passedSets = 0;
-    while(passedSets < WORD_SETS.length && s.perSet[passedSets] >= PLACE_PASS) passedSets++;
-    var judgedIndex = passedSets - 1;
-    var judged = judgedIndex >= 0 ? WORD_SETS[judgedIndex] : null;
+    var judgedIndex = (s.judgedIndex === null || s.judgedIndex === undefined)
+      ? s.levelIndex : s.judgedIndex;
+    var judged = WORD_SETS[judgedIndex];
     /* スタートできるのは判定レベルまで。選んだレベルより下のセットだけスキップし、
        990点セット自体はスキップしない（最高でも990点セットからスタート）。 */
-    var maxStart = Math.max(0, judgedIndex);
+    var maxStart = judgedIndex;
     var startIndex = (s.startIndex === null || s.startIndex === undefined)
       ? maxStart : Math.min(Math.max(0, s.startIndex), maxStart);
     var startSet = WORD_SETS[startIndex];
     var skipSets = WORD_SETS.slice(0, startIndex);
     var skipCount = skipSets.reduce(function(n, set){ return n + set.words.length; }, 0);
-    var rows = WORD_SETS.map(function(set, i){
-      var passed = s.perSet[i] >= PLACE_PASS;
+    var rows = s.history.map(function(h){
+      var set = WORD_SETS[h.setIndex];
+      var badge = h.outcome === "clear-streak" ? PLACE_STREAK+"連正解でクリア✨"
+        : h.outcome === "clear-eight" ? PLACE_PASS+"問正解でクリア✨" : "ここに確定";
       return '<li><div class="place-row" style="--row-color:'+set.color+'">'+
         '<span style="display:flex;align-items:center;gap:.55rem">'+
         '<span class="dot" style="background:'+set.color+'" aria-hidden="true"></span>'+
         set.targetScore+"点セット</span>"+
-        "<span>"+s.perSet[i]+" / "+PLACE_PER_SET+" 問正解"+
-        (passed ? '<span style="margin-left:.4rem;color:var(--ok)">合格✨</span>' : "")+"</span>"+
+        '<span style="display:flex;flex-direction:column;align-items:flex-end;gap:.1rem">'+
+        "<span>"+h.correct+" / "+h.asked+" 問正解</span>"+
+        '<span style="font-size:.75rem;color:'+
+          (h.outcome === "determined" ? set.color : "var(--ok)")+'">'+badge+"</span></span>"+
         "</div></li>";
     }).join("");
     var startOptions = WORD_SETS.slice(0, maxStart + 1).map(function(set, i){
@@ -4144,14 +4224,16 @@ function renderPlacement(){
         '<span class="dim" style="font-size:.75rem;font-weight:700">'+sub+"</span></span></span>"+
         "</button></li>";
     }).join("");
-    body = '<div class="pop-in card result-card" style="margin-top:2rem">'+
+    body = placeLadderHtml(s)+
+      '<div class="pop-in card result-card" style="margin-top:1.2rem">'+
       '<span style="color:var(--accent);display:inline-flex">'+icon("party","icon-lg")+"</span>"+
       '<h2 style="font-size:1.5rem;margin-top:.7rem">判定結果</h2>'+
-      (judged
-        ? '<p class="bold" style="margin-top:.5rem">あなたは<span style="margin:0 .3rem;font-size:1.25rem;'+
-          "font-weight:800;color:"+judged.color+'">'+judged.targetScore+"点レベル</span>と判定！</p>"
-        : '<p class="bold" style="margin-top:.5rem">まずは600点セットから始めよう！</p>')+
+      '<p class="bold" style="margin-top:.5rem">あなたは<span style="margin:0 .3rem;font-size:1.25rem;'+
+        "font-weight:800;color:"+judged.color+'">'+judged.targetScore+"点レベル</span>と判定！</p>"+
       '<ul style="list-style:none;margin:.8rem 0 0;padding:0;display:flex;flex-direction:column;gap:.4rem">'+rows+"</ul>"+
+      '<p class="small bold dim" style="margin-top:.7rem;line-height:1.75;text-align:left">'+
+      "間違えずに"+PLACE_STREAK+"問連続正解したら次のレベルへ。間違えたレベルは最大"+PLACE_MAX+"問で、"+
+      PLACE_PASS+"問正解できたら次へ、届かなくなった時点でそのレベルに確定します。</p>"+
       '<h3 style="margin-top:1.3rem;text-align:left">どこから始める？</h3>'+
       '<p class="small bold dim" style="margin-top:.35rem;line-height:1.75;text-align:left">'+
       (maxStart > 0
@@ -4169,10 +4251,8 @@ function renderPlacement(){
         "</button>"+
     "</div>";
   }else if(q){
-    body = '<p class="dim" style="margin-top:1.5rem;font-size:.78rem;font-weight:700;display:flex;align-items:center;gap:.35rem">'+
-        '<span style="color:var(--accent);display:inline-flex">'+icon("sparkles","icon-sm")+"</span>"+
-        WORD_SETS[q.setIndex].targetScore+"点レベルの問題</p>"+
-      '<div class="quiz-hero" style="margin-top:.5rem;background:linear-gradient(150deg,'+color+","+color+'bb)">'+
+    body = placeLadderHtml(s)+placeStatusHtml(s)+
+      '<div class="quiz-hero" style="margin-top:.7rem;background:linear-gradient(150deg,'+color+","+color+'bb)">'+
         '<p style="font-size:.78rem;font-weight:700;color:rgba(255,255,255,.85)">この単語の意味は？</p>'+
         '<p class="word-big" style="margin-top:.3rem">'+esc(q.word.en)+"</p></div>"+
       '<div data-place-options>'+optionsHtml(q, s.picked)+"</div>"+
@@ -4184,8 +4264,9 @@ function renderPlacement(){
             : s.gaveUp
               ? '<span style="color:var(--ng-text)">大丈夫！正解は「'+esc(q.word.ja)+"」だよ</span>"
               : '<span style="color:var(--ng-text)">❌ 正解は「'+esc(q.word.ja)+"」</span>")+"</p>"+
+          placeNoteHtml(s)+
           '<button type="button" class="btn" data-act="place-next" style="margin-top:.8rem;background:'+color+'">'+
-            (s.index + 1 >= s.questions.length ? "判定結果を見る" : "次の問題へ")+"</button></div>"
+            placeNextLabel(s)+"</button></div>"
         : "");
   }else body = "";
   app.innerHTML = "<main>"+head+body+"</main>";
@@ -4197,26 +4278,66 @@ function renderPlacement(){
     });
   }
 }
-function pickPlacement(option){
-  var s = placeSession; if(!s || s.picked !== null) return;
-  var q = s.questions[s.index]; if(!q) return;
-  s.picked = option;
-  if(option === q.word.ja) s.perSet[q.setIndex]++;
+/* 回答を記録して、このレベルの行く先（次へ／確定／続行）を決める */
+function answerPlacement(correct){
+  var s = placeSession; if(!s) return;
+  s.levelAsked++;
+  s.firstMiss = false;
+  if(correct){
+    s.levelCorrect++;
+    s.streak++;
+  }else{
+    if(!s.missed) s.firstMiss = true;
+    s.missed = true;
+    s.streak = 0;
+  }
+  if(correct && !s.missed && s.streak >= PLACE_STREAK) s.pending = "clear-streak";
+  else if(s.missed && s.levelCorrect >= PLACE_PASS) s.pending = "clear-eight";
+  else if(s.missed && (s.levelAsked >= PLACE_MAX ||
+          s.levelCorrect + (PLACE_MAX - s.levelAsked) < PLACE_PASS)) s.pending = "determined";
+  else s.pending = "continue";
   renderPlacement();
 }
-/* レベル判定でも「わからない😭」で正解を見られる（正解数には数えない） */
+function pickPlacement(option){
+  var s = placeSession; if(!s || s.picked !== null || !s.question) return;
+  s.picked = option;
+  s.gaveUp = false;
+  answerPlacement(option === s.question.word.ja);
+}
+/* レベル判定でも「わからない😭」で正解を見られる（間違いとして数える） */
 function giveUpPlacement(){
-  var s = placeSession; if(!s || s.picked !== null) return;
-  if(!s.questions[s.index]) return;
+  var s = placeSession; if(!s || s.picked !== null || !s.question) return;
   s.gaveUp = true;
   s.picked = "";
-  renderPlacement();
+  answerPlacement(false);
+}
+function nextPlacement(){
+  var s = placeSession; if(!s || s.picked === null || !s.pending) return;
+  if(s.pending !== "continue"){
+    s.history.push({ setIndex:s.levelIndex, asked:s.levelAsked,
+                     correct:s.levelCorrect, outcome:s.pending });
+    if(s.pending === "determined" || s.levelIndex + 1 >= WORD_SETS.length){
+      s.judgedIndex = s.levelIndex;
+      s.done = true;
+    }else{
+      s.levelIndex++;
+      s.levelAsked = 0;
+      s.levelCorrect = 0;
+      s.streak = 0;
+      s.missed = false;
+    }
+  }
+  s.picked = null;
+  s.gaveUp = false;
+  s.firstMiss = false;
+  s.pending = null;
+  s.question = s.done ? null : placeQuestion(s);
+  renderPlacement(); scrollTop();
 }
 function confirmPlacementStart(){
   var s = placeSession; if(!s) return;
-  var passedSets = 0;
-  while(passedSets < WORD_SETS.length && s.perSet[passedSets] >= PLACE_PASS) passedSets++;
-  var maxStart = Math.max(0, passedSets - 1);
+  var maxStart = (s.judgedIndex === null || s.judgedIndex === undefined)
+    ? s.levelIndex : s.judgedIndex;
   var startIndex = (s.startIndex === null || s.startIndex === undefined)
     ? maxStart : Math.min(Math.max(0, s.startIndex), maxStart);
   var p = me(); if(!p) return;
@@ -4615,15 +4736,7 @@ app.addEventListener("click", function(ev){
       break;
     case "place-pick": pickPlacement(btn.getAttribute("data-option")); break;
     case "place-giveup": giveUpPlacement(); break;
-    case "place-next":
-      if(placeSession){
-        placeSession.picked = null;
-        placeSession.gaveUp = false;
-        if(placeSession.index + 1 >= placeSession.questions.length) placeSession.done = true;
-        else placeSession.index++;
-        renderPlacement(); scrollTop();
-      }
-      break;
+    case "place-next": nextPlacement(); break;
     case "place-start":
       if(placeSession){
         placeSession.startIndex = Number(btn.getAttribute("data-index"));
