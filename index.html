@@ -2506,7 +2506,7 @@ function renderCategory(cat){
     { act:"book", icon:"book", grad:"linear-gradient(135deg,#f2b84b,#f7cd6b)",
       title:"単語帳", sub:info.label+"の単語を一覧で見る" },
     { act:"cards", icon:"image", grad:"linear-gradient(135deg,#ff8fab,#ffb26b)",
-      title:"イメージフラッシュカード", sub:"絵文字が手がかり ・ 10枚" },
+      title:"イメージフラッシュカード", sub:"絵文字が手がかり ・ 5枚" },
     { act:"quiz", icon:"list", grad:"linear-gradient(135deg,#a78bfa,#7cc4ff)",
       title:"単語クイズ", sub:"意味を4択で答える ・ 1回5問" }
   ] : [
@@ -2789,7 +2789,7 @@ function renderReview(setId){
       '<button type="button" class="pick-row" data-act="cards" data-set="checkwrong">'+
         '<span class="pick-icon" style="color:#dd7ba3">'+icon("image")+"</span>"+
         '<span class="pick-main"><span class="pick-title">イメージフラッシュカードで復習</span>'+
-        '<span class="pick-sub">'+count+" 語 ・ 絵文字が手がかり ・ 10枚</span></span>"+
+        '<span class="pick-sub">'+count+" 語 ・ 絵文字が手がかり ・ 5枚</span></span>"+
         '<span class="pick-chev">'+icon("chevR")+"</span></button>"+
       '<button type="button" class="pick-row" data-act="quiz" data-set="checkwrong">'+
         '<span class="pick-icon" style="color:#9380dd">'+icon("list")+"</span>"+
@@ -3488,7 +3488,7 @@ function wordEmoji(word){
 
 /* ===== イメージフラッシュカード ===== */
 function startCards(setId){
-  var deck = shuffle(pickByLevel(deckFor(setId), 10));
+  var deck = shuffle(pickByLevel(deckFor(setId), 5));
   cardSession = { setId:setId, deck:deck, index:0, flipped:false, known:0, answering:false };
   renderCards(); scrollTop();
 }
