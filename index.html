@@ -103,15 +103,17 @@
   .color-dot[aria-pressed="true"]{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--dim);transform:scale(1.1)}
 
   /* home */
-  /* ホームの並びは 名言→虹の線→タイトル→お部屋の名前→ミニアトリエ→進捗カード。
+  /* ホームの並びは 名言→虹の線→タイトル→お部屋の名前（右にミニアトリエ）→進捗カード。
      タイトルはドアページと同じ文字組みで中くらいの大きさ。
      名言を上に置くぶん、まわりの余白は詰めて全体が下に押されないようにする */
   .home-title{display:block;width:100%;margin-top:.8rem;padding:.15rem .5rem 0}
   .home-title .door-title-toeic{font-size:.72rem;letter-spacing:.38em;padding-left:.38em}
   .home-title .door-title-main{margin-top:.2rem;font-size:clamp(1.7rem,7.5vw,2.1rem)}
-  /* 「○○'s Room」の行は進捗カードの枠の外。名前とメッセージがゆったり見えるようにする */
+  /* 「○○'s Room」の行は進捗カードの枠の外。左に名前とメッセージ、
+     右のスペースにミニアトリエを小さく置く */
   .home-head{display:flex;align-items:center;gap:.65rem;min-width:0;
     margin-top:1.05rem;padding:0 .3rem}
+  .home-head-text{flex:1 1 auto;min-width:0}
   .home-room-name{font-size:.92rem;font-weight:800;line-height:1.25;letter-spacing:-.01em;overflow-wrap:anywhere}
   .home-room-msg{margin-top:.15rem;font-size:.72rem;line-height:1.45;color:var(--dim)}
   /* ドアのアイコンを押すとプロフィール変更（名前・ドアの色）が開く */
@@ -138,9 +140,9 @@
     padding-bottom:.3rem;max-width:11rem}
   .level-side-main{display:flex;align-items:center;justify-content:flex-end;gap:.35rem;
     font-size:1.08rem;font-weight:800;line-height:1.25;white-space:nowrap}
-  /* ミニアトリエ：進捗カードの枠の外に、横長のイラストとして置く。
+  /* ミニアトリエ：お部屋の名前の行の右のスペースに、前と同じくらい小さく置く。
      Levelが上がるごとに家具が増える */
-  .atelier-side{width:min(100%,21rem);margin:.95rem auto 0;text-align:right}
+  .atelier-side{flex:0 0 auto;width:min(8.5rem,42%);margin-left:auto;text-align:right}
   .atelier-room{position:relative;width:100%}
   .atelier-room svg,.cert-room svg{display:block;width:100%;height:auto}
   .atelier-level-badge{position:absolute;top:.35rem;right:.35rem;display:flex;align-items:center;
@@ -2621,7 +2623,8 @@ function renderHome(){
       '👑 990点セットまで全部おぼえたよ！コンプリート！</p>';
   }
 
-  /* ミニアトリエは進捗カードの枠の外に横長で。Levelが上がるごとに家具が増えていく */
+  /* ミニアトリエはお部屋の名前の行の右のスペースに小さく。
+     Levelが上がるごとに家具が増えていく */
   var nextItemIn = 100 - (pt % 100);
   var ptHtml = '<div class="atelier-side">'+
     '<div class="atelier-room" role="img" aria-label="ミニアトリエ。Level '+pLevel+
@@ -2704,7 +2707,8 @@ function renderHome(){
           '<button type="button" class="btn btn-outline" data-act="share-close" style="margin-top:.7rem">閉じる</button>'+
         "</section>"
       : "");
-  /* お部屋の名前の行は進捗カードの枠の外、タイトルの下に置く */
+  /* お部屋の名前の行は進捗カードの枠の外、タイトルの下に置く。
+     右のスペースにミニアトリエを小さく並べる */
   var roomHeadHtml = '<div class="home-head">'+
     '<button type="button" class="avatar-door" data-act="edit-name" '+
       'aria-label="プロフィール変更（名前とドアの色）" title="プロフィール変更" '+
@@ -2713,8 +2717,9 @@ function renderHome(){
       '<span class="avatar-door-inner2" aria-hidden="true"></span>'+
       '<span class="avatar-door-knob" style="color:var(--title)" aria-hidden="true">'+
       icon("key")+"</span></button>"+
-    '<div style="min-width:0"><p class="home-room-name">'+esc(p.name)+"'s Room</p>"+
-    '<p class="home-room-msg">'+esc(warmMessage())+'</p></div></div>';
+    '<div class="home-head-text"><p class="home-room-name">'+esc(p.name)+"'s Room</p>"+
+    '<p class="home-room-msg">'+esc(warmMessage())+'</p></div>'+
+    ptHtml + '</div>';
   var editingHtml = homeState.editingName
     ? '<section class="pop-in card" style="margin-top:1rem">'+
         '<p class="xbold">プロフィール変更</p>'+
@@ -2729,7 +2734,7 @@ function renderHome(){
           '<button type="button" class="btn" data-act="name-save" style="background:var(--btn-1)">保存する</button>'+
         "</div></section>"
     : "";
-  /* 並び：名言→虹の線→タイトル→お部屋の名前→ミニアトリエ→進捗カード。
+  /* 並び：名言→虹の線→タイトル→お部屋の名前（右にミニアトリエ）→進捗カード。
      名前とアトリエはカードの枠の外に出し、カードは数字とレベルボタンだけにする */
   app.innerHTML = "<main>"+
     quoteHtml +
@@ -2744,7 +2749,6 @@ function renderHome(){
     "</button>"+
     roomHeadHtml +
     editingHtml +
-    ptHtml +
     '<section class="card" style="margin-top:1rem">'+
       '<p class="mastered-label">'+
         '<span style="color:var(--accent);display:inline-flex">'+icon("sparkles","icon-sm")+
