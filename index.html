@@ -187,25 +187,30 @@
     padding-bottom:.3rem;max-width:11rem}
   .level-side-main{display:flex;align-items:center;justify-content:flex-end;gap:.35rem;
     font-size:1.08rem;font-weight:800;line-height:1.25;white-space:nowrap}
-  /* 丸いLevelバッジ：数字とアトリエの間に置き、周りの円形バーで
-     次のLevelまでの進み具合が分かる。バーの色はテーマカラーが
-     濃くなっていくグラデーション。「Lv.」は丸の左下に小さな
-     ピルで重ね、数字は真ん中に置く。アトリエの左端に少しだけ重ねる */
+  /* 丸いLevelバッジ：数字とアトリエの間に置く、黄色いメダル。
+     ここだけ立体にならないよう、グラデーションや影は使わず、
+     ベタ塗り＋点線の輪＋小さなキラキラの2Dイラスト風にする
+     （ミニアトリエのフラットな絵柄に合わせる）。
+     周りの円形バーで、次のLevelまでの進み具合が分かる。
+     基本はメダル本来の色（トラック色）で、進んだ分だけ
+     薄い虹色が出てくる。
+     「Lv.」と数字は丸の中に上下に置く。レモン（黄色）テーマの
+     ときはメダルを濃いゴールド＋濃い縁にして溶け込まないようにする
+     （色は applyTheme が --medal-* に入れる）。
+     アトリエの左端に少し重ね、覚えた単語の数字に被らないよう
+     行の真ん中より少し上に置く */
   .level-ring{position:relative;flex:0 0 3.4rem;width:3.4rem;height:3.4rem;
-    margin:0 -.65rem 0 -.25rem;z-index:2}
+    margin:0 -.65rem 0 -.25rem;z-index:2;transform:translate(.3rem,-.65rem)}
   .level-ring>svg{display:block;width:100%;height:100%}
-  .level-ring-text{position:absolute;inset:0;display:flex;
-    align-items:center;justify-content:center;text-align:center;line-height:1.1}
-  .level-ring-label{position:absolute;left:-.22rem;bottom:.1rem;z-index:1;
-    padding:.07rem .3rem;border-radius:999px;background:var(--surface);
-    box-shadow:inset 0 0 0 1.5px var(--border),var(--shadow);
-    font-size:.52rem;font-weight:800;color:var(--title);
-    letter-spacing:.02em;line-height:1.15}
-  .level-ring-num{font-size:1.18rem;font-weight:800;color:var(--title);line-height:1}
+  .level-ring-text{position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;line-height:1.05}
+  .level-ring-label{font-size:.52rem;font-weight:800;color:var(--medal-text,#7c5510);
+    opacity:.75;letter-spacing:.04em;line-height:1.1}
+  .level-ring-num{font-size:1.12rem;font-weight:800;color:var(--medal-text,#7c5510);line-height:1}
   @media(max-width:400px){
     .level-ring{flex-basis:3.05rem;width:3.05rem;height:3.05rem;margin-right:-.5rem}
-    .level-ring-label{font-size:.48rem;left:-.18rem;bottom:.06rem}
-    .level-ring-num{font-size:1.05rem}
+    .level-ring-label{font-size:.46rem}
+    .level-ring-num{font-size:1rem}
   }
   /* ミニアトリエ：進捗カードの中、Levelバッジの右に置く。
      右寄せで少し小さく横長に。グレーの枠は無しで、壁は薄い
@@ -239,11 +244,17 @@
   .scope-chip{margin-left:auto;border-radius:999px;padding:.18rem .65rem;font-size:.74rem;
     font-weight:800;color:#fff;white-space:nowrap}
   /* 単語／文章カテゴリ画面 */
-  .cat-scope-line{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;
-    margin-top:1.1rem;font-size:.85rem;font-weight:800;color:var(--dim)}
-  .cat-scope-line .scope-chip{margin-left:0}
   .cat-list{margin-top:1.1rem}
   .cat-list .pick-row{padding:1.15rem}
+  /* 単語も文章も解説なしでボタンだけ。ボタンの中はタイトルと
+     「5枚」「5回」だけなので、全部同じ高さにそろえる。
+     「5枚」「5回」はタイトルの下ではなく右側に丸いバッジで置く
+     （右側が空っぽにならないように） */
+  .cat-list.simple{margin-top:1.4rem}
+  .cat-list.simple .pick-row{min-height:5.4rem}
+  .cat-count{flex-shrink:0;white-space:nowrap;border-radius:999px;
+    background:var(--accent-soft);color:var(--title);
+    padding:.32rem .8rem;font-size:.85rem;font-weight:800;line-height:1.3}
   .cat-icon{width:2.9rem;height:2.9rem;border-radius:1rem;color:#fff;flex-shrink:0;
     display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow)}
   .cat-icon .icon{width:1.45rem;height:1.45rem}
@@ -288,17 +299,47 @@
   .big-title{display:block;font-size:1.35rem;font-weight:800;line-height:1.3}
   .big-sub{display:block;margin-top:.15rem;font-size:.83rem;font-weight:700;opacity:.94;line-height:1.5}
   .big-chev{display:inline-flex;opacity:.9;flex-shrink:0}
-  .review-start{margin-top:1.1rem;padding:1.15rem 1.25rem}
-  .menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:1.6rem}
-  .menu-btn{position:relative;display:flex;align-items:center;gap:.45rem;width:100%;text-align:left;
-    border-radius:1.15rem;background:var(--surface);padding:.9rem .85rem;
-    font-size:.92rem;font-weight:800;box-shadow:var(--shadow)}
+  /* 復習への誘いは圧をかけずに：淡いピーチ〜ピンクのやさしいカードで、
+     「ちょっとだけ・5問だけ」と小さく始めたくなる見た目にする */
+  .review-start{position:relative;margin-top:1.1rem;overflow:hidden;color:var(--text);
+    gap:.7rem;padding:.95rem 1rem;
+    background:linear-gradient(120deg,
+      color-mix(in srgb,#ffc79a 26%,var(--surface)) 0%,
+      color-mix(in srgb,#ffb3c8 20%,var(--surface)) 58%,
+      var(--accent-soft) 135%);
+    border:2px solid color-mix(in srgb,#f08a4b 30%,var(--surface));
+    box-shadow:var(--shadow)}
+  .review-start .cat-icon{width:2.7rem;height:2.7rem;
+    background:linear-gradient(135deg,#f6b17a,#ff9eb8);box-shadow:none}
+  .review-start .pick-title{font-size:1.02rem}
+  .review-start .pick-sub{font-size:.8rem}
+  .review-sparkle{position:absolute;display:inline-flex;pointer-events:none;
+    color:var(--star);animation:review-twinkle 2.6s ease-in-out infinite alternate}
+  .review-sparkle .icon{width:.95rem;height:.95rem}
+  .review-sparkle.s1{top:.55rem;right:2.4rem}
+  .review-sparkle.s2{bottom:.6rem;right:2.9rem;color:#ff9eb8;animation-delay:1.3s}
+  .review-sparkle.s2 .icon{width:.7rem;height:.7rem}
+  @keyframes review-twinkle{from{transform:scale(.75) rotate(-10deg);opacity:.45}
+    to{transform:scale(1.15) rotate(12deg);opacity:1}}
+  .menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin-top:1.6rem}
+  /* バッヂは改行せず、文字の右に同じ行で並べる（枠の右端に寄せる）。
+     「名言コレクション」「チェック・間違い」のような長い名前でも
+     バッヂまで1行に収まるよう、文字・アイコン・余白は em で連動させ、
+     フォントサイズ自体も画面幅に合わせて少し縮むようにする */
+  .menu-btn{position:relative;display:flex;flex-direction:row;flex-wrap:nowrap;
+    align-items:center;gap:.3em;width:100%;min-height:2.75rem;text-align:left;
+    border-radius:1.15rem;background:var(--surface);padding:.55em;
+    font-size:clamp(.62rem,3.25vw,.88rem);font-weight:800;line-height:1.25;
+    box-shadow:var(--shadow)}
+  .menu-main{display:flex;align-items:center;gap:.3em;min-width:0}
   .menu-icon{display:inline-flex;flex-shrink:0}
-  .menu-label{white-space:nowrap}
+  .menu-icon .icon{width:1em;height:1em}
+  .menu-label{white-space:nowrap;letter-spacing:-.01em}
   .menu-btn.share-btn{grid-column:span 2;justify-self:center;width:auto;
-    padding:.55rem 1.15rem;border-radius:999px;font-size:.85rem}
-  .menu-badge{position:absolute;top:-.5rem;right:-.35rem;border-radius:999px;padding:.14rem .6rem;
-    font-size:.72rem;font-weight:800;color:#fff;white-space:nowrap;box-shadow:var(--shadow)}
+    justify-content:center;padding:.55rem 1.15rem;border-radius:999px;font-size:.85rem}
+  .menu-btn.share-btn .menu-icon .icon{width:1.05rem;height:1.05rem}
+  .menu-badge{margin-left:auto;flex-shrink:0;border-radius:999px;padding:.1em .45em;
+    font-size:.76em;font-weight:800;color:#fff;white-space:nowrap;line-height:1.3}
   .two-btns{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin-top:.85rem}
   .two-btns .btn{padding:.7rem .5rem;font-size:.95rem}
 
@@ -425,7 +466,7 @@
     border-radius:999px;border:2px solid var(--flag);padding:.7rem 1rem;font-size:.9rem;font-weight:800;
     color:var(--flag);background:var(--surface);box-shadow:var(--shadow)}
   .flag-btn.on{background:var(--flag);color:#fff}
-  .quiz-hero{margin-top:1.5rem;border-radius:2rem;padding:1.5rem;text-align:center;box-shadow:var(--shadow-lg)}
+  .quiz-hero{position:relative;margin-top:1.5rem;border-radius:2rem;padding:1.5rem;text-align:center;box-shadow:var(--shadow-lg)}
   .options{margin-top:1rem;display:flex;flex-direction:column;gap:.65rem}
   .option{display:flex;align-items:center;justify-content:space-between;gap:.6rem;width:100%;text-align:left;
     border-radius:1rem;border:2px solid var(--border);background:var(--surface);
@@ -438,34 +479,103 @@
     border:2px dashed var(--border);background:var(--surface);color:var(--dim);
     padding:.55rem 1.6rem;font-size:.95rem;font-weight:800;box-shadow:var(--shadow)}
   .feedback{margin-top:1rem;border-radius:1rem;background:var(--surface);padding:1rem;box-shadow:var(--shadow)}
-  /* クイズの正解・不正解フィードバック：イメージフラッシュカードと同じ
-     絵文字アイコンを結果の横に出し、「正解でも…」チェックは
-     小さなピルにして枠の右上に重ねる */
-  .feedback-quiz{position:relative;margin-top:1.6rem}
-  .feedback-result{display:flex;align-items:center;gap:.6rem;padding-right:7.2rem}
   /* 回答後は選択肢のあった場所にフィードバックを出し、4つの選択肢を
-     「英単語＝意味」で並べて見直せるようにする（正解は緑、選んだ誤答は赤）。
+     並べて見直せるようにする（正解は緑、選んだ誤答は赤）。
      次へボタンが選択肢のすぐ下に来るので、スクロールせずに進める */
   .option-review{list-style:none;margin:.85rem 0 0;padding:0;display:flex;
     flex-direction:column;gap:.45rem}
   .review-row{display:flex;align-items:center;gap:.45rem;border-radius:.85rem;
-    background:var(--surface-alt);padding:.55rem .8rem;font-size:.95rem;line-height:1.55}
+    background:var(--surface-alt);padding:.55rem .8rem .55rem .7rem;font-size:.95rem;line-height:1.55}
   .review-row.correct{background:var(--ok-bg);color:var(--ok-text);
     box-shadow:inset 0 0 0 2px var(--ok)}
   .review-row.wrong{background:var(--ng-bg);color:var(--ng-text);
     box-shadow:inset 0 0 0 2px var(--danger)}
-  .review-en{font-weight:800;overflow-wrap:anywhere}
-  .review-eq{color:var(--dim);font-weight:700;flex-shrink:0}
-  .review-row.correct .review-eq,.review-row.wrong .review-eq{color:inherit;opacity:.7}
+  /* 英単語は左端に固定幅の列で揃える。和訳の開始位置も全行そろう */
+  .review-en{flex:0 0 7.2rem;min-width:0;font-weight:800;overflow-wrap:anywhere}
+  @media(max-width:380px){.review-en{flex-basis:6.3rem}}
   .review-ja{flex:1;min-width:0;font-weight:700;color:var(--dim);overflow-wrap:anywhere}
   .review-row.correct .review-ja,.review-row.wrong .review-ja{color:inherit}
   .review-row .icon{margin-left:auto}
   .feedback-emoji{flex-shrink:0;font-size:2.4rem;line-height:1.1;
     filter:drop-shadow(0 4px 7px rgba(60,40,90,.22))}
+  /* クイズの回答後（単語・文章共通）：クイズ画面そのままのレイアウトにする。
+     「正解は…」のメッセージは出さず、もとの選択ボタンと同じ大きさ・形の
+     行のまま、選択肢の文字は回答前と同じ左の位置から動かさない。
+     足すのは正解・不正解の色と、右側の補足だけ
+     （意味クイズ＝英単語、穴埋め＝意味、品詞問題＝品詞名。
+     和訳クイズは選択肢が長い文なので、右には何も足さず色と○×だけ）。
+     チェックボタンは上のカードの右下に重ね、解説の右に
+     丸い大きめの次へボタンを置く。単語クイズの絵文字は単語の横、
+     文章クイズの絵文字は解説の横に出す */
+  .quiz-word-line{display:flex;align-items:center;justify-content:center;
+    gap:.5rem;flex-wrap:wrap}
+  .quiz-word-text{min-width:0;overflow-wrap:anywhere}
+  /* 絵文字と「？」ヒントボタンは同じ幅にして、ヒントを押しても
+     答えても単語の位置が動かないようにする */
+  .quiz-word-emoji{flex-shrink:0;width:2.75rem;text-align:center;
+    font-size:2.4rem;line-height:1.1;
+    filter:drop-shadow(0 4px 7px rgba(60,40,90,.22))}
+  .quiz-word-emoji:focus{outline:none}
+  .quiz-hint-btn{flex-shrink:0;width:2.75rem;height:2.75rem;border-radius:50%;
+    display:inline-flex;align-items:center;justify-content:center;
+    background:rgba(255,255,255,.28);color:#fff;font-size:1.45rem;font-weight:800;
+    line-height:1;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
+  .quiz-hint-btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  /* 回答前の選択肢（margin-top:1rem）とまったく同じ位置に行が
+     残るよう、余白も同じにする（選択肢の文字が動かないように） */
+  .feedback-inplace{margin-top:1rem}
+  .feedback-inplace .option-review{margin-top:0;gap:.65rem}
+  /* 見直しの行は回答前の選択肢（.option）と同じ見た目にする。
+     左の余白も .option と同じ 1rem にして、文字が動かないようにする。
+     右は正解・不正解アイコンの分だけ空けて、補足の右端を全行そろえる */
+  .feedback-inplace .review-row{position:relative;align-items:flex-start;
+    border-radius:1rem;border:2px solid var(--border);
+    background:var(--surface);padding:.9rem 2.6rem .9rem 1rem;font-size:1rem;line-height:1.6;
+    box-shadow:var(--shadow)}
+  /* 既定（単語クイズ・意味クイズ）：和訳は左（回答前と同じ位置）、
+     英単語は右に右寄せで足す */
+  .feedback-inplace .review-ja{order:1;color:var(--text)}
+  .feedback-inplace .review-en{order:2;flex:0 1 auto;max-width:48%;margin-left:auto;
+    text-align:right}
+  /* 穴埋め・品詞問題：英単語は左（回答前と同じ位置、折り返さない）、
+     意味・品詞名は残りの幅いっぱいに右寄せで足す
+     （意味が長くても、できるだけ1行に収めて行の高さを変えない） */
+  .feedback-inplace.feedback-fill .review-en,
+  .feedback-inplace.feedback-form .review-en{order:1;flex:0 0 auto;max-width:none;
+    margin-left:0;text-align:left}
+  .feedback-inplace.feedback-fill .review-ja,
+  .feedback-inplace.feedback-form .review-ja{order:2;flex:0 1 auto;max-width:none;
+    margin-left:auto;text-align:right}
+  /* 和訳クイズ：長い文をそのまま左に残し、色と○×だけを足す。
+     回答前のボタンも右に○×の分だけ空けておくと、答えても文が折り返し直さない */
+  .options-translate .option{padding-right:2.6rem}
+  .feedback-inplace .review-row .icon{position:absolute;right:1rem;top:50%;
+    transform:translateY(-50%);margin-left:0}
+  .feedback-inplace .review-row.correct{border-color:var(--ok);background:var(--ok-bg);
+    box-shadow:var(--shadow)}
+  .feedback-inplace .review-row.wrong{border-color:var(--danger);background:var(--ng-bg);
+    box-shadow:var(--shadow)}
+  .feedback-inplace .review-row.correct .review-ja,
+  .feedback-inplace .review-row.wrong .review-ja{color:inherit}
+  .example-next-row{display:flex;align-items:center;gap:.9rem;margin-top:.85rem}
+  .example-text{flex:1;min-width:0}
+  .example-text .natural-note{margin-top:0}
+  /* 例文の英文は和訳より少し大きく */
+  .example-en{font-size:1rem;font-weight:700;line-height:1.7}
+  .next-round-btn{flex-shrink:0;width:4.8rem;height:4.8rem;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    color:#fff;font-size:.88rem;font-weight:800;line-height:1.3;
+    box-shadow:var(--shadow)}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;
+    clip:rect(0 0 0 0);white-space:nowrap}
   .flag-btn-small{position:absolute;top:-1.1rem;right:.9rem;width:auto;z-index:2;
     gap:.3rem;padding:.4rem .8rem;font-size:.78rem}
   .flag-btn-small .icon{width:.9rem;height:.9rem}
-  .sentence-hero{margin-top:1.5rem;border-radius:2rem;padding:1.4rem 1.35rem;background:var(--surface);box-shadow:var(--shadow-lg)}
+  .flag-btn-hero{position:absolute;right:.9rem;bottom:-1.1rem;width:auto;z-index:2;
+    gap:.3rem;padding:.5rem .9rem;font-size:.82rem}
+  .flag-btn-hero .icon{width:.9rem;height:.9rem}
+  /* position:relative は、回答後のチェックボタンを右下に重ねるため */
+  .sentence-hero{position:relative;margin-top:1.5rem;border-radius:2rem;padding:1.4rem 1.35rem;background:var(--surface);box-shadow:var(--shadow-lg)}
   .scene-row{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
   .scene-chip{display:inline-flex;align-items:center;gap:.35rem;border-radius:999px;color:#fff;
     padding:.3rem .75rem;font-size:.78rem;font-weight:800}
@@ -587,9 +697,27 @@
   .result-sparkle .icon{width:var(--result-size,1.55rem);height:var(--result-size,1.55rem)}
   @keyframes result-twinkle{from{transform:scale(.8) rotate(-12deg);opacity:.55}
     to{transform:scale(1.22) rotate(14deg);opacity:1}}
-  /* コレクションのタブ（名言／映画セリフ） */
-  .collection-tabs{display:flex;gap:.5rem;margin-top:1.1rem}
-  .collection-tabs .filter-chip{flex:1;padding:.72rem .4rem;font-size:.95rem}
+  /* コレクションのタブ（名言／映画セリフ）も、単語帳と同じ
+     ノートのインデックスタブ。リストのすぐ上に付けて、
+     選んだタブが下のパネルと同じ色でつながる */
+  .collection-tabs{margin-top:1.3rem}
+  .collection-tabs .book-tab{padding:.62rem .25rem .75rem;
+    font-size:clamp(.72rem,3.4vw,.92rem)}
+  /* All／名言／映画セリフの3つを1行に。ラベルの長さで幅を配分 */
+  .collection-tabs .book-tab[data-tab="all"]{flex-grow:.85}
+  .collection-tabs .book-tab[data-tab="quote"]{flex-grow:1.15}
+  .collection-tabs .book-tab[data-tab="movie"]{flex-grow:1.55}
+  .collection-tabs .book-tab[aria-pressed="true"]{padding-top:.9rem}
+  /* Allタブの中の見出し（✨ 名言／🎬 映画セリフ） */
+  .collection-group-title{display:flex;align-items:center;gap:.45rem;
+    font-size:.98rem;font-weight:800;margin:1.35rem 0 .7rem}
+  .collection-panel .collection-group-title:first-child{margin-top:.15rem}
+  .collection-panel{background:var(--surface);border-radius:1.5rem;
+    box-shadow:var(--shadow);padding:1rem 1rem 1.15rem}
+  .collection-panel .quote-item{margin-top:0;background:var(--surface-alt);
+    border:1px solid var(--border);box-shadow:none}
+  .collection-panel .quote-item + .quote-item{margin-top:.85rem}
+  .collection-panel .quote-locked:first-child{margin-top:0}
   .movie-title{display:flex;align-items:center;gap:.4rem;font-size:.85rem;font-weight:800}
   .movie-title .movie-en{font-weight:700;color:var(--dim);font-size:.78rem}
 
@@ -622,12 +750,35 @@
   .dot{width:.8rem;height:.8rem;border-radius:999px;flex-shrink:0}
 
   /* wordbook */
-  .filter-row{margin-top:1rem;display:flex;flex-wrap:wrap;gap:.5rem}
   .filter-chip{border-radius:999px;padding:.55rem 1rem;font-size:.9rem;font-weight:800;
     background:var(--surface);color:var(--dim);box-shadow:var(--shadow)}
   .filter-chip[aria-pressed="true"]{background:var(--btn-1);color:#fff}
+  /* 絞り込みはリストのすぐ上に、ノートのインデックスタブみたいに付ける。
+     選んだタブは下のパネル（リストの台紙）と同じ色でつながり、
+     選んでいないタブは少し低く・薄い色で後ろに控える */
+  .book-tabs{display:flex;align-items:flex-end;gap:.3rem;
+    margin-top:1.3rem;padding:0 .45rem;position:relative;z-index:1}
+  .book-tab{flex:1 1 0;min-width:0;white-space:nowrap;letter-spacing:-.02em;
+    border-radius:1rem 1rem 0 0;padding:.55rem .15rem .7rem;
+    font-size:clamp(.62rem,3.15vw,.86rem);font-weight:800;
+    background:var(--accent-soft);color:var(--dim)}
+  /* ラベルの長さに合わせて幅を配分し、4つを1行に収める */
+  .book-tab[data-filter="all"]{flex-grow:.72}
+  .book-tab[data-filter="mastered"]{flex-grow:1.15}
+  .book-tab[data-filter="learning"]{flex-grow:1.35}
+  .book-tab[data-filter="checkwrong"]{flex-grow:1.7}
+  .book-tab[aria-pressed="true"]{background:var(--surface);color:var(--title);
+    padding-top:.82rem;box-shadow:inset 0 3px 0 var(--btn-1)}
+  .book-tab:active{transform:none}
+  .book-tab:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .book-panel{background:var(--surface);border-radius:1.5rem;
+    box-shadow:var(--shadow);padding:.9rem 1rem 1.25rem}
+  .book-panel .book-group{margin-top:1.4rem}
+  .book-panel .book-group:first-of-type{margin-top:.15rem}
   .book-group{margin-top:1.4rem}
   .book-list{margin-top:.55rem;border-radius:1.5rem;background:var(--surface);box-shadow:var(--shadow);overflow:hidden}
+  .book-panel .book-list{background:var(--surface-alt);box-shadow:none;
+    border:1px solid var(--border);border-radius:1.25rem}
   .book-row{border-top:1px solid var(--border);content-visibility:auto;contain-intrinsic-size:auto 3.6rem}
   .book-row:first-child{border-top:none}
   .book-row-head{display:flex;align-items:center}
@@ -667,7 +818,7 @@
     padding:.6rem 1rem}
   @media (prefers-reduced-motion: reduce){
     .door-panel.opening,.door-panel.closing,.door-panel.knocking,.pop-in,.result-sparkle-inner,.atelier-new,
-    .door-exit-overlay,.door-exit-stage,.door-exit-stage::before,.door-glow{animation:none}
+    .door-exit-overlay,.door-exit-stage,.door-exit-stage::before,.door-glow,.review-sparkle{animation:none}
     .burst-star{display:none}
   .title-sparkle-star{animation-name:title-sparkle-fade}
     body,.card{transition:none}
@@ -753,6 +904,59 @@ var DOOR_THEMES = {
     light:["#f2f3f6","#f8f9fb","#dde1e8","#8b93a1","#a3aab6","#6e7684","#9aa0ab","#e9ebf0","90,95,110"],
     dark:["#26282d","#34373d","#2d2f34","#4c5058","#ccd2dc","#bcc2cc","#bcc2cc","#3f4249","#6e7684","#8b93a1"] }
 };
+/* Levelバッジ（メダル）の色。立体感が出ないよう、面もバーも
+   グラデーションなしのベタ塗り（2Dイラスト風）にする。
+   普段は明るい黄色のメダルでアクセントに。レモン（黄色）テーマの
+   ときだけ濃いゴールド＋濃い縁にして、テーマ色に溶け込まないようにする。
+   周りの円形バーは基本メダル本来の色（track）で、次のLevelまで
+   進んだ部分だけ薄い虹色（6色）が出てくる。
+   ダークモードでは薄い虹色を暗めにする。 */
+function medalColors(color, dark){
+  var rainbowPale = dark
+    ? ["#8a5468", "#8a6a45", "#85763d", "#47755a", "#46698a", "#65548a"]
+    : ["#ffb3c8", "#ffc794", "#ffe08a", "#a8e6bf", "#a5d8ff", "#cdb4f6"];
+  if(normalizeDoorColor(color) === "#ffc93c"){
+    return { flat:"#f6a609", edge:"#9c6200", text:"#5a3a00",
+             track:dark ? "#7a5c1e" : "#e8c877",
+             rainbowPale:rainbowPale };
+  }
+  return { flat:"#ffd94d", edge:"#d99a1f", text:"#7c5510",
+           track:dark ? "#6e5a2e" : "#f3dfae",
+           rainbowPale:rainbowPale };
+}
+/* メダルの周りのバー（SVG）。土台はメダル本来の色（呼び出し側が
+   --medal-track で一周描く）で、その上に progress（0〜1）の分だけ
+   薄い虹色を重ねる。色は applyTheme が入れる
+   --medal-rainbow-pale-* を使うので、ライト／ダークの切り替えにも
+   そのまま追従する */
+function medalRingSvg(progress){
+  var C = 2 * Math.PI * 32, out = "", i, start, end, len;
+  function seg(colorVar, from, to, extend){
+    var segLen = (to - from) * C + (extend ? 0.5 : 0);
+    return '<circle cx="36" cy="36" r="32" fill="none" '+
+      'style="stroke:var(' + colorVar + ')" stroke-width="5" '+
+      'stroke-dasharray="' + segLen.toFixed(2) + " " +
+        (C - segLen).toFixed(2) + '" '+
+      'stroke-dashoffset="' + (C * (1 - from)).toFixed(2) + '" '+
+      'transform="rotate(-90 36 36)"/>';
+  }
+  for(i = 0; i < 6; i++){
+    start = i / 6;
+    end = Math.min((i + 1) / 6, progress);
+    if(end <= start) break;
+    out += seg("--medal-rainbow-pale-" + i, start, end, end < progress);
+  }
+  if(progress > 0){
+    var tipIdx = Math.min(5, Math.ceil(progress * 6) - 1);
+    var tipA = -Math.PI / 2 + progress * Math.PI * 2;
+    out += '<circle cx="36" cy="4" r="2.5" '+
+        'style="fill:var(--medal-rainbow-pale-0)"/>'+
+      '<circle cx="' + (36 + Math.cos(tipA) * 32).toFixed(2) +
+        '" cy="' + (36 + Math.sin(tipA) * 32).toFixed(2) +
+        '" r="2.5" style="fill:var(--medal-rainbow-pale-' + tipIdx + ')"/>';
+  }
+  return out;
+}
 var currentDoorColor = "#8ecfff";
 var currentTheme = DOOR_THEMES[currentDoorColor];
 var currentBtnColor = "#5f9fd6";
@@ -786,6 +990,13 @@ function applyTheme(color){
     set("--shadow-lg", "0 10px 28px rgba(" + l[8] + ",.18)");
     currentBtnColor = l[3];
   }
+  var medal = medalColors(color, dark);
+  set("--medal-flat", medal.flat);
+  set("--medal-edge", medal.edge); set("--medal-text", medal.text);
+  set("--medal-track", medal.track);
+  medal.rainbowPale.forEach(function(c, i){
+    set("--medal-rainbow-pale-" + i, c);
+  });
   var metas = document.querySelectorAll('meta[name="theme-color"]');
   for(var i = 0; i < metas.length; i++){
     metas[i].setAttribute("content", dark ? currentTheme.dark[0] : currentTheme.light[0]);
@@ -809,6 +1020,53 @@ function effectiveDayKey(when){
   d.setHours(d.getHours() - 7);
   return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
 }
+/* 日キー（"2026-12-12"）を日数に直す。壊れた値は null */
+function dayKeyToNumber(key){
+  if(typeof key !== "string") return null;
+  var parts = key.split("-");
+  if(parts.length !== 3) return null;
+  var y = Number(parts[0]), m = Number(parts[1]), d = Number(parts[2]);
+  if(!isFinite(y) || !isFinite(m) || !isFinite(d)) return null;
+  var t = Date.UTC(y, m - 1, d);
+  var dt = new Date(t);
+  if(dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 ||
+     dt.getUTCDate() !== d) return null;
+  return t / 86400000;
+}
+/* 記録に残っている一番古い日（おぼえた日・クイズをした日・
+   練習を終わらせた日）。「〇日目」の開始日を引き継ぐときに使う */
+function earliestKnownDay(data){
+  var best = null, bestNum = null;
+  function consider(key){
+    var n = dayKeyToNumber(key);
+    if(n === null) return;
+    if(bestNum === null || n < bestNum){ best = key; bestNum = n; }
+  }
+  Object.keys(data.progress || {}).forEach(function(id){
+    var row = data.progress[id];
+    if(row && row.masteredAt) consider(effectiveDayKey(row.masteredAt));
+  });
+  (Array.isArray(data.quizzes) ? data.quizzes : []).forEach(function(q){
+    if(q && q.playedAt) consider(effectiveDayKey(q.playedAt));
+  });
+  if(data.modeLog && typeof data.modeLog === "object"){
+    Object.keys(data.modeLog).forEach(function(k){ consider(data.modeLog[k]); });
+  }
+  if(data.daily && data.daily.count > 0) consider(data.daily.day);
+  return best;
+}
+/* 始めた日から数えて、今日で何日目か（始めた日が1日目。朝7時切り替え） */
+function learningDayNumber(){
+  var p = me(); if(!p) return 1;
+  var start = dayKeyToNumber(p.data.startDay);
+  if(start === null){
+    p.data.startDay = earliestKnownDay(p.data) || effectiveDayKey();
+    start = dayKeyToNumber(p.data.startDay);
+    if(!IS_FIRST_LAUNCH) saveDB();
+  }
+  var today = dayKeyToNumber(effectiveDayKey());
+  return Math.max(1, today - start + 1);
+}
 
 /* pt（解いた問題数）と quoteIndex（トップに表示する名言）は追加項目。
    既存の progress / flagged / quizzes / startLevel の形式はそのまま。 */
@@ -816,8 +1074,9 @@ function emptyProfileData(){
   /* 名言は最初に1つ持っていて（トップに表示する分）、映画セリフは0から。
      Level Upのたびに、名言か映画セリフのどちらか1つがランダムで貰える */
   return { progress:{}, flagged:[], autoFlagged:[], quizzes:[], startLevel:null, pt:0, quoteIndex:null,
+           lastPlacementScore:null,
            normalQuotes:[0], movieQuotes:[], quoteRewardRandom:true, autoFlagWrong:true,
-           practiceScope:"level", modeLog:{},
+           practiceScope:"level", modeLog:{}, startDay:effectiveDayKey(),
            daily:{ day:effectiveDayKey(), count:0 } };
 }
 function loadDB(){
@@ -886,6 +1145,18 @@ function loadDB(){
         p.data.practiceScope = "level";
         db.repaired = true;
       }
+      /* lastPlacementScore（前回のレベル判定で届いたステージのスコア）は
+         追加項目。無い・知らない値の既存プロフィールは null から始めて、
+         トップのバッヂは今のレベルで代用する */
+      var placeScoreOk = false;
+      WORD_SETS.forEach(function(set){
+        if(set.targetScore === p.data.lastPlacementScore) placeScoreOk = true;
+      });
+      if(!placeScoreOk && p.data.lastPlacementScore !== null &&
+         p.data.lastPlacementScore !== undefined){
+        p.data.lastPlacementScore = null;
+        db.repaired = true;
+      }
       /* daily（今日解いた問題数）は追加項目。無い既存プロフィールは0から数える */
       if(!p.data.daily || typeof p.data.daily.count !== "number" || !p.data.daily.day){
         p.data.daily = { day:effectiveDayKey(), count:0 };
@@ -896,6 +1167,13 @@ function loadDB(){
       if(!p.data.modeLog || typeof p.data.modeLog !== "object" ||
          Array.isArray(p.data.modeLog)){
         p.data.modeLog = {};
+        db.repaired = true;
+      }
+      /* startDay（始めた日。「〇日目」表示用）は追加項目。
+         無い既存の記録は、残っている一番古い記録の日を
+         開始日として引き継ぐ。記録が何も無ければ今日から1日目 */
+      if(dayKeyToNumber(p.data.startDay) === null){
+        p.data.startDay = earliestKnownDay(p.data) || effectiveDayKey();
         db.repaired = true;
       }
       /* IDが無い・重なっているドアは、別のドアと取り違えないよう振り直す */
@@ -1506,12 +1784,12 @@ function displayedQuoteIndex(){
   }
   return owned[owned.length - 1];
 }
-function selectQuote(idx){
+function selectQuote(idx, tab){
   var p = me(); if(!p) return;
   if(normalOwned().indexOf(idx) === -1) return;
   p.data.quoteIndex = idx;
   saveDB();
-  renderQuotes();
+  renderQuotes(tab);
 }
 
 /* ===== ミニアトリエと賞状 =====
@@ -2435,37 +2713,73 @@ function drawShareImageInner(done, roomImg, roomLevel){
     var roomW = 270, roomH = 160;
     var roomX = ix + iw - roomW, roomY = cy;
     if(roomImg) ctx.drawImage(roomImg, roomX, roomY, roomW, roomH);
-    var badgeCx = roomX + 16, badgeCy = cy + 118, badgeR = 58;
-    shadowOn();
+    var badgeCx = roomX + 28, badgeCy = cy + 86, badgeR = 58;
+    var medal = medalColors(currentDoorColor, dark);
+    /* ホームと同じ2Dイラスト風：ベタ塗り・影なし・点線の輪・キラキラ。
+       周りのバーもホームと同じ（基本はメダル本来の色で、進んだ分だけ
+       薄い虹色が出てくる） */
     ctx.beginPath();
     ctx.arc(badgeCx, badgeCy, badgeR, 0, Math.PI * 2);
-    ctx.fillStyle = C.surface; ctx.fill();
-    shadowOff();
+    ctx.fillStyle = medal.flat; ctx.fill();
     ctx.beginPath();
     ctx.arc(badgeCx, badgeCy, badgeR - 5, 0, Math.PI * 2);
-    ctx.strokeStyle = C.border; ctx.lineWidth = 10; ctx.stroke();
+    ctx.strokeStyle = medal.track; ctx.lineWidth = 10; ctx.stroke();
     var ringProgress = (myPt() % 100) / 100;
-    if(ringProgress > 0){
-      var ringGrad = ctx.createLinearGradient(
-        badgeCx - badgeR, badgeCy - badgeR, badgeCx + badgeR, badgeCy + badgeR);
-      ringGrad.addColorStop(0, C.accent2);
-      ringGrad.addColorStop(1, C.btn1);
+    ctx.lineWidth = 10; ctx.lineCap = "butt";
+    for(var rj = 0; rj < 6; rj++){
+      var rStart = rj / 6;
+      var rEnd = Math.min((rj + 1) / 6, ringProgress);
+      if(rEnd <= rStart) break;
       ctx.beginPath();
-      ctx.arc(badgeCx, badgeCy, badgeR - 5, -Math.PI / 2,
-              -Math.PI / 2 + ringProgress * Math.PI * 2);
-      ctx.strokeStyle = ringGrad; ctx.lineWidth = 10;
-      ctx.lineCap = "round"; ctx.stroke();
-      ctx.lineCap = "butt";
+      ctx.arc(badgeCx, badgeCy, badgeR - 5,
+              -Math.PI / 2 + rStart * Math.PI * 2,
+              -Math.PI / 2 + rEnd * Math.PI * 2 +
+                (rEnd < ringProgress ? 0.01 : 0));
+      ctx.strokeStyle = medal.rainbowPale[rj]; ctx.stroke();
     }
-    text(String(roomLevel), badgeCx, badgeCy + 2, font(800, 50), C.title, "center");
-    /* 「Lv.」は丸の左下に小さなピルで重ねる（ホームと同じ見た目） */
-    var lvCx = badgeCx - badgeR * 0.72, lvCy = badgeCy + badgeR * 0.72;
-    ctx.shadowColor = C.shadow; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5;
-    fillRR(lvCx - 30, lvCy - 18, 60, 36, 18, C.surface);
-    shadowOff();
-    ctx.strokeStyle = C.border; ctx.lineWidth = 3;
-    rr(lvCx - 30 + 1.5, lvCy - 18 + 1.5, 57, 33, 16.5); ctx.stroke();
-    text("Lv.", lvCx, lvCy + 1, font(800, 23), C.title, "center");
+    if(ringProgress > 0){
+      var tipIdx = Math.min(5, Math.ceil(ringProgress * 6) - 1);
+      var tipA = -Math.PI / 2 + ringProgress * Math.PI * 2;
+      ctx.fillStyle = medal.rainbowPale[0];
+      ctx.beginPath();
+      ctx.arc(badgeCx, badgeCy - (badgeR - 5), 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = medal.rainbowPale[tipIdx];
+      ctx.beginPath();
+      ctx.arc(badgeCx + Math.cos(tipA) * (badgeR - 5),
+              badgeCy + Math.sin(tipA) * (badgeR - 5), 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(badgeCx, badgeCy, badgeR - 15, 0, Math.PI * 2);
+    ctx.globalAlpha = 0.65;
+    ctx.strokeStyle = medal.edge; ctx.lineWidth = 4;
+    ctx.lineCap = "round"; ctx.setLineDash([0.1, 9]); ctx.stroke();
+    ctx.setLineDash([]); ctx.lineCap = "butt";
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = medal.edge;
+    [[-34, -24, 8], [34, 24, 6.5]].forEach(function(s){
+      var sx = badgeCx + s[0], sy = badgeCy + s[1], sr = s[2], sq = sr * 0.28;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - sr);
+      ctx.quadraticCurveTo(sx + sq, sy - sq, sx + sr, sy);
+      ctx.quadraticCurveTo(sx + sq, sy + sq, sx, sy + sr);
+      ctx.quadraticCurveTo(sx - sq, sy + sq, sx - sr, sy);
+      ctx.quadraticCurveTo(sx - sq, sy - sq, sx, sy - sr);
+      ctx.closePath(); ctx.fill();
+    });
+    ctx.globalAlpha = 0.7;
+    [[31, -29, 2.5], [-31, 27, 2.2]].forEach(function(d){
+      ctx.beginPath();
+      ctx.arc(badgeCx + d[0], badgeCy + d[1], d[2], 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    /* 「Lv.」と数字はメダルの中（ホームと同じ見た目） */
+    ctx.globalAlpha = 0.75;
+    text("Lv.", badgeCx, badgeCy - 24, font(800, 23), medal.text, "center");
+    ctx.globalAlpha = 1;
+    text(String(roomLevel), badgeCx, badgeCy + 14, font(800, 46), medal.text, "center");
     cy += 238;
 
     /* レベルボタン（600 / 730 / 860 / 990 / All） */
@@ -2674,7 +2988,7 @@ function levelBtnsHtml(info){
 var RECOMMEND_MODES = [
   { key:"cards", title:"イメージフラッシュカード", icon:"image",
     grad:"linear-gradient(135deg,#ff8fab,#ffb26b)" },
-  { key:"quiz", title:"単語クイズ", icon:"list",
+  { key:"quiz", title:"単語4択クイズ", icon:"list",
     grad:"linear-gradient(135deg,#a78bfa,#7cc4ff)" },
   { key:"meaning", title:"意味クイズ", icon:"message",
     grad:"linear-gradient(135deg,#4fd1a5,#6ec6ff)" },
@@ -2758,31 +3072,30 @@ function renderCategory(cat){
   var isWord = cat === "word";
   var title = isWord ? "単語" : "文章";
   var color = isWord ? "#e06a9a" : "#35ad97";
-  var desc = isWord
-    ? "単語そのものを覚える練習だよ。やりたいものをタップしてね。"
-    : "文章の中で単語を使う練習だよ。やりたいものをタップしてね。";
+  /* 単語も文章も解説なしでボタンだけ。ボタンの中もタイトルだけで、
+     「5枚」「5回」だけ残す */
   var rows = isWord ? [
     { act:"book", icon:"book", grad:"linear-gradient(135deg,#f2b84b,#f7cd6b)",
-      title:"単語帳", sub:info.label+"の単語を一覧で見る" },
+      title:"単語帳", sub:"" },
     { act:"cards", icon:"image", grad:"linear-gradient(135deg,#ff8fab,#ffb26b)",
-      title:"イメージフラッシュカード", sub:"絵文字が手がかり ・ 5枚" },
+      title:"イメージフラッシュカード", sub:"5枚" },
     { act:"quiz", icon:"list", grad:"linear-gradient(135deg,#a78bfa,#7cc4ff)",
-      title:"単語クイズ", sub:"意味を4択で答える ・ 1回5問" }
+      title:"単語4択クイズ", sub:"5回" }
   ] : [
     { act:"sentence", mode:"meaning", icon:"message",
       grad:"linear-gradient(135deg,#4fd1a5,#6ec6ff)",
-      title:"意味クイズ", sub:"文章の中の単語の意味を4択 ・ 1回5問" },
+      title:"意味クイズ", sub:"5回" },
     { act:"sentence", mode:"fill", icon:"penLine",
       grad:"linear-gradient(135deg,#6ec6ff,#a78bfa)",
-      title:"穴埋め", sub:"空欄に入る単語を選ぶ ・ 1回5問" },
+      title:"穴埋め", sub:"5回" },
     { act:"sentence", mode:"form", icon:"type",
       grad:"linear-gradient(135deg,#f7b955,#ff8fab)",
-      title:"品詞問題", sub:"Part 5形式・空欄に合う形を選ぶ ・ 1回5問" },
+      title:"品詞問題", sub:"5回" },
     { act:"sentence", mode:"translate", icon:"languages",
       grad:"linear-gradient(135deg,#5fd68d,#4fd1c5)",
-      title:"和訳クイズ", sub:"似た和訳の中から正しいものを選ぶ ・ 1回5問" }
+      title:"和訳クイズ", sub:"5回" }
   ];
-  var list = '<div class="pick-list cat-list">'+rows.map(function(r){
+  var list = '<div class="pick-list cat-list simple">'+rows.map(function(r){
     return '<button type="button" class="pick-row" data-act="'+r.act+'"'+
       (r.act === "book"
         ? ' data-scope="'+info.scope+'" data-cat="word"'
@@ -2790,8 +3103,9 @@ function renderCategory(cat){
       (r.back ? ' data-back="'+r.back+'"' : "")+
       (r.mode ? ' data-mode="'+r.mode+'"' : "")+">"+
       '<span class="cat-icon" style="background:'+r.grad+'">'+icon(r.icon)+"</span>"+
-      '<span class="pick-main"><span class="pick-title">'+r.title+"</span>"+
-      '<span class="pick-sub">'+r.sub+"</span></span>"+
+      '<span class="pick-main"><span class="pick-title">'+r.title+"</span></span>"+
+      /* 「5枚」「5回」は右側にバッジで（右側が空っぽにならないように） */
+      (r.sub ? '<span class="cat-count">'+r.sub+"</span>" : "")+
       '<span class="pick-chev">'+icon("chevR")+"</span></button>";
   }).join("")+"</div>";
   app.innerHTML = "<main>"+
@@ -2800,13 +3114,7 @@ function renderCategory(cat){
       '<h1 style="font-size:1.3rem;margin:0;display:flex;align-items:center;gap:.5rem">'+
       '<span style="color:'+color+';display:inline-flex">'+
       icon(isWord ? "layers" : "message")+"</span>"+title+"</h1></div>"+
-    '<p class="dim bold" style="margin-top:.9rem;font-size:.92rem;line-height:1.75">'+desc+"</p>"+
-    '<p class="cat-scope-line">'+
-      '<span style="color:var(--accent);display:inline-flex">'+icon("target","icon-sm")+
-      '</span>練習する範囲<span class="scope-chip" style="background:'+info.color+'">'+
-      info.label+"</span>"+
-      "<span>覚えた単語 "+info.mastered.toLocaleString("ja-JP")+" / "+
-      info.total.toLocaleString("ja-JP")+" 語</span></p>"+
+    /* 単語も文章も解説も範囲の行もなしで、ボタンだけ */
     list+
   "</main>";
 }
@@ -2826,7 +3134,10 @@ function renderHome(){
   var nextSet = curIdx < WORD_SETS.length - 1 ? WORD_SETS[curIdx + 1] : null;
   var pt = myPt();
   var pLevel = ptLevel(pt);
-  var ownedQuotes = normalOwned().length;
+  /* 名言コレクションのバッヂは、名言と映画セリフを合わせて
+     持っている数だけ（「／全部」は出さない） */
+  var ownedQuotes = normalOwned().length + movieOwned().length;
+  var learningDays = learningDayNumber();
   var dispQuote = QUOTES[displayedQuoteIndex()];
 
   /* 練習範囲：自分のレベル以下とAllが選べる。上のレベルは薄く表示して選べない */
@@ -2904,32 +3215,35 @@ function renderHome(){
 
   /* Levelバッジは数字とアトリエの間に丸く置き、周りの円形バーで
      次のLevelまでの進み具合（100問で1Level）が分かるようにする。
-     バーの色はテーマカラーが濃くなっていくグラデーション
-     （accent-2 → btn-1）で、全体と馴染ませる。「Lv.」は丸の左下に。
+     メダルは立体感のない2Dイラスト風：黄色のベタ塗りに、点線の輪と
+     小さなキラキラ（アトリエの絵柄と同じ形）を添える。周りのバーは
+     基本メダル本来の色で、進んだ分だけ薄い虹色が出てくる（medalRingSvg）。
+     「Lv.」と数字は中に入れる。
+     レモンテーマでは濃いゴールド＋濃い縁（medalColors）。
      ミニアトリエはその右に少し横長で小さめに。Levelが上がるごとに家具が増える */
   var nextItemIn = 100 - (pt % 100);
-  var ringC = 2 * Math.PI * 32;
   var ringProgress = (pt % 100) / 100;
   var levelRingHtml = '<div class="level-ring" role="img" '+
     'aria-label="Level '+pLevel+"。次のLevelまであと"+nextItemIn+'問" '+
     'title="次のLevelまであと'+nextItemIn+'問">'+
     '<svg viewBox="0 0 72 72" aria-hidden="true" focusable="false">'+
-      '<defs><linearGradient id="level-ring-grad" x1="0" y1="0" x2="1" y2="1">'+
-        '<stop offset="0" style="stop-color:var(--accent-2)"/>'+
-        '<stop offset="1" style="stop-color:var(--btn-1)"/></linearGradient></defs>'+
-      '<circle cx="36" cy="36" r="32" fill="var(--surface)" '+
-        'stroke="var(--border)" stroke-width="5"/>'+
-      (ringProgress > 0
-        ? '<circle cx="36" cy="36" r="32" fill="none" '+
-            'stroke="url(#level-ring-grad)" stroke-width="5" stroke-linecap="round" '+
-            'stroke-dasharray="'+ringC.toFixed(2)+'" '+
-            'stroke-dashoffset="'+(ringC * (1 - ringProgress)).toFixed(2)+'" '+
-            'transform="rotate(-90 36 36)"/>'
-        : "")+
+      '<circle cx="36" cy="36" r="32" style="fill:var(--medal-flat);'+
+        'stroke:var(--medal-track)" stroke-width="5"/>'+
+      medalRingSvg(ringProgress)+
+      '<circle cx="36" cy="36" r="26.5" fill="none" '+
+        'style="stroke:var(--medal-edge)" stroke-opacity=".65" stroke-width="2" '+
+        'stroke-linecap="round" stroke-dasharray="0.1 4.6"/>'+
+      '<g style="fill:var(--medal-edge)">'+
+        '<path d="M17 18.5 Q18.3 21.7 21.5 23 Q18.3 24.3 17 27.5 '+
+          'Q15.7 24.3 12.5 23 Q15.7 21.7 17 18.5Z"/>'+
+        '<path d="M55 45.5 Q56 48 58.5 49 Q56 50 55 52.5 '+
+          'Q54 50 51.5 49 Q54 48 55 45.5Z"/>'+
+        '<circle cx="53" cy="20" r="1.4" opacity=".7"/>'+
+        '<circle cx="19" cy="51" r="1.2" opacity=".7"/></g>'+
     "</svg>"+
     '<div class="level-ring-text" aria-hidden="true">'+
-      '<span class="level-ring-num">'+pLevel+"</span></div>"+
-    '<span class="level-ring-label" aria-hidden="true">Lv.</span></div>';
+      '<span class="level-ring-label">Lv.</span>'+
+      '<span class="level-ring-num">'+pLevel+"</span></div></div>";
   var ptHtml = '<div class="atelier-side">'+
     '<div class="atelier-room" role="img" aria-label="ミニアトリエ。Level '+pLevel+
       " のお部屋で、家具は"+atelierItemNames(pLevel).join("・")+'です">'+
@@ -2943,28 +3257,53 @@ function renderHome(){
     '<span class="quote-rule" style="display:block" aria-hidden="true"></span>'+
     "</button>";
 
+  /* レベル判定のバッヂは、前回の判定で届いたステージのスコア。
+     まだ判定の記録が無い既存プロフィールは今のレベルで代用し、
+     初めての人にはスコアの代わりに「おすすめ」を出す */
+  var placeBadgeSet = null;
+  WORD_SETS.forEach(function(set){
+    if(set.targetScore === data.lastPlacementScore) placeBadgeSet = set;
+  });
+  if(!placeBadgeSet && !isFresh) placeBadgeSet = curSet;
+
   /* チェックした単語と間違えた単語は「チェック・間違い」ボタンにまとめて、
-     そのページの一覧と「復習スタート！」から見られるようにする */
+     そのページの一覧と復習ボタンから見られるようにする */
   var menu = '<nav class="menu-grid" aria-label="メニュー">'+
-    '<button type="button" class="menu-btn" data-act="calendar">'+
-      '<span class="menu-icon" style="color:#e8a93d">'+icon("calendar")+'</span><span class="menu-label">カレンダー</span></button>'+
+    '<button type="button" class="menu-btn" data-act="calendar" '+
+      'aria-label="カレンダーを見る。今日で'+learningDays+'日目">'+
+      '<span class="menu-main"><span class="menu-icon" style="color:#e8a93d">'+icon("calendar")+
+      '</span><span class="menu-label">カレンダー</span></span>'+
+      '<span class="menu-badge" style="background:#e8a93d">'+learningDays+"日目</span>"+
+      "</button>"+
     '<button type="button" class="menu-btn" data-act="book" data-filter="checkwrong" '+
-      'aria-label="チェック・間違えた単語を見る">'+
-      '<span class="menu-icon" style="color:'+FLAG_COLOR+'">'+icon("bookmark")+'</span><span class="menu-label">チェック・間違い</span>'+
+      'aria-label="チェック・間違えた単語を見る'+
+        (checkWrongCount > 0 ? "。"+checkWrongCount+"語" : "")+'">'+
+      '<span class="menu-main"><span class="menu-icon" style="color:'+FLAG_COLOR+'">'+icon("bookmark")+
+      '</span><span class="menu-label">チェック・間違い</span></span>'+
       (checkWrongCount > 0 ?
-        '<span class="menu-badge" style="background:'+FLAG_COLOR+'">'+checkWrongCount+" 語</span>" : "")+
+        '<span class="menu-badge" style="background:'+FLAG_COLOR+'">'+checkWrongCount+"語</span>" : "")+
       "</button>"+
-    '<button type="button" class="menu-btn" data-act="placement">'+
-      '<span class="menu-icon" style="color:#9380dd">'+icon("target")+'</span><span class="menu-label">レベル判定</span>'+
-      (isFresh ? '<span class="menu-badge" style="background:#dd7ba3">おすすめ</span>' : "")+
+    '<button type="button" class="menu-btn" data-act="placement" '+
+      'aria-label="レベル判定をする'+
+        (placeBadgeSet ? "。前回は"+placeBadgeSet.targetScore+"点レベル" : "")+'">'+
+      '<span class="menu-main"><span class="menu-icon" style="color:#9380dd">'+icon("target")+
+      '</span><span class="menu-label">レベル判定</span></span>'+
+      (placeBadgeSet
+        ? '<span class="menu-badge" style="background:'+placeBadgeSet.color+'">'+
+          placeBadgeSet.targetScore+"</span>"
+        : '<span class="menu-badge" style="background:#dd7ba3">おすすめ</span>')+
       "</button>"+
-    '<button type="button" class="menu-btn" data-act="quotes">'+
-      '<span class="menu-icon" style="color:var(--star)">'+icon("sparkles")+'</span><span class="menu-label">名言コレクション</span>'+
-      '<span class="menu-badge" style="background:#f2b84b">'+ownedQuotes+" / "+QUOTES.length+"</span>"+
+    '<button type="button" class="menu-btn" data-act="quotes" '+
+      'aria-label="名言コレクションを見る。名言と映画セリフを合わせて'+
+        ownedQuotes+'個持っています">'+
+      '<span class="menu-main"><span class="menu-icon" style="color:var(--star)">'+icon("sparkles")+
+      '</span><span class="menu-label">名言コレクション</span></span>'+
+      '<span class="menu-badge" style="background:#f2b84b">'+ownedQuotes+"</span>"+
       "</button>"+
     '<button type="button" class="menu-btn share-btn" data-act="share-progress" '+
       'aria-label="進捗を画像で共有する">'+
-      '<span class="menu-icon" style="color:#35b5a0">'+icon("share")+'</span><span class="menu-label">共有</span>'+
+      '<span class="menu-main"><span class="menu-icon" style="color:#35b5a0">'+icon("share")+
+      '</span><span class="menu-label">共有</span></span>'+
       "</button>"+
     "</nav>";
 
@@ -3071,9 +3410,11 @@ function renderHome(){
 }
 
 /* ===== チェック・間違えた単語の復習 =====
-   「チェック・間違い」ページの「復習スタート！」から入る。
-   ここでカード／クイズを選ぶ。reviewBack は来た場所（戻るボタン用） */
+   単語帳の復習ボタンから入る（どのタブからでも押せる）。
+   ここでカード／クイズを選ぶ。reviewBack は来た場所（戻るボタン用）、
+   reviewBackFilter は来たときのタブ（戻るとそのタブに戻る） */
 var reviewBack = null;
+var reviewBackFilter = null;
 function renderReview(setId){
   var p = me(); if(!p) return;
   var count = deckFor("checkwrong").length;
@@ -3096,11 +3437,13 @@ function renderReview(setId){
         '<span class="pick-chev">'+icon("chevR")+"</span></button>"+
       "</div>";
   }
+  var backFilter = reviewBackFilter || "checkwrong";
   var backBtn = reviewBack === "book-checkwrong"
-    ? '<button type="button" class="back-btn" data-act="book" data-filter="checkwrong"'+
+    ? '<button type="button" class="back-btn" data-act="book" data-filter="'+backFilter+'"'+
       (bookState && bookState.scope ? ' data-scope="'+bookState.scope+'"' : "")+
       (bookState && bookState.backCat ? ' data-cat="'+bookState.backCat+'"' : "")+
-      ' aria-label="チェック・間違えた単語にもどる">'+icon("arrowLeft")+"</button>"
+      ' aria-label="'+(backFilter === "checkwrong"
+        ? "チェック・間違えた単語にもどる" : "単語帳にもどる")+'">'+icon("arrowLeft")+"</button>"
     : '<button type="button" class="back-btn" data-act="home" aria-label="お部屋にもどる">'+
       icon("arrowLeft")+"</button>";
   app.innerHTML = "<main>"+
@@ -3162,9 +3505,10 @@ function screenHead(title, color, index, total){
 function flagButton(wordId, small){
   var on = isFlagged(wordId);
   if(small){
-    /* クイズのフィードバック枠の右上に置く小さい版。文字は短くして、
-       意味は aria-label で伝える */
-    return '<button type="button" class="flag-btn flag-btn-small'+(on ? " on" : "")+
+    /* 小さい版。文字は短くして、意味は aria-label で伝える。
+       "hero" は単語カードの右下、その他はフィードバック枠の右上 */
+    return '<button type="button" class="flag-btn '+
+      (small === "hero" ? "flag-btn-hero" : "flag-btn-small")+(on ? " on" : "")+
       '" data-act="flag" data-id="'+wordId+'" aria-pressed="'+on+
       '" aria-label="'+(on ? "チェック済み。押すとチェックを外す"
                            : "正解でも自信がなかったらチェックする")+'">'+
@@ -3913,7 +4257,7 @@ function renderCards(){
         '<div class="flip-face flip-back">'+
           '<span class="word-emoji-back" aria-hidden="true">'+wordEmoji(word)+"</span>"+
           '<span style="font-size:1.5rem;font-weight:800;margin-top:.4rem">'+esc(word.ja)+"</span>"+
-          '<span class="small bold" style="margin-top:1rem;line-height:1.7">'+esc(word.exampleEn)+"</span>"+
+          '<span class="example-en" style="margin-top:1rem">'+esc(word.exampleEn)+"</span>"+
           '<span class="small dim" style="margin-top:.25rem;line-height:1.7">'+esc(word.exampleJa)+"</span></div>"+
       "</div></button></div>"+
       (s.flipped ? '<div class="pop-in" style="margin-top:1rem">'+flagButton(word.id)+"</div>" : "")+
@@ -3952,12 +4296,14 @@ function buildQuizQuestions(setId){
 }
 function startQuiz(setId){
   quizSession = { setId:setId, mode:"word", questions:buildQuizQuestions(setId), index:0,
-                  picked:null, score:0, streak:0, earnedSparkles:[], sparklePop:false, saved:false };
+                  picked:null, hintShown:false, score:0, streak:0, earnedSparkles:[], sparklePop:false, saved:false };
   renderQuiz(); scrollTop();
 }
 function answerOf(q){ return q.answer || q.word.ja; }
-function optionsHtml(q, picked){
-  return '<div class="options">'+q.options.map(function(option){
+function optionsHtml(q, picked, mode){
+  /* 和訳クイズは回答後の○×の分を先に空けておく（文が動かないように） */
+  return '<div class="options'+(mode === "translate" ? " options-translate" : "")+'">'+
+    q.options.map(function(option){
     var isAnswer = option === answerOf(q);
     var isPicked = option === picked;
     var cls = "";
@@ -3972,11 +4318,15 @@ function optionsHtml(q, picked){
       (picked !== null && isPicked && !isAnswer ? icon("x") : "")+"</button>";
   }).join("")+"</div>";
 }
-/* 回答後の見直し：4つの選択肢を「英単語＝意味」で並べる。
-   正解は緑、選んだ誤答は赤で示し、他の選択肢の英単語も一緒に覚えられる。
-   和訳クイズは選択肢が文章なので並べない（ポイントの単語だけ解説に出す） */
+/* 回答後の見直し：もとの選択ボタンの場所に、同じ形の行で4つの選択肢を残す。
+   正解は緑、選んだ誤答は赤で示し、右側に補足を足すので、
+   他の選択肢も一緒に覚えられる。
+   補足は、単語・意味クイズ＝英単語、穴埋め＝意味、品詞問題＝品詞名。
+   和訳クイズは選択肢が長い文なので右には何も足さず、色と○×だけにする
+   （ポイントの単語は解説に出す）。
+   レベル判定（mode "word" を .feedback の中で使う）では、
+   英単語が左の固定幅の列、和訳が右、という従来の並びのまま */
 function optionReviewHtml(q, picked, mode){
-  if(mode === "translate") return "";
   var rows = q.options.map(function(option, i){
     var isAnswer = option === answerOf(q);
     var isPicked = option === picked;
@@ -3985,6 +4335,9 @@ function optionReviewHtml(q, picked, mode){
     if(mode === "form"){
       var forms = familyForms(q.family).filter(function(f){ return f.form === option; });
       ja = forms.length ? forms[0].pos : "";
+    }else if(mode === "translate"){
+      en = "";
+      ja = option;
     }else{
       var ow = q.options.optionWords && q.options.optionWords[i];
       if(mode === "fill"){
@@ -3995,12 +4348,14 @@ function optionReviewHtml(q, picked, mode){
         ja = option;
       }
     }
-    return '<li class="review-row'+cls+'"><span class="review-en">'+esc(en)+"</span>"+
-      (ja ? '<span class="review-eq" aria-hidden="true">＝</span>'+
-            '<span class="review-ja">'+esc(ja)+"</span>" : "")+
+    return '<li class="review-row'+cls+'">'+
+      (en ? '<span class="review-en">'+esc(en)+"</span>" : "")+
+      (ja ? '<span class="review-ja">'+esc(ja)+"</span>" : "")+
       (isAnswer ? icon("check") : isPicked ? icon("x") : "")+"</li>";
   }).join("");
-  return '<ul class="option-review" aria-label="選択肢の英単語と意味">'+rows+"</ul>";
+  var label = mode === "translate" ? "選択肢の和訳と正解"
+            : mode === "form" ? "選択肢の形と品詞" : "選択肢の英単語と意味";
+  return '<ul class="option-review" aria-label="'+label+'">'+rows+"</ul>";
 }
 /* 選択肢の下の「わからない😭」ボタン。あてずっぽうで選ばずに
    正解と解説を見られるようにする（回答前だけ表示） */
@@ -4070,52 +4425,93 @@ function renderQuiz(){
         '<button type="button" class="btn" data-act="home" style="background:'+color+'">お部屋にもどる</button>'+
       "</div></div>";
   }else{
-    var heroHtml = s.mode === "sentence" ? sentenceHeroHtml(q, color) :
+    var heroHtml = s.mode === "sentence" ? sentenceHeroHtml(q, color, s.picked) :
       s.mode === "fill" ? fillHeroHtml(q, color, s.picked) :
       s.mode === "form" ? formHeroHtml(q, color, s.picked) :
       s.mode === "translate" ? translateHeroHtml(q, color, s.picked) :
       '<div class="quiz-hero" style="background:linear-gradient(150deg,'+color+","+color+'bb)">'+
         '<p style="font-size:.78rem;font-weight:700;color:rgba(255,255,255,.85)">この単語の意味は？</p>'+
-        '<p class="word-big" style="margin-top:.3rem">'+esc(q.word.en)+"</p></div>";
+        '<p class="word-big quiz-word-line" style="margin-top:.3rem">'+
+          /* 回答前は単語の左に「？」ヒントボタン。押すと答えた後と
+             同じ絵文字アイコンの表示に変わる（そのまま選択肢を選べる） */
+          (s.picked !== null || s.hintShown
+            ? '<span class="quiz-word-emoji" aria-hidden="true">'+wordEmoji(q.word)+"</span>"
+            : '<button type="button" class="quiz-hint-btn" data-act="quiz-hint"'+
+              ' aria-label="ヒントを見る（絵文字アイコンを表示）" title="ヒント">？</button>')+
+          '<span class="quiz-word-text">'+esc(q.word.en)+"</span></p>"+
+        (s.picked !== null ? flagButton(q.word.id, "hero") : "")+"</div>";
     /* 英単語＝意味は見直しリストに出るので、解説は例文・和訳・ポイントだけに絞る */
     var explainHtml;
     if(s.mode === "fill"){
       explainHtml = '<p class="natural-note">この文では “'+esc(q.answer)+'” が一番自然だよ。</p>'+
         '<p class="small dim" style="margin-top:.45rem;line-height:1.7">'+esc(q.sentenceJa)+"</p>";
     }else if(s.mode === "form"){
-      explainHtml = '<p class="small bold" style="margin-top:.65rem;line-height:1.7">'+esc(q.note)+"</p>"+
+      explainHtml = '<p class="small bold" style="line-height:1.7">'+esc(q.note)+"</p>"+
         '<p class="small dim" style="line-height:1.7">'+esc(q.sentenceJa)+"</p>";
     }else if(s.mode === "translate"){
-      explainHtml = '<p class="small bold" style="margin-top:.45rem;line-height:1.7">'+
+      explainHtml = '<p class="small bold" style="line-height:1.7">'+
           "ポイントの単語："+esc(q.word.en)+" ＝ "+esc(q.word.ja)+"</p>";
     }else if(s.mode === "sentence"){
-      explainHtml = '<p class="small dim" style="margin-top:.65rem;line-height:1.7">'+esc(q.sentenceJa)+"</p>";
+      explainHtml = '<p class="small dim" style="line-height:1.7">'+esc(q.sentenceJa)+"</p>";
     }else{
-      explainHtml = '<p class="small bold" style="margin-top:.65rem;line-height:1.7">'+esc(q.word.exampleEn)+"</p>"+
+      explainHtml = '<p class="example-en">'+esc(q.word.exampleEn)+"</p>"+
         '<p class="small dim" style="line-height:1.7">'+esc(q.word.exampleJa)+"</p>";
     }
-    /* 回答後は選択肢を消して、同じ場所に正解・見直し・次へボタンを出す。
+    /* 回答後はもとの選択ボタンの場所に、同じ形の解答の行を出す。
        下までスクロールしなくても、選択肢を押した指の近くで次へ進める */
+    var nextLabel = s.index + 1 >= s.questions.length ? "結果を見る" : "次の問題へ";
+    var feedbackHtml = "";
+    if(s.picked !== null){
+      /* 単語・文章クイズ共通で「正解は…」のメッセージなし。
+         クイズ画面そのままのレイアウトで、選択肢の文字は回答前と
+         同じ左の位置のまま動かさず、正解・不正解の色と右側の補足だけを足す
+         （和訳クイズは補足なしで色と○×だけ）。
+         チェックボタンは上のカードの右下（heroHtml 側）、
+         解説の右に丸い大きめの次へボタンを置く。
+         文章クイズの絵文字は、上の文を動かさないよう解説の横に出す
+         （単語クイズは単語の横に出ている）。
+         出現アニメーションは付けない（フラッシュして見えるため）。
+         正解・不正解は読み上げ用にだけ残す */
+      feedbackHtml = '<div class="feedback-inplace feedback-'+s.mode+'">'+
+        '<p class="sr-only" role="status">'+
+          (s.picked === answerOf(q) ? "正解！"
+            : s.gaveUp ? "大丈夫！正解は「"+esc(answerOf(q))+"」だよ"
+            : "不正解。正解は「"+esc(answerOf(q))+"」")+"</p>"+
+        optionReviewHtml(q, s.picked, s.mode)+
+        '<div class="example-next-row">'+
+          (s.mode === "word" ? ""
+            : '<span class="feedback-emoji" aria-hidden="true">'+wordEmoji(q.word)+"</span>")+
+          '<div class="example-text">'+explainHtml+"</div>"+
+          '<button type="button" class="next-round-btn" data-act="quiz-next" '+
+            'aria-label="'+nextLabel+'" style="background:'+color+'"><span>'+
+            (s.index + 1 >= s.questions.length ? "結果を<br>見る" : "次の<br>問題へ")+
+            "</span></button></div></div>";
+    }
     body = '<div style="position:relative">'+
       sparkleBurstHtml(s)+
       heroHtml+
       (s.picked === null
-        ? optionsHtml(q, s.picked)+giveUpHtml("quiz-giveup")
-        : '<div class="pop-in feedback feedback-quiz">'+flagButton(q.word.id, true)+
-          '<p class="bold feedback-result">'+
-            '<span class="feedback-emoji" aria-hidden="true">'+wordEmoji(q.word)+"</span>"+
-            (s.picked === answerOf(q)
-              ? '<span style="color:var(--ok-text)">⭕ 正解！</span>'
-              : s.gaveUp
-                ? '<span style="color:var(--ng-text)">大丈夫！正解は「'+esc(answerOf(q))+"」だよ</span>"
-                : '<span style="color:var(--ng-text)">❌ 正解は「'+esc(answerOf(q))+"」</span>")+"</p>"+
-          optionReviewHtml(q, s.picked, s.mode)+
-          explainHtml+
-          '<button type="button" class="btn" data-act="quiz-next" style="margin-top:.8rem;background:'+color+'">'+
-            (s.index + 1 >= s.questions.length ? "結果を見る" : "次の問題へ")+"</button></div>")+
+        ? optionsHtml(q, s.picked, s.mode)+giveUpHtml("quiz-giveup")
+        : feedbackHtml)+
     "</div>";
   }
   app.innerHTML = "<main>"+screenHead(deckTitle(s.setId, s.mode === "word" ? "quiz" : s.mode), color, s.index, s.questions.length)+body+"</main>";
+}
+/* 「？」ヒント：ボタンだけを絵文字アイコンに差し替える。
+   画面全体を再描画しないので、選択肢や単語がフラッシュしたり動いたりしない。
+   ヒントを見ても記録や点数は変わらず、そのまま答えられる */
+function showQuizHint(btn){
+  var s = quizSession;
+  if(!s || s.mode !== "word" || s.picked !== null || s.hintShown) return;
+  var q = s.questions[s.index]; if(!q) return;
+  s.hintShown = true;
+  var emoji = document.createElement("span");
+  emoji.className = "quiz-word-emoji";
+  emoji.setAttribute("aria-hidden", "true");
+  emoji.setAttribute("tabindex", "-1");
+  emoji.textContent = wordEmoji(q.word);
+  btn.replaceWith(emoji);
+  emoji.focus({ preventScroll:true });
 }
 function pickQuiz(option){
   var s = quizSession; if(!s || s.picked !== null) return;
@@ -4133,7 +4529,12 @@ function pickQuiz(option){
     var answeredIndex = s.index;
     window.setTimeout(function(){
       s.sparklePop = false;
-      if(quizSession === s && s.index === answeredIndex) renderQuiz();
+      /* キラキラだけを消す。画面全体を再描画すると解答表示が
+         もう一度フラッシュして見えるため、再描画はしない */
+      if(quizSession === s && s.index === answeredIndex){
+        var burst = app.querySelector(".sparkle-burst");
+        if(burst) burst.remove();
+      }
     }, 1250 + Math.min(s.streak, 10) * 80);
   }else{
     s.streak = 0; /* 次の正解のキラーンは1つから */
@@ -4155,6 +4556,7 @@ function giveUpQuiz(){
 function nextQuiz(){
   var s = quizSession; if(!s) return;
   s.picked = null;
+  s.hintShown = false;
   s.gaveUp = false;
   s.sparklePop = false;
   s.index++;
@@ -4803,7 +5205,9 @@ function fillHeroHtml(q, color, picked){
     '<span class="small bold dim">空欄に入る単語は？</span></div>'+
     '<p class="sentence-text">'+
       (picked === null ? blankSentence(q.sentenceEn) : highlightSentence(q.sentenceEn, color))+
-    "</p></div>";
+    "</p>"+
+    /* 回答後はチェックボタンを文章カードの右下に重ねる（単語クイズと同じ） */
+    (picked !== null ? flagButton(q.word.id, "hero") : "")+"</div>";
 }
 function formHeroHtml(q, color, picked){
   var text = picked === null
@@ -4814,7 +5218,8 @@ function formHeroHtml(q, color, picked){
   return '<div class="sentence-hero"><div class="scene-row">'+
     '<span class="scene-chip" style="background:'+color+'">'+icon("list","icon-sm")+"Part 5・品詞</span>"+
     '<span class="small bold dim">空欄に合う形は？</span></div>'+
-    '<p class="sentence-text">'+text+"</p></div>";
+    '<p class="sentence-text">'+text+"</p>"+
+    (picked !== null ? flagButton(q.word.id, "hero") : "")+"</div>";
 }
 
 function sentencePool(setId){
@@ -4871,7 +5276,8 @@ function translateHeroHtml(q, color, picked){
     '<p class="sentence-text">'+
       (picked === null ? esc(q.sentenceEn.replace(/\*/g, ""))
                        : highlightSentence(q.sentenceEn, color))+
-    "</p></div>";
+    "</p>"+
+    (picked !== null ? flagButton(q.word.id, "hero") : "")+"</div>";
 }
 function startSentence(setId, mode){
   if(mode === "fill"){ startFill(setId); return; }
@@ -4894,11 +5300,12 @@ function highlightSentence(en, color){
   return esc(en).replace(/\*([^*]+)\*/g,
     '<mark class="hl" style="background:'+color+'40;box-shadow:inset 0 -.5em 0 '+color+'59">$1</mark>');
 }
-function sentenceHeroHtml(q, color){
+function sentenceHeroHtml(q, color, picked){
   return '<div class="sentence-hero"><div class="scene-row">'+
     '<span class="scene-chip" style="background:'+color+'">'+icon("message","icon-sm")+esc(q.scene)+"</span>"+
     '<span class="small bold dim">ハイライトされた単語の意味は？</span></div>'+
-    '<p class="sentence-text">'+highlightSentence(q.sentenceEn, color)+"</p></div>";
+    '<p class="sentence-text">'+highlightSentence(q.sentenceEn, color)+"</p>"+
+    (picked !== null && picked !== undefined ? flagButton(q.word.id, "hero") : "")+"</div>";
 }
 
 /* ===== レベル判定 =====
@@ -5062,7 +5469,7 @@ function renderPlacement(){
       (s.picked === null
         ? '<div data-place-options>'+optionsHtml(q, s.picked)+"</div>"+
           giveUpHtml("place-giveup")
-        : '<div class="pop-in feedback"><p class="bold">'+
+        : '<div class="feedback"><p class="bold">'+
           (s.picked === q.word.ja
             ? '<span style="color:var(--ok-text)">⭕ 正解！</span>'
             : s.gaveUp
@@ -5163,6 +5570,9 @@ function confirmPlacementStart(){
     });
   });
   p.data.startLevel = WORD_SETS[startIndex].id;
+  /* 前回届いたステージ（判定レベル）のスコアを、トップの
+     レベル判定バッヂ用に残す（開始レベルを下に選んでも判定の分） */
+  p.data.lastPlacementScore = WORD_SETS[maxStart].targetScore;
   p.data.practiceScope = "level"; /* 判定で決めた開始レベルが初期選択 */
   saveDB();
   placeSession = null;
@@ -5196,7 +5606,7 @@ function renderBook(){
 
   var body;
   if(groups.length === 0){
-    body = '<p class="center bold dim" style="margin-top:2.5rem;line-height:1.8">'+
+    body = '<p class="center bold dim" style="margin:1.6rem 0 .6rem;line-height:1.8">'+
       (filter === "mastered" ? "まだ「おぼえた！」の単語はありません。ゲームで遊んで増やそう！"
         : filter === "checkwrong" ? "チェック・間違えた単語はまだありません。クイズで間違えたり、「自信がなかったらチェック」を押すと、ここに集まります。"
         : "表示する単語がありません。")+"</p>";
@@ -5222,7 +5632,7 @@ function renderBook(){
             : "")+
           '<span class="level-stars" aria-label="'+(level >= MASTERED_LEVEL ? "おぼえた" : "定着度 "+level+"/3")+'">'+
             stars+"</span></div>"+
-          (open ? '<div class="pop-in book-example"><p class="small bold" style="line-height:1.7">'+esc(w.exampleEn)+
+          (open ? '<div class="pop-in book-example"><p class="example-en">'+esc(w.exampleEn)+
             '</p><p class="small dim" style="line-height:1.7">'+esc(w.exampleJa)+"</p></div>" : "")+
         "</div>";
       }).join("");
@@ -5232,22 +5642,27 @@ function renderBook(){
         '<div class="book-list">'+rows+"</div></section>";
     }).join("");
   }
-  /* チェック・間違えた単語のページでは、上の方に大きな「復習スタート！」を置く。
-     押すとカード／クイズを選んで、チェックと間違えた単語まとめて復習が始まる */
-  var checkWrongTotal = filter === "checkwrong" ? deckFor("checkwrong").length : 0;
+  /* 上の方に復習への誘いを置く。タブを切り替えても残るので、
+     どのタブからでも押せて、カード／クイズを選んで、チェックと
+     間違えた単語まとめて復習が始まる。圧が強い大きなボタンにはせず、
+     「ちょっとだけ・5問だけ」と気軽に押したくなるやさしい見た目に */
+  var checkWrongTotal = deckFor("checkwrong").length;
   var reviewStart = checkWrongTotal > 0
-    ? '<button type="button" class="big-btn review-start" data-act="review" '+
-      'data-set="checkwrong" data-back="book-checkwrong" '+
-      'style="background:linear-gradient(135deg,#f08a4b,#f2762e)">'+
-      '<span class="big-icon">'+icon("bookmark")+"</span>"+
-      '<span class="big-text"><span class="big-title">復習スタート！</span>'+
-      '<span class="big-sub">チェック '+myData().flagged.length+
-        ' 語 ・ カード／クイズで復習</span></span>'+
-      '<span class="big-chev">'+icon("chevR")+"</span></button>"
+    ? '<button type="button" class="pick-row review-start" data-act="review" '+
+      'data-set="checkwrong" data-back="book-checkwrong" data-filter="'+filter+'" '+
+      'aria-label="チェック・間違えた単語を復習する。チェック'+myData().flagged.length+
+        '語、カードかクイズで5問だけ">'+
+      '<span class="review-sparkle s1" aria-hidden="true">'+icon("sparkles")+"</span>"+
+      '<span class="review-sparkle s2" aria-hidden="true">'+icon("sparkles")+"</span>"+
+      '<span class="cat-icon">'+icon("bookmark")+"</span>"+
+      '<span class="pick-main"><span class="pick-title">ちょっとだけ復習してみる？</span>'+
+      '<span class="pick-sub">チェック '+myData().flagged.length+
+        ' 語から、5問だけ</span></span>'+
+      '<span class="pick-chev">'+icon("chevR")+'</span></button>'
     : "";
   /* 一覧のマークの説明（しおり＝チェック。間違えたら自動でつく） */
   var markLegend = filter === "checkwrong" && checkWrongTotal > 0
-    ? '<p class="small dim bold" style="margin-top:1rem;display:flex;align-items:center;'+
+    ? '<p class="small dim bold" style="margin:0 0 .9rem;display:flex;align-items:center;'+
       'gap:.35rem;flex-wrap:wrap;line-height:1.7">'+
       bookmarkIcon(true, FLAG_COLOR)+
       "<span>チェックした単語（間違えたら自動でつくよ。しおりを押すと外せるよ）</span></p>"
@@ -5258,16 +5673,20 @@ function renderBook(){
       (bookState.backCat ? ' data-cat="'+bookState.backCat+'"' : "")+
       ' aria-label="'+(bookState.backCat ? "単語にもどる" : "お部屋にもどる")+'">'+
       icon("arrowLeft")+'</button><h1 style="font-size:1.15rem;margin:0">'+
-      (filter === "checkwrong" ? "チェック・間違えた単語" : "単語帳")+"</h1>"+
+      /* タイトルはどのタブでも共通で「単語帳」
+         （チェック・間違いタブでも変えない） */
+      "単語帳</h1>"+
       (scopeLabel
         ? '<span class="scope-chip" style="background:'+
           (bookState.scope === "all" ? themeBtnColor() : scopeSets[0].color)+'">'+scopeLabel+"</span>"
-        : "")+"</div>"+
-    '<div class="filter-row" role="group" aria-label="単語の絞り込み">'+
+        : "")+"</div>"+reviewStart+
+    /* タブはリストのすぐ上。選んだタブが下のパネルにつながる */
+    '<div class="book-tabs" role="group" aria-label="単語の絞り込み">'+
       BOOK_FILTERS.map(function(f){
-        return '<button type="button" class="filter-chip" data-act="book-filter" data-filter="'+f.key+
+        return '<button type="button" class="book-tab" data-act="book-filter" data-filter="'+f.key+
           '" aria-pressed="'+(filter === f.key)+'">'+f.label+"</button>";
-      }).join("")+"</div>"+reviewStart+markLegend+body+"</main>";
+      }).join("")+"</div>"+
+    '<div class="book-panel">'+markLegend+body+"</div></main>";
 }
 
 /* ===== おぼえたカレンダー ===== */
@@ -5352,7 +5771,9 @@ function renderCalendar(){
         '<p class="xbold">'+viewYear+"年"+(viewMonth+1)+"月</p>"+
         '<button type="button" class="cal-nav-btn" data-act="cal-next" aria-label="次の月"'+
           (isFutureMonth ? " disabled" : "")+">"+icon("chevR")+"</button></div>"+
-      '<p class="center small bold dim" style="margin-top:.5rem">この月におぼえた単語：'+
+      '<p class="center small bold dim" style="margin-top:.5rem">今日で'+
+        '<span class="xbold" style="color:'+color+'">'+learningDayNumber()+"日目</span>"+
+        " ・ この月におぼえた単語："+
         '<span class="xbold" style="color:'+color+'">'+monthTotal+" 語</span></p>"+
       '<div class="cal-grid">'+grid+"</div>"+
       '<p class="dim" style="margin-top:.8rem;font-size:.7rem;line-height:1.7">'+
@@ -5366,18 +5787,23 @@ function renderCalendar(){
     "</section></main>";
 }
 
-/* ===== コレクション（名言／映画セリフ） =====
-   名言コレクションと映画セリフコレクションは別々のコレクション。
-   タブで切り替える。Level Upのたびに、名言か映画セリフのどちらか1つが
+/* ===== コレクション（All／名言／映画セリフ） =====
+   タイトルはどのタブでも共通で「名言コレクション」。
+   Allタブでは名言と映画セリフを両方まとめて見る。
+   Level Upのたびに、名言か映画セリフのどちらか1つが
    ランダムで貰える。名言はトップ表示を選べる。 */
 function renderQuotes(tab){
   var p = me(); if(!p) return;
-  var isMovie = tab === "movie";
+  var activeTab = (tab === "movie" || tab === "all") ? tab : "quote";
+  var isMovie = activeTab === "movie";
+  var isAll = activeTab === "all";
   var pt = myPt();
   var level = ptLevel(pt);
   var normal = normalOwned();
   var unlocked = normal.length;
   var owned = movieOwned();
+  var totalOwned = unlocked + owned.length;
+  var totalAll = QUOTES.length + MOVIE_QUOTES.length;
   var toNext = 100 - (pt % 100);
   var bothRemain = unlocked < QUOTES.length && owned.length < MOVIE_QUOTES.length;
   var bothComplete = unlocked >= QUOTES.length && owned.length >= MOVIE_QUOTES.length;
@@ -5387,62 +5813,96 @@ function renderQuotes(tab){
       ? "Level Upのたびに、名言か映画セリフのどちらかがランダムで1つ貰えるよ 🎲"
       : "Level Upのたびに1つ貰えるよ ✨";
 
-  var tabs = '<div class="collection-tabs" role="tablist" aria-label="コレクションの切り替え">'+
-    '<button type="button" class="filter-chip" role="tab" data-act="quotes-tab" data-tab="quote"'+
-      ' aria-selected="'+(!isMovie)+'" aria-pressed="'+(!isMovie)+'">✨ 名言 '+unlocked+" / "+QUOTES.length+"</button>"+
-    '<button type="button" class="filter-chip" role="tab" data-act="quotes-tab" data-tab="movie"'+
+  /* タブはリストのすぐ上。選んだタブが下のパネルにつながる */
+  var tabs = '<div class="book-tabs collection-tabs" role="tablist" aria-label="コレクションの切り替え">'+
+    '<button type="button" class="book-tab" role="tab" data-act="quotes-tab" data-tab="all"'+
+      ' aria-selected="'+isAll+'" aria-pressed="'+isAll+'">All '+totalOwned+" / "+totalAll+"</button>"+
+    '<button type="button" class="book-tab" role="tab" data-act="quotes-tab" data-tab="quote"'+
+      ' aria-selected="'+(activeTab === "quote")+'" aria-pressed="'+(activeTab === "quote")+'">✨ 名言 '+unlocked+" / "+QUOTES.length+"</button>"+
+    '<button type="button" class="book-tab" role="tab" data-act="quotes-tab" data-tab="movie"'+
       ' aria-selected="'+isMovie+'" aria-pressed="'+isMovie+'">🎬 映画セリフ '+owned.length+" / "+MOVIE_QUOTES.length+"</button>"+
     "</div>";
+
+  var dispIdx = displayedQuoteIndex();
+  function quoteItem(i){
+    var q = QUOTES[i];
+    var isDisp = i === dispIdx;
+    return '<section class="card quote-item">'+
+      '<p class="small xbold dim">No.'+(i + 1)+"</p>"+
+      '<p class="quote-en" style="margin-top:.45rem">“'+esc(q[0])+'”</p>'+
+      '<p class="quote-author">— '+esc(q[2])+"</p>"+
+      '<p class="quote-ja">'+esc(q[1])+"</p>"+
+      (isDisp
+        ? '<button type="button" class="btn" disabled aria-pressed="true" '+
+            'style="margin-top:.9rem;background:linear-gradient(135deg,#f2b84b,#ff8fab)">'+
+            icon("sparkles","icon-sm")+"トップに表示中 ✨</button>"
+        : '<button type="button" class="btn btn-outline" data-act="quote-select" data-index="'+i+
+            '" data-tab="'+activeTab+
+            '" aria-pressed="false" aria-label="この名言をトップに表示する: '+esc(q[0])+
+            '" style="margin-top:.9rem">トップに表示する</button>')+
+    "</section>";
+  }
+  function movieItem(idx){
+    var m = MOVIE_QUOTES[idx];
+    return '<section class="card quote-item">'+
+      '<p class="movie-title"><span aria-hidden="true">🎬</span>'+esc(m[2])+
+        '<span class="movie-en">'+esc(m[3])+"</span></p>"+
+      '<p class="quote-en" style="margin-top:.5rem">“'+esc(m[0])+'”</p>'+
+      '<p class="quote-ja">'+esc(m[1])+"</p>"+
+    "</section>";
+  }
+  function quoteItems(){
+    var html = "";
+    for(var n = normal.length - 1; n >= 0; n--) html += quoteItem(normal[n]);
+    return html;
+  }
+  function movieItems(){
+    var html = "";
+    for(var k = owned.length - 1; k >= 0; k--) html += movieItem(owned[k]);
+    return html;
+  }
+  function lockedBox(remainText){
+    return '<div class="quote-locked">'+
+      '<span style="display:inline-flex;vertical-align:-.2em;margin-right:.35rem">'+icon("lock","icon-sm")+"</span>"+
+      remainText+"<br>"+
+      '<span class="small">'+rewardText+"<br>"+
+      "次のLevelまであと"+toNext+"問だよ ✨</span></div>";
+  }
 
   var items = "";
   var lockedHtml = "";
   var statsLine = "";
-  if(isMovie){
-    statsLine = "映画セリフ "+owned.length+" / "+MOVIE_QUOTES.length;
-    for(var k = owned.length - 1; k >= 0; k--){
-      var m = MOVIE_QUOTES[owned[k]];
-      items += '<section class="card quote-item">'+
-        '<p class="movie-title"><span aria-hidden="true">🎬</span>'+esc(m[2])+
-          '<span class="movie-en">'+esc(m[3])+"</span></p>"+
-        '<p class="quote-en" style="margin-top:.5rem">“'+esc(m[0])+'”</p>'+
-        '<p class="quote-ja">'+esc(m[1])+"</p>"+
-      "</section>";
+  if(isAll){
+    statsLine = "コレクション "+totalOwned+" / "+totalAll;
+    items = '<h2 class="collection-group-title">✨ 名言'+
+        '<span class="small bold dim">'+unlocked+" / "+QUOTES.length+"</span></h2>"+
+      quoteItems();
+    if(owned.length){
+      items += '<h2 class="collection-group-title">🎬 映画セリフ'+
+          '<span class="small bold dim">'+owned.length+" / "+MOVIE_QUOTES.length+"</span></h2>"+
+        movieItems();
     }
+    if(bothComplete){
+      lockedHtml = '<div class="quote-locked">👑 名言も映画セリフもコンプリート！<br>'+
+        '<span class="small">全部で'+totalAll+"こ集めたよ</span></div>";
+    }else{
+      var remainParts = [];
+      if(unlocked < QUOTES.length) remainParts.push("名言があと"+(QUOTES.length - unlocked)+"こ");
+      if(owned.length < MOVIE_QUOTES.length) remainParts.push("セリフがあと"+(MOVIE_QUOTES.length - owned.length)+"こ");
+      lockedHtml = lockedBox("まだ見ぬ"+remainParts.join("・")+"…");
+    }
+  }else if(isMovie){
+    statsLine = "映画セリフ "+owned.length+" / "+MOVIE_QUOTES.length;
+    items = movieItems();
     lockedHtml = owned.length < MOVIE_QUOTES.length
-      ? '<div class="quote-locked">'+
-          '<span style="display:inline-flex;vertical-align:-.2em;margin-right:.35rem">'+icon("lock","icon-sm")+"</span>"+
-          "まだ見ぬセリフがあと"+(MOVIE_QUOTES.length - owned.length)+"こ…<br>"+
-          '<span class="small">'+rewardText+"<br>"+
-          "次のLevelまであと"+toNext+"問だよ ✨</span></div>"
+      ? lockedBox("まだ見ぬセリフがあと"+(MOVIE_QUOTES.length - owned.length)+"こ…")
       : '<div class="quote-locked">👑 映画セリフコンプリート！<br>'+
           '<span class="small">全部で'+MOVIE_QUOTES.length+"このセリフを集めたよ</span></div>";
   }else{
     statsLine = "名言 "+unlocked+" / "+QUOTES.length;
-    var dispIdx = displayedQuoteIndex();
-    for(var n = normal.length - 1; n >= 0; n--){
-      var i = normal[n];
-      var q = QUOTES[i];
-      var isDisp = i === dispIdx;
-      items += '<section class="card quote-item">'+
-        '<p class="small xbold dim">No.'+(i + 1)+"</p>"+
-        '<p class="quote-en" style="margin-top:.45rem">“'+esc(q[0])+'”</p>'+
-        '<p class="quote-author">— '+esc(q[2])+"</p>"+
-        '<p class="quote-ja">'+esc(q[1])+"</p>"+
-        (isDisp
-          ? '<button type="button" class="btn" disabled aria-pressed="true" '+
-              'style="margin-top:.9rem;background:linear-gradient(135deg,#f2b84b,#ff8fab)">'+
-              icon("sparkles","icon-sm")+"トップに表示中 ✨</button>"
-          : '<button type="button" class="btn btn-outline" data-act="quote-select" data-index="'+i+
-              '" aria-pressed="false" aria-label="この名言をトップに表示する: '+esc(q[0])+
-              '" style="margin-top:.9rem">トップに表示する</button>')+
-      "</section>";
-    }
+    items = quoteItems();
     lockedHtml = unlocked < QUOTES.length
-      ? '<div class="quote-locked">'+
-          '<span style="display:inline-flex;vertical-align:-.2em;margin-right:.35rem">'+icon("lock","icon-sm")+"</span>"+
-          "まだ見ぬ名言があと"+(QUOTES.length - unlocked)+"こ…<br>"+
-          '<span class="small">'+rewardText+"<br>"+
-          "次のLevelまであと"+toNext+"問だよ ✨</span></div>"
+      ? lockedBox("まだ見ぬ名言があと"+(QUOTES.length - unlocked)+"こ…")
       : '<div class="quote-locked">👑 名言コンプリート！<br>'+
           '<span class="small">全部で'+QUOTES.length+"個の名言を集めたよ</span></div>";
   }
@@ -5451,8 +5911,7 @@ function renderQuotes(tab){
     '<div class="screen-head"><button type="button" class="back-btn" data-act="home" aria-label="お部屋にもどる">'+
       icon("arrowLeft")+'</button><h1 style="font-size:1.15rem;margin:0;display:flex;align-items:center;gap:.45rem">'+
       '<span style="color:var(--star);display:inline-flex">'+icon("sparkles")+"</span>"+
-      (isMovie ? "映画セリフコレクション" : "名言コレクション")+"</h1></div>"+
-    tabs+
+      "名言コレクション</h1></div>"+
     '<section class="card" style="margin-top:1rem">'+
       '<p class="level-line" style="margin-top:0">'+
         '<span style="color:var(--star);display:inline-flex">'+icon("trophy","icon-sm")+"</span>"+
@@ -5465,7 +5924,8 @@ function renderQuotes(tab){
           ? rewardText
           : "次のLevelまであと"+toNext+"問。"+rewardText)+"</p>"+
     "</section>"+
-    items + lockedHtml +
+    tabs+
+    '<div class="collection-panel">'+items + lockedHtml+"</div>"+
   "</main>";
 }
 
@@ -5490,6 +5950,7 @@ app.addEventListener("click", function(ev){
       break;
     case "review":
       reviewBack = btn.getAttribute("data-back") || null;
+      reviewBackFilter = btn.getAttribute("data-filter") || null;
       renderReview(btn.getAttribute("data-set")); scrollTop(); break;
     case "door-color": setDoorColor(btn.getAttribute("data-color")); break;
     case "share-progress": shareProgress(); break;
@@ -5543,7 +6004,7 @@ app.addEventListener("click", function(ev){
     case "calendar": startCalendar(); break;
     case "quotes": renderQuotes(); scrollTop(); break;
     case "quotes-tab": renderQuotes(btn.getAttribute("data-tab")); break;
-    case "quote-select": selectQuote(Number(btn.getAttribute("data-index"))); break;
+    case "quote-select": selectQuote(Number(btn.getAttribute("data-index")), btn.getAttribute("data-tab")); break;
     case "flip":
       if(cardSession){ cardSession.flipped = !cardSession.flipped; renderCards(); }
       break;
@@ -5555,6 +6016,7 @@ app.addEventListener("click", function(ev){
       else if(quizSession) renderQuiz();
       break;
     }
+    case "quiz-hint": showQuizHint(btn); break;
     case "quiz-pick": pickQuiz(btn.getAttribute("data-option")); break;
     case "quiz-giveup": giveUpQuiz(); break;
     case "quiz-next": nextQuiz(); break;
