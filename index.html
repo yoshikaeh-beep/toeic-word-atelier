@@ -220,15 +220,10 @@
   .atelier-side{flex:1 1 0;min-width:0;text-align:right}
   .atelier-room{display:block;position:relative;width:100%;max-width:13.5rem;margin-left:auto}
   .atelier-room svg,.cert-room svg{display:block;width:100%;height:auto}
-  /* アトリエを押すと家具デザインを選べる。まだ選んでいない家具がある間だけ
-     小さな案内を下に出す（全部選んだら消える） */
+  /* アトリエを押すと家具デザインを選べる。ホームには案内は出さない */
   .atelier-room-btn{display:block;width:100%;text-align:right;border-radius:1rem;
     -webkit-tap-highlight-color:transparent}
   .atelier-room-btn:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-  .atelier-design-pill{display:inline-flex;align-items:center;gap:.3rem;margin-top:.45rem;
-    border-radius:999px;background:var(--accent-soft);color:var(--title);
-    padding:.28rem .75rem;font-size:.72rem;font-weight:800;line-height:1.3;
-    box-shadow:var(--shadow)}
   .atelier-new{transform-box:fill-box;transform-origin:center;
     animation:atelier-pop .8s cubic-bezier(.34,1.56,.64,1) .15s both}
   @keyframes atelier-pop{0%{transform:scale(.2);opacity:0}
@@ -4546,7 +4541,6 @@ function renderHome(){
     '<div class="level-ring-text" aria-hidden="true">'+
       '<span class="level-ring-label">Lv.</span>'+
       '<span class="level-ring-num">'+pLevel+"</span></div></div>";
-  var pendingDesigns = atelierPendingDesignKeys(pLevel).length;
   var ptHtml = '<div class="atelier-side">'+
     '<button type="button" class="atelier-room-btn" data-act="atelier-designs" '+
       'aria-label="ミニアトリエ。Level '+pLevel+
@@ -4556,9 +4550,6 @@ function renderHome(){
       '<span class="atelier-room" aria-hidden="true"'+
       (atelierHasBalcony(pLevel) ? ' style="max-width:17rem"' : "")+">"+
         miniAtelierSvg(pLevel, doorColorOf(p), 0, true)+"</span>"+
-      (pendingDesigns
-        ? '<span class="atelier-design-pill">🎨 家具デザインを選べるよ</span>'
-        : "")+
     "</button></div>";
 
   /* トップの名言は英語のみ。和訳と表示の切り替えは名言コレクションで */
