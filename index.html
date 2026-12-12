@@ -6405,8 +6405,9 @@ function blankSentence(en){
     '<span class="blank" aria-label="空欄">＿＿＿＿</span>');
 }
 function fillHeroHtml(q, color, picked, hideFlag){
+  /* レベル判定（hideFlag）では「オフィス」などのカテゴリ表示を出さない */
   return '<div class="sentence-hero"><div class="scene-row">'+
-    '<span class="scene-chip" style="background:'+color+'">'+icon("message","icon-sm")+esc(q.scene)+"</span>"+
+    (hideFlag ? "" : '<span class="scene-chip" style="background:'+color+'">'+icon("message","icon-sm")+esc(q.scene)+"</span>")+
     '<span class="small bold dim">空欄に入る単語は？</span></div>'+
     '<p class="sentence-text">'+
       (picked === null ? blankSentence(q.sentenceEn) : highlightSentence(q.sentenceEn, color))+
@@ -6421,8 +6422,9 @@ function formHeroHtml(q, color, picked, hideFlag){
     : esc(q.sentenceEn).replace("____",
         '<mark class="hl" style="background:'+color+'40;box-shadow:inset 0 -.5em 0 '+color+'59">'+
         esc(q.answer)+"</mark>");
+  /* レベル判定（hideFlag）では問題タイプの表示も出さない */
   return '<div class="sentence-hero"><div class="scene-row">'+
-    '<span class="scene-chip" style="background:'+color+'">'+icon("list","icon-sm")+"Part 5・品詞</span>"+
+    (hideFlag ? "" : '<span class="scene-chip" style="background:'+color+'">'+icon("list","icon-sm")+"Part 5・品詞</span>")+
     '<span class="small bold dim">空欄に合う形は？</span></div>'+
     '<p class="sentence-text">'+text+"</p>"+
     (!hideFlag && picked !== null ? flagButton(q.word.id, "hero") : "")+"</div>";
@@ -6503,8 +6505,9 @@ function highlightSentence(en, color){
     '<mark class="hl" style="background:'+color+'40;box-shadow:inset 0 -.5em 0 '+color+'59">$1</mark>');
 }
 function sentenceHeroHtml(q, color, picked, hideFlag){
+  /* レベル判定（hideFlag）では「オフィス」などのカテゴリ表示を出さない */
   return '<div class="sentence-hero"><div class="scene-row">'+
-    '<span class="scene-chip" style="background:'+color+'">'+icon("message","icon-sm")+esc(q.scene)+"</span>"+
+    (hideFlag ? "" : '<span class="scene-chip" style="background:'+color+'">'+icon("message","icon-sm")+esc(q.scene)+"</span>")+
     '<span class="small bold dim">ハイライトされた単語の意味は？</span></div>'+
     '<p class="sentence-text">'+highlightSentence(q.sentenceEn, color)+"</p>"+
     (!hideFlag && picked !== null && picked !== undefined ? flagButton(q.word.id, "hero") : "")+"</div>";
@@ -6517,10 +6520,10 @@ function sentenceHeroHtml(q, color, picked, hideFlag){
    3正解→ミス→3正解→ミス→4連続正解（または3回目のミス）の12問で決まる。
    ルールやミス・連続正解の回数は画面に表示せず、裏でだけ数える。
    （結果画面は数字を出さず、クリアしたレベルは「Clear!」だけを表示する）
-   問題は単語4択・文章の意味クイズ・穴埋め・品詞問題の4タイプのミックス
-   （フラッシュカードと和訳クイズは入れない）。正解したら次は別のタイプに
-   変わり、間違えたら同じタイプの別の問題が出る。タイプの順番は判定ごとに
-   シャッフルするので、4問連続正解でクリアするときは4タイプを1回ずつ解く形になる */
+   問題は単語4択→文章の意味クイズ→穴埋め→品詞問題の順に固定で出る
+   （フラッシュカードと和訳クイズは入れない）。正解・不正解にかかわらず
+   次の問題で次のタイプへ進み、品詞の次は単語4択に戻る。
+   「オフィス」などのカテゴリや問題タイプ名は画面に表示しない */
 var PLACE_STREAK = 4, PLACE_MISS_OK = 2, PLACE_MAX = 12;
 var PLACE_TYPES = ["word", "sentence", "fill", "form"];
 function placeQuestion(s){
@@ -6585,8 +6588,8 @@ function startPlacement(){
     }),
     poolPos:WORD_SETS.map(function(){ return { word:0, sentence:0, fill:0, form:0 }; }),
     usedIds:{},
-    /* 正解するたびに次のタイプへ進む。間違えたら同じタイプのまま */
-    typeOrder:shuffle(PLACE_TYPES), typeIndex:0, lastCorrect:false,
+    /* 単語4択→文章4択→穴埋め→品詞の固定順（表示はしない） */
+    typeOrder:PLACE_TYPES.slice(), typeIndex:0, lastCorrect:false,
     levelIndex:0, levelAsked:0, levelCorrect:0, levelMissed:0, streak:0,
     /* 判定を受け直して今より下の判定になっても、今のレベルのまま
        始める選択肢も残せるよう、今のレベルを覚えておく */
@@ -6791,7 +6794,7 @@ function renderPlacement(){
    ミスと連続正解の回数は裏でだけ数え、画面には出さない */
 function answerPlacement(correct){
   var s = placeSession; if(!s) return;
-  /* 正解したら次は別のタイプ、間違えたら同じタイプ（nextPlacement で切り替える） */
+  /* 次の問題では固定順で次のタイプへ進む（nextPlacement で切り替える） */
   s.lastCorrect = correct;
   s.levelAsked++;
   if(correct){
@@ -6839,8 +6842,8 @@ function nextPlacement(){
       s.streak = 0;
     }
   }
-  /* 正解したときだけ次のタイプへ。レベルを上がった直後も別のタイプになる */
-  if(s.lastCorrect) s.typeIndex++;
+  /* 正解・不正解にかかわらず、単語4択→文章4択→穴埋め→品詞の順で次へ */
+  s.typeIndex++;
   s.picked = null;
   s.gaveUp = false;
   s.pending = null;
