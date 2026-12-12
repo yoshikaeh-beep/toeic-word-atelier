@@ -508,6 +508,9 @@
   .book-en{display:block;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .book-ja{display:block;font-size:.88rem;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .book-example{padding:0 1rem .85rem}
+  .book-marks{display:flex;align-items:center;gap:.3rem;flex-shrink:0}
+  .wrong-mark{display:inline-flex;color:var(--ng-text)}
+  .wrong-mark .icon{width:.95rem;height:.95rem}
   .level-stars{display:flex;gap:.1rem;flex-shrink:0}
   .level-stars .icon{width:.9rem;height:.9rem}
 
@@ -924,6 +927,24 @@ function levelOf(wordId){
   return row ? row.level : 0;
 }
 function isFlagged(wordId){ return myData().flagged.indexOf(wordId) !== -1; }
+/* チェック・間違えた単語：チェックした単語と、間違えた単語を同じリストで見る。
+   間違えた単語は「間違えたことがあって、まだおぼえていない」単語で、
+   おぼえたら自動でリストから外れる。チェックした単語は自分で外すまで残る。
+   記録の形式は今まで通り（flagged 配列と progress の wrong 回数から出す） */
+function wrongCountOf(wordId){
+  var row = myData().progress[wordId];
+  return row ? (row.wrong || 0) : 0;
+}
+function isWrongWord(wordId){
+  return wrongCountOf(wordId) > 0 && levelOf(wordId) < MASTERED_LEVEL;
+}
+function isCheckWrong(wordId){ return isFlagged(wordId) || isWrongWord(wordId); }
+function checkWrongWords(){
+  return ALL_WORDS.filter(function(w){ return isCheckWrong(w.id); });
+}
+function wrongWordCount(){
+  return ALL_WORDS.filter(function(w){ return isWrongWord(w.id); }).length;
+}
 
 /* ===== 今のレベル（レベル判定で決めた開始レベル） =====
    data.startLevel にセットID（"set1"〜"set4"）を保存する追加項目で、
@@ -1420,10 +1441,9 @@ function miniAtelierSvg(level, color, highlightLevel){
     '<g clip-path="url(#'+clipId+')">'+
     '<rect x="0" y="0" width="320" height="134" fill="#ffffff"/>'+
     '<rect x="0" y="0" width="320" height="134" fill="'+c+'" opacity="'+tint+'"/>'+
-    '<rect x="0" y="134" width="320" height="56" fill="#f6ecdd"/>'+
-    '<path d="M40 134 L16 190 M110 134 L96 190 M180 134 L176 190 M250 134 L256 190" '+
-      'stroke="#e7d6bd" stroke-width="2"/>'+
-    '<rect x="0" y="128" width="320" height="6" fill="#efe6d8"/>'+
+    /* 床は白。壁との境目の巾木だけ、うっすらグレーを残す */
+    '<rect x="0" y="134" width="320" height="56" fill="#ffffff"/>'+
+    '<rect x="0" y="128" width="320" height="6" fill="#eeeeee"/>'+
     body + sparkles +
     "</g>"+
     '<rect x="1" y="1" width="318" height="188" rx="15" fill="none" '+
@@ -2359,8 +2379,8 @@ function levelBtnsHtml(info){
 
 /* ===== 今日のおすすめ =====
    トップに1つだけ置くボタン。記録から今日やる練習を1つ選んで、理由を一言添える。
-   優先順位：初めてならレベル判定 → チェックした単語が多い日はその復習 →
-   苦手が多い日は苦手復習 → それ以外は一番長くやっていない練習（日替わりで回る）。
+   優先順位：初めてならレベル判定 → チェック・間違えた単語が多い日はその復習 →
+   それ以外は一番長くやっていない練習（日替わりで回る）。
    その日に終わらせた復習は後回しになるので、終わると次のおすすめに変わる。
    modeLog（練習ごとの最後に終わらせた日）は追加項目で、既存の記録形式はそのまま。 */
 var RECOMMEND_MODES = [
@@ -2405,17 +2425,13 @@ function todayRecommendation(info){
              grad:"linear-gradient(135deg,#a78bfa,#ff8fab)",
              reason:"まずは今のレベルをチェックしよう", scopeLabel:null };
   }
-  if(data.flagged.length >= 5 && modeDaysAgo("flagged") > 0){
-    return { key:"flagged", title:"チェックした単語の復習", icon:"bookmark",
+  /* チェックが5語以上、または間違えた単語が20語以上たまっていたら、その復習 */
+  if((data.flagged.length >= 5 || wrongWordCount() >= 20) &&
+     modeDaysAgo("checkwrong") > 0){
+    return { key:"checkwrong", title:"チェック・間違えた単語の復習", icon:"bookmark",
              grad:"linear-gradient(135deg,#f7b955,#f08a4b)",
-             reason:"チェックした単語が "+data.flagged.length+" 語あるよ。自信をつけよう",
-             scopeLabel:null };
-  }
-  var weakCount = deckFor("review").length;
-  if(weakCount >= 20 && modeDaysAgo("weak") > 0){
-    return { key:"weak", title:"苦手復習", icon:"rotate",
-             grad:"linear-gradient(135deg,#ff8fab,#f76d9b)",
-             reason:"まだ覚えていない単語が "+weakCount+" 語あるよ",
+             reason:"チェック・間違えた単語が "+checkWrongWords().length+
+                    " 語あるよ。自信をつけよう",
              scopeLabel:null };
   }
   /* 一番長くやっていない練習。同点なら日替わりで順番を回して選ぶ */
@@ -2438,8 +2454,7 @@ function startRecommendation(){
   var rec = todayRecommendation(scopeInfo());
   var scope = practiceScope();
   if(rec.key === "placement"){ startPlacement(); return; }
-  if(rec.key === "flagged"){ startQuiz("flagged"); return; }
-  if(rec.key === "weak"){ startQuiz("review"); return; }
+  if(rec.key === "checkwrong"){ startQuiz("checkwrong"); return; }
   if(rec.key === "cards"){ startCards(scope); return; }
   if(rec.key === "quiz"){ startQuiz(scope); return; }
   startSentence(scope, rec.key);
@@ -2458,20 +2473,13 @@ function renderCategory(cat){
   var desc = isWord
     ? "単語そのものを覚える練習だよ。やりたいものをタップしてね。"
     : "文章の中で単語を使う練習だよ。やりたいものをタップしてね。";
-  var weakCount = isWord ? deckFor("review").length : 0;
   var rows = isWord ? [
     { act:"book", icon:"book", grad:"linear-gradient(135deg,#f2b84b,#f7cd6b)",
       title:"単語帳", sub:info.label+"の単語を一覧で見る" },
     { act:"cards", icon:"image", grad:"linear-gradient(135deg,#ff8fab,#ffb26b)",
       title:"イメージフラッシュカード", sub:"絵文字が手がかり ・ 10枚" },
     { act:"quiz", icon:"list", grad:"linear-gradient(135deg,#a78bfa,#7cc4ff)",
-      title:"単語クイズ", sub:"意味を4択で答える ・ 1回10問" },
-    { act:"review", set:"review", back:"category-word", icon:"rotate",
-      grad:"linear-gradient(135deg,#ff8fab,#f76d9b)",
-      title:"苦手復習",
-      sub:weakCount > 0
-        ? "まだ覚えていない "+weakCount+" 語 ・ カード／クイズ"
-        : "苦手な単語は今はありません 🎉" }
+      title:"単語クイズ", sub:"意味を4択で答える ・ 1回10問" }
   ] : [
     { act:"sentence", mode:"meaning", icon:"message",
       grad:"linear-gradient(135deg,#4fd1a5,#6ec6ff)",
@@ -2521,7 +2529,7 @@ function renderHome(){
   var data = p.data;
   var per = perSetProgress();
   var mastered = per.reduce(function(n, s){ return n + s.mastered; }, 0);
-  var flaggedCount = data.flagged.length;
+  var checkWrongCount = checkWrongWords().length;
   var isFresh = Object.keys(data.progress).length === 0 && data.quizzes.length === 0;
   var curIdx = currentLevelIndex();
   var curSet = WORD_SETS[curIdx];
@@ -2611,15 +2619,16 @@ function renderHome(){
     '<span class="quote-author">— '+esc(dispQuote[2])+"</span>"+
     "</button>";
 
-  /* 苦手復習は「単語」の中、チェック復習は「チェックした単語」ページの
-     「復習スタート！」から。トップの下メニューはすっきりさせる */
+  /* チェックした単語と間違えた単語は「チェック・間違い」ボタンにまとめて、
+     そのページの一覧と「復習スタート！」から見られるようにする */
   var menu = '<nav class="menu-grid" aria-label="メニュー">'+
     '<button type="button" class="menu-btn" data-act="calendar">'+
       '<span class="menu-icon" style="color:#e8a93d">'+icon("calendar")+'</span><span class="menu-label">カレンダー</span></button>'+
-    '<button type="button" class="menu-btn" data-act="book" data-filter="flagged">'+
-      '<span class="menu-icon" style="color:'+FLAG_COLOR+'">'+icon("bookmark")+'</span><span class="menu-label">チェックした単語</span>'+
-      (flaggedCount > 0 ?
-        '<span class="menu-badge" style="background:'+FLAG_COLOR+'">'+flaggedCount+" 語</span>" : "")+
+    '<button type="button" class="menu-btn" data-act="book" data-filter="checkwrong" '+
+      'aria-label="チェック・間違えた単語を見る">'+
+      '<span class="menu-icon" style="color:'+FLAG_COLOR+'">'+icon("bookmark")+'</span><span class="menu-label">チェック・間違い</span>'+
+      (checkWrongCount > 0 ?
+        '<span class="menu-badge" style="background:'+FLAG_COLOR+'">'+checkWrongCount+" 語</span>" : "")+
       "</button>"+
     '<button type="button" class="menu-btn" data-act="placement">'+
       '<span class="menu-icon" style="color:#9380dd">'+icon("target")+'</span><span class="menu-label">レベル判定</span>'+
@@ -2730,78 +2739,65 @@ function renderHome(){
   "</main>";
 }
 
-/* ===== 苦手・チェック単語の復習 =====
-   苦手復習は「単語」の中から、チェック復習は「チェックした単語」ページの
-   「復習スタート！」から入る。ここでカード／クイズを選ぶ。
-   reviewBack は来た場所（戻るボタン用） */
+/* ===== チェック・間違えた単語の復習 =====
+   「チェック・間違い」ページの「復習スタート！」から入る。
+   ここでカード／クイズを選ぶ。reviewBack は来た場所（戻るボタン用） */
 var reviewBack = null;
 function renderReview(setId){
   var p = me(); if(!p) return;
-  var isFlagged = setId === "flagged";
-  var title = isFlagged ? "チェックした単語を復習" : "苦手な単語を復習";
-  var color = isFlagged ? FLAG_COLOR : "var(--accent)";
-  var count = deckFor(setId).length;
-  var desc = isFlagged
-    ? "正解したけど自信がなかった単語だよ。もう一度やって、自信をつけよう。"
-    : "まだ「おぼえた！」になっていない単語だよ。もう一度チャレンジしよう。";
+  var count = deckFor("checkwrong").length;
+  var checkedCount = myData().flagged.length;
+  var wrongCount = wrongWordCount();
   var rows;
   if(count === 0){
     rows = '<p class="center bold" style="margin-top:2rem;line-height:1.8">'+
-      (isFlagged ? "チェックした単語は今はありません 🎉"
-                 : "苦手な単語は今はありません 🎉")+"</p>";
+      "チェック・間違えた単語は今はありません 🎉</p>";
   }else{
     rows = '<div class="pick-list">'+
-      '<button type="button" class="pick-row" data-act="cards" data-set="'+setId+'">'+
+      '<button type="button" class="pick-row" data-act="cards" data-set="checkwrong">'+
         '<span class="pick-icon" style="color:#dd7ba3">'+icon("image")+"</span>"+
         '<span class="pick-main"><span class="pick-title">イメージフラッシュカードで復習</span>'+
         '<span class="pick-sub">'+count+" 語 ・ 絵文字が手がかり ・ 10枚</span></span>"+
         '<span class="pick-chev">'+icon("chevR")+"</span></button>"+
-      '<button type="button" class="pick-row" data-act="quiz" data-set="'+setId+'">'+
+      '<button type="button" class="pick-row" data-act="quiz" data-set="checkwrong">'+
         '<span class="pick-icon" style="color:#9380dd">'+icon("list")+"</span>"+
         '<span class="pick-main"><span class="pick-title">クイズで復習</span>'+
         '<span class="pick-sub">'+count+" 語 ・ 意味を4択で答える ・ 1回10問</span></span>"+
         '<span class="pick-chev">'+icon("chevR")+"</span></button>"+
       "</div>";
   }
-  var backBtn = reviewBack === "book-flagged"
-    ? '<button type="button" class="back-btn" data-act="book" data-filter="flagged"'+
+  var backBtn = reviewBack === "book-checkwrong"
+    ? '<button type="button" class="back-btn" data-act="book" data-filter="checkwrong"'+
       (bookState && bookState.scope ? ' data-scope="'+bookState.scope+'"' : "")+
       (bookState && bookState.backCat ? ' data-cat="'+bookState.backCat+'"' : "")+
-      ' aria-label="チェックした単語にもどる">'+icon("arrowLeft")+"</button>"
-    : reviewBack === "category-word"
-    ? '<button type="button" class="back-btn" data-act="category" data-cat="word" '+
-      'aria-label="単語にもどる">'+icon("arrowLeft")+"</button>"
+      ' aria-label="チェック・間違えた単語にもどる">'+icon("arrowLeft")+"</button>"
     : '<button type="button" class="back-btn" data-act="home" aria-label="お部屋にもどる">'+
       icon("arrowLeft")+"</button>";
   app.innerHTML = "<main>"+
     '<div class="screen-head">'+backBtn+
       '<h1 style="font-size:1.3rem;margin:0;display:flex;align-items:center;gap:.5rem">'+
-      '<span style="color:'+color+';display:inline-flex">'+
-      icon(isFlagged ? "bookmark" : "rotate")+"</span>"+
-      title+"</h1></div>"+
-    '<p class="dim bold" style="margin-top:.9rem;font-size:.92rem;line-height:1.75">'+desc+"</p>"+
+      '<span style="color:'+FLAG_COLOR+';display:inline-flex">'+
+      icon("bookmark")+"</span>"+
+      "チェック・間違えた単語を復習</h1></div>"+
+    '<p class="dim bold" style="margin-top:.9rem;font-size:.92rem;line-height:1.75">'+
+      "チェックした単語 "+checkedCount+" 語と、間違えた単語 "+wrongCount+
+      " 語だよ。もう一度やって、自信をつけよう。"+
+      "間違えた単語は、おぼえたらリストから消えるよ。</p>"+
     rows+
   "</main>";
 }
 
 /* ===== カード・クイズ共通 ===== */
 function deckFor(setId){
-  var data = myData();
-  if(setId === "review"){
-    return ALL_WORDS.filter(function(w){
-      return data.progress[w.id] && levelOf(w.id) < MASTERED_LEVEL;
-    });
-  }
-  if(setId === "flagged"){
-    return ALL_WORDS.filter(function(w){ return isFlagged(w.id); });
+  if(setId === "checkwrong"){
+    return checkWrongWords();
   }
   if(setId === "all") return ALL_WORDS.slice();
   var set = WORD_SETS.filter(function(s){ return s.id === setId; })[0];
   return set ? set.words : [];
 }
 function deckColor(setId, kind){
-  if(setId === "review") return "#dd7ba3";
-  if(setId === "flagged") return FLAG_COLOR;
+  if(setId === "checkwrong") return FLAG_COLOR;
   if(setId === "all") return themeBtnColor();
   var set = WORD_SETS.filter(function(s){ return s.id === setId; })[0];
   return set ? set.color : "#dd7ba3";
@@ -2814,8 +2810,7 @@ function deckTitle(setId, kind){
     var set = WORD_SETS.filter(function(s){ return s.id === setId; })[0];
     return label + (set ? "（"+set.targetScore+"点レベル）" : "");
   }
-  if(setId === "review") return kind === "cards" ? "イメージフラッシュカード・苦手" : "苦手リトライ（クイズ）";
-  if(setId === "flagged") return kind === "cards" ? "イメージフラッシュカード・チェック" : "あやしい単語（クイズ）";
+  if(setId === "checkwrong") return kind === "cards" ? "イメージフラッシュカード・チェック・間違い" : "チェック・間違えた単語（クイズ）";
   if(setId === "all") return kind === "cards" ? "イメージフラッシュカード・All" : "4択クイズ（All・全レベル）";
   var ownSet = WORD_SETS.filter(function(s){ return s.id === setId; })[0];
   if(kind === "cards") return "イメージフラッシュカード" + (ownSet ? "・"+ownSet.targetScore+"点" : "");
@@ -2839,7 +2834,7 @@ function flagButton(wordId){
   var on = isFlagged(wordId);
   return '<button type="button" class="flag-btn'+(on ? " on" : "")+'" data-act="flag" data-id="'+wordId+
     '" aria-pressed="'+on+'">'+bookmarkIcon(on, on ? "#ffffff" : FLAG_COLOR)+
-    (on ? "チェック済み（あやしい単語リスト入り）" : "正解でも自信がなかったらチェック")+"</button>";
+    (on ? "チェック済み（チェック・間違いリスト入り）" : "正解でも自信がなかったらチェック")+"</button>";
 }
 function makeOptions(word){
   var set = SET_OF_WORD[word.id];
@@ -3514,8 +3509,7 @@ function answerCard(ok){
   if(ok) s.known++;
   /* 最後の1枚まで終わったら「今日のおすすめ」用にやった日を記録する */
   if(s.index + 1 >= s.deck.length){
-    recordModePlay(s.setId === "review" ? "weak"
-                 : s.setId === "flagged" ? "flagged" : "cards");
+    recordModePlay(s.setId === "checkwrong" ? "checkwrong" : "cards");
   }
   s.flipped = false;
   renderCards();
@@ -3700,7 +3694,7 @@ function pickQuiz(option){
   renderQuiz();
 }
 /* 「わからない😭」：不正解として記録し、正解と解説を表示する。
-   あやしい単語リストにも入れて後で復習できるようにする
+   チェック・間違いリストにも入れて後で復習できるようにする
    （解説の下のチェックボタンでその場で外せる） */
 function giveUpQuiz(){
   var s = quizSession; if(!s || s.picked !== null) return;
@@ -3727,7 +3721,7 @@ function nextQuiz(){
                             playedAt:new Date().toISOString() });
       /* 「今日のおすすめ」用に、終わらせた練習と日を記録する（保存もここで） */
       recordModePlay(s.mode === "word"
-        ? (s.setId === "review" ? "weak" : s.setId === "flagged" ? "flagged" : "quiz")
+        ? (s.setId === "checkwrong" ? "checkwrong" : "quiz")
         : s.mode === "sentence" ? "meaning" : s.mode);
       saveDB();
     }
@@ -3739,7 +3733,7 @@ function nextQuiz(){
    TOEICによく出る場面（メール・お知らせ・会議・旅行など）の文章の中で、
    ハイライトされた単語（*...* で囲んだ部分）の意味を4択で答える。
    各行: [単語ID, 場面, 文章(英), 文章(和)]。単語IDは既存の単語データと共通なので、
-   正解・不正解はその単語の記録（おぼえた数・カレンダー・あやしい単語）に反映される。 */
+   正解・不正解はその単語の記録（おぼえた数・カレンダー・チェック・間違えた単語）に反映される。 */
 var SENTENCE_BANK = {
 set1: [
 ["set1-1","メール","I would like to make an *appointment* with Dr. Lee for next Tuesday morning.","来週火曜日の午前中にリー先生との予約を取りたいです。"],
@@ -4726,11 +4720,11 @@ function confirmPlacementStart(){
 /* ===== 単語帳 ===== */
 var BOOK_FILTERS = [
   { key:"all", label:"全部" }, { key:"mastered", label:"おぼえた！" },
-  { key:"learning", label:"まだ・勉強中" }, { key:"flagged", label:"チェックした単語" }
+  { key:"learning", label:"まだ・勉強中" }, { key:"checkwrong", label:"チェック・間違い" }
 ];
 function renderBook(){
   var filter = bookState.filter;
-  /* 単語カテゴリから開いたら選んだ範囲だけ。メニューのチェック単語は全レベル */
+  /* 単語カテゴリから開いたら選んだ範囲だけ。メニューのチェック・間違いは全レベル */
   var scopeSets = (bookState.scope && bookState.scope !== "all")
     ? WORD_SETS.filter(function(s){ return s.id === bookState.scope; })
     : WORD_SETS;
@@ -4742,7 +4736,7 @@ function renderBook(){
       var level = levelOf(w.id);
       if(filter === "mastered") return level >= MASTERED_LEVEL;
       if(filter === "learning") return level < MASTERED_LEVEL;
-      if(filter === "flagged") return isFlagged(w.id);
+      if(filter === "checkwrong") return isCheckWrong(w.id);
       return true;
     }) };
   }).filter(function(g){ return g.words.length > 0; });
@@ -4751,7 +4745,7 @@ function renderBook(){
   if(groups.length === 0){
     body = '<p class="center bold dim" style="margin-top:2.5rem;line-height:1.8">'+
       (filter === "mastered" ? "まだ「おぼえた！」の単語はありません。ゲームで遊んで増やそう！"
-        : filter === "flagged" ? "チェックした単語はまだありません。クイズやイメージフラッシュカードで「自信がなかったらチェック」を押すと、ここに集まります。"
+        : filter === "checkwrong" ? "チェック・間違えた単語はまだありません。クイズで間違えたり、「自信がなかったらチェック」を押すと、ここに集まります。"
         : "表示する単語がありません。")+"</p>";
   }else{
     body = groups.map(function(g){
@@ -4761,11 +4755,19 @@ function renderBook(){
         var stars = [1,2,3].map(function(i){
           return starIcon(i <= level, g.set.color);
         }).join("");
+        var flagged = isFlagged(w.id);
+        var wrong = isWrongWord(w.id);
+        var markLabel = flagged && wrong ? "（チェックした単語・間違えた単語）"
+          : flagged ? "（チェックした単語）" : wrong ? "（間違えた単語）" : "";
         return '<div class="book-row"><button type="button" class="book-btn" data-act="book-toggle" data-id="'+w.id+
-          '" aria-expanded="'+open+'" aria-label="'+esc(w.en)+" の例文を"+(open ? "閉じる" : "見る")+'">'+
+          '" aria-expanded="'+open+'" aria-label="'+esc(w.en)+markLabel+" の例文を"+(open ? "閉じる" : "見る")+'">'+
           '<span class="book-main"><span class="book-en">'+esc(w.en)+'</span>'+
           '<span class="book-ja">'+esc(w.ja)+"</span></span>"+
-          (isFlagged(w.id) ? bookmarkIcon(true, FLAG_COLOR) : "")+
+          ((flagged || wrong)
+            ? '<span class="book-marks" aria-hidden="true">'+
+              (flagged ? bookmarkIcon(true, FLAG_COLOR) : "")+
+              (wrong ? '<span class="wrong-mark">'+icon("x")+"</span>" : "")+"</span>"
+            : "")+
           '<span class="level-stars" aria-label="'+(level >= MASTERED_LEVEL ? "おぼえた" : "定着度 "+level+"/3")+'">'+
             stars+"</span></button>"+
           (open ? '<div class="pop-in book-example"><p class="small bold" style="line-height:1.7">'+esc(w.exampleEn)+
@@ -4778,17 +4780,26 @@ function renderBook(){
         '<div class="book-list">'+rows+"</div></section>";
     }).join("");
   }
-  /* チェックした単語のページでは、上の方に大きな「復習スタート！」を置く。
-     押すとカード／クイズを選んでチェック単語の復習が始まる */
-  var flaggedTotal = filter === "flagged" ? deckFor("flagged").length : 0;
-  var reviewStart = flaggedTotal > 0
+  /* チェック・間違えた単語のページでは、上の方に大きな「復習スタート！」を置く。
+     押すとカード／クイズを選んで、チェックと間違えた単語まとめて復習が始まる */
+  var checkWrongTotal = filter === "checkwrong" ? deckFor("checkwrong").length : 0;
+  var reviewStart = checkWrongTotal > 0
     ? '<button type="button" class="big-btn review-start" data-act="review" '+
-      'data-set="flagged" data-back="book-flagged" '+
+      'data-set="checkwrong" data-back="book-checkwrong" '+
       'style="background:linear-gradient(135deg,#f08a4b,#f2762e)">'+
       '<span class="big-icon">'+icon("bookmark")+"</span>"+
       '<span class="big-text"><span class="big-title">復習スタート！</span>'+
-      '<span class="big-sub">'+flaggedTotal+' 語 ・ カード／クイズで復習</span></span>'+
+      '<span class="big-sub">チェック '+myData().flagged.length+" 語・間違えた "+
+        wrongWordCount()+' 語 ・ カード／クイズで復習</span></span>'+
       '<span class="big-chev">'+icon("chevR")+"</span></button>"
+    : "";
+  /* 一覧のマークの説明（しおり＝チェック、×＝間違えた） */
+  var markLegend = filter === "checkwrong" && checkWrongTotal > 0
+    ? '<p class="small dim bold" style="margin-top:1rem;display:flex;align-items:center;'+
+      'gap:.35rem;flex-wrap:wrap;line-height:1.7">'+
+      bookmarkIcon(true, FLAG_COLOR)+"<span>チェックした単語</span>"+
+      '<span class="wrong-mark" style="margin-left:.6rem">'+icon("x")+"</span>"+
+      "<span>間違えた単語（おぼえたら消えるよ）</span></p>"
     : "";
   app.innerHTML = "<main>"+
     '<div class="screen-head"><button type="button" class="back-btn" '+
@@ -4796,7 +4807,7 @@ function renderBook(){
       (bookState.backCat ? ' data-cat="'+bookState.backCat+'"' : "")+
       ' aria-label="'+(bookState.backCat ? "単語にもどる" : "お部屋にもどる")+'">'+
       icon("arrowLeft")+'</button><h1 style="font-size:1.15rem;margin:0">'+
-      (filter === "flagged" ? "チェックした単語" : "単語帳")+"</h1>"+
+      (filter === "checkwrong" ? "チェック・間違えた単語" : "単語帳")+"</h1>"+
       (scopeLabel
         ? '<span class="scope-chip" style="background:'+
           (bookState.scope === "all" ? themeBtnColor() : scopeSets[0].color)+'">'+scopeLabel+"</span>"
@@ -4805,7 +4816,7 @@ function renderBook(){
       BOOK_FILTERS.map(function(f){
         return '<button type="button" class="filter-chip" data-act="book-filter" data-filter="'+f.key+
           '" aria-pressed="'+(filter === f.key)+'">'+f.label+"</button>";
-      }).join("")+"</div>"+reviewStart+body+"</main>";
+      }).join("")+"</div>"+reviewStart+markLegend+body+"</main>";
 }
 
 /* ===== おぼえたカレンダー ===== */
