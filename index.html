@@ -270,24 +270,19 @@
   .big-btns.two .big-icon .icon{width:1.5rem;height:1.5rem}
   .big-btns.two .big-text{flex:none}
   .big-btns.two .big-title{font-size:1.4rem}
-  /* 今日のおすすめ：単語と文章の真ん中に重なる◆形のシンプルボタンだけ。
-     解説や理由の一行は出さない。◆は背景の四角を45度回して作り、
-     中のアイコンと文字は回さないので水平に読める */
+  /* 今日のおすすめ：単語と文章の真ん中に重なる丸いシンプルボタンだけ。
+     解説や理由の一行は出さない */
   .recommend-circle{position:absolute;left:50%;top:50%;z-index:2;
     transform:translate(-50%,-50%);
-    width:5.2rem;height:5.2rem;min-height:5.2rem;border-radius:1rem;
-    background:transparent;color:var(--title);
+    width:4.9rem;height:4.9rem;min-height:4.9rem;border-radius:50%;
+    background:var(--surface);color:var(--title);
+    border:2px solid var(--accent-soft);
+    box-shadow:0 0 0 4px var(--bg),var(--shadow-lg);
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     gap:.08rem;font-size:.78rem;font-weight:800;line-height:1.2}
-  .recommend-circle::before{content:"";position:absolute;inset:.55rem;
-    transform:rotate(45deg);border-radius:1.05rem;
-    background:var(--surface);border:2px solid var(--accent-soft);
-    box-shadow:0 0 0 4px var(--bg),var(--shadow-lg)}
-  .recommend-circle>*{position:relative;z-index:1}
   .recommend-circle .icon{width:1.15rem;height:1.15rem;color:var(--star)}
   .recommend-circle:active{transform:translate(-50%,-50%) scale(.94)}
-  .recommend-circle:focus-visible{outline:none}
-  .recommend-circle:focus-visible::before{outline:3px solid var(--accent);outline-offset:3px}
+  .recommend-circle:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
   .placement-card{margin-top:1.25rem;border-radius:1.5rem;padding:1.25rem;box-shadow:var(--shadow);
     background:linear-gradient(135deg,var(--surface-alt) 0%,var(--accent-soft) 100%);color:var(--text)}
   /* 全体のトーンは少しパステル寄りに。虹色アクセントだけはスモーキーにせず、
