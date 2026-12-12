@@ -103,14 +103,14 @@
   .color-dot[aria-pressed="true"]{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--dim);transform:scale(1.1)}
 
   /* home */
-  /* ホームの並びは 名言→虹の線→タイトル→お部屋の名前（右にミニアトリエ）→進捗カード。
+  /* ホームの並びは 名言→虹の線→タイトル→お部屋の名前→進捗カード。
+     ミニアトリエは進捗カードの中、数字の右に少し横長で小さめに置く。
      タイトルはドアページと同じ文字組みで中くらいの大きさ。
      名言を上に置くぶん、まわりの余白は詰めて全体が下に押されないようにする */
   .home-title{display:block;width:100%;margin-top:.8rem;padding:.15rem .5rem 0}
   .home-title .door-title-toeic{font-size:.72rem;letter-spacing:.38em;padding-left:.38em}
   .home-title .door-title-main{margin-top:.2rem;font-size:clamp(1.7rem,7.5vw,2.1rem)}
-  /* 「○○'s Room」の行は進捗カードの枠の外。左に名前とメッセージ、
-     右のスペースにミニアトリエを小さく置く */
+  /* 「○○'s Room」の行は進捗カードの枠の外に、名前とメッセージだけ置く */
   .home-head{display:flex;align-items:center;gap:.65rem;min-width:0;
     margin-top:1.05rem;padding:0 .3rem}
   .home-head-text{flex:1 1 auto;min-width:0}
@@ -130,8 +130,11 @@
     width:.74rem;height:.74rem;border-radius:999px;background:rgba(255,255,255,.92);
     display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow)}
   .avatar-door-knob .icon{width:.42rem;height:.42rem}
-  /* 進捗カードの中は「覚えた単語」→数字→レベルボタン→バーの縦並びだけ */
-  .mastered-label{display:flex;align-items:center;gap:.4rem;
+  /* 進捗カードの上段は左に「覚えた単語」と数字、右にミニアトリエを少し横長で小さめに。
+     下にレベルボタンとバーが続く */
+  .mastered-row{display:flex;align-items:center;gap:.9rem}
+  .mastered-main{flex:0 0 auto}
+  .mastered-label{display:flex;align-items:center;gap:.4rem;white-space:nowrap;
     font-size:.85rem;font-weight:700;color:var(--dim)}
   .mastered-num{line-height:1.1;white-space:nowrap}
   .mastered-big{font-size:3rem;font-weight:800;color:var(--text)}
@@ -140,10 +143,12 @@
     padding-bottom:.3rem;max-width:11rem}
   .level-side-main{display:flex;align-items:center;justify-content:flex-end;gap:.35rem;
     font-size:1.08rem;font-weight:800;line-height:1.25;white-space:nowrap}
-  /* ミニアトリエ：お部屋の名前の行の右のスペースに、前と同じくらい小さく置く。
+  /* ミニアトリエ：進捗カードの中、数字の右に置く。
+     右寄せで少し小さく横長に。グレーの枠は無しで、壁は薄い
+     テーマカラー、床は薄いグレー。数字が長くなったらアトリエ側が縮む。
      Levelが上がるごとに家具が増える */
-  .atelier-side{flex:0 0 auto;width:min(8.5rem,42%);margin-left:auto;text-align:right}
-  .atelier-room{position:relative;width:100%}
+  .atelier-side{flex:1 1 0;min-width:0;text-align:right}
+  .atelier-room{position:relative;width:86%;margin-left:auto}
   .atelier-room svg,.cert-room svg{display:block;width:100%;height:auto}
   .atelier-level-badge{position:absolute;top:.35rem;right:.35rem;display:flex;align-items:center;
     gap:.28rem;background:rgba(255,255,255,.94);color:#4c4c54;border-radius:999px;
@@ -1427,10 +1432,14 @@ function atelierItemNames(level){
   return names;
 }
 var atelierSvgSeq = 0;
-function miniAtelierSvg(level, color, highlightLevel){
+/* wide のときは左右に壁を少し広げて、お部屋を横長にする（ホーム用）。
+   高さは赤枠で示してもらったくらいまで詰めて、家具ごと縦に少しだけ縮める */
+function miniAtelierSvg(level, color, highlightLevel, wide){
+  var vx = wide ? -16 : 0, vy = wide ? 6 : 0;
+  var vw = wide ? 352 : 320, vh = wide ? 154 : 190;
+  var sceneTransform = wide ? ' transform="translate(0 6) scale(1 0.865) translate(0 -6)"' : "";
   var c = normalizeDoorColor(color || "#8ecfff");
   var clipId = "atelier-clip-" + (++atelierSvgSeq);
-  var tint = (0.03 + Math.min(level, 14) * 0.01).toFixed(2);
   var items = ATELIER_ITEMS.filter(function(it){ return it.level <= level; })
     .slice().sort(function(a, b){ return a.z - b.z; });
   var body = items.map(function(it){
@@ -1452,21 +1461,19 @@ function miniAtelierSvg(level, color, highlightLevel){
       sparkles = '<g class="atelier-new">' + sparkles + "</g>";
     }
   }
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="380" '+
-    'viewBox="0 0 320 190" aria-hidden="true" focusable="false">'+
-    '<defs><clipPath id="'+clipId+'"><rect x="0" y="0" width="320" height="190" rx="16"/>'+
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+(vw * 2)+'" height="'+(vh * 2)+'" '+
+    'viewBox="'+vx+" "+vy+" "+vw+" "+vh+'" aria-hidden="true" focusable="false">'+
+    '<defs><clipPath id="'+clipId+'"><rect x="'+vx+'" y="'+vy+'" width="'+vw+
+      '" height="'+vh+'" rx="16"/>'+
     "</clipPath></defs>"+
-    '<g clip-path="url(#'+clipId+')">'+
-    '<rect x="0" y="0" width="320" height="134" fill="#ffffff"/>'+
-    '<rect x="0" y="0" width="320" height="134" fill="'+c+'" opacity="'+tint+'"/>'+
-    /* 床は白。壁との境目の巾木だけ、うっすらグレーを残す */
-    '<rect x="0" y="134" width="320" height="56" fill="#ffffff"/>'+
-    '<rect x="0" y="128" width="320" height="6" fill="#eeeeee"/>'+
+    '<g clip-path="url(#'+clipId+')"><g'+sceneTransform+'>'+
+    /* グレーの枠は無しで、壁と床に薄い色だけつける。
+       壁も床もドアの色（テーマカラー）で統一し、床だけ少し濃いめにして、
+       境目の仕切り線は引かない（色の濃さの切り替わりだけで分ける） */
+    '<rect x="-20" y="-12" width="360" height="144" fill="'+c+'" opacity=".10"/>'+
+    '<rect x="-20" y="132" width="360" height="70" fill="'+c+'" opacity=".20"/>'+
     body + sparkles +
-    "</g>"+
-    '<rect x="1" y="1" width="318" height="188" rx="15" fill="none" '+
-      'stroke="#5a5046" stroke-opacity=".14" stroke-width="2"/>'+
-    "</svg>";
+    "</g></g></svg>";
 }
 /* 共有画像用に、お部屋のSVGを画像として読み込む */
 function loadAtelierImage(level, color, cb){
@@ -2177,7 +2184,7 @@ function drawShareImageInner(done, roomImg, roomLevel){
     /* ミニアトリエとLevelバッジ（ホームと同じ見た目） */
     var levelText = "Level " + roomLevel;
     if(roomImg){
-      var roomW = 288, roomH = 171;
+      var roomW = 270, roomH = 160;
       var roomX = ix + iw - roomW, roomY = cy;
       ctx.drawImage(roomImg, roomX, roomY, roomW, roomH);
       ctx.font = font(800, 30);
@@ -2623,13 +2630,13 @@ function renderHome(){
       '👑 990点セットまで全部おぼえたよ！コンプリート！</p>';
   }
 
-  /* ミニアトリエはお部屋の名前の行の右のスペースに小さく。
+  /* ミニアトリエは進捗カードの中、数字の右に少し横長で小さめに。
      Levelが上がるごとに家具が増えていく */
   var nextItemIn = 100 - (pt % 100);
   var ptHtml = '<div class="atelier-side">'+
     '<div class="atelier-room" role="img" aria-label="ミニアトリエ。Level '+pLevel+
       " のお部屋で、家具は"+atelierItemNames(pLevel).join("・")+'です">'+
-      miniAtelierSvg(pLevel, doorColorOf(p), 0)+
+      miniAtelierSvg(pLevel, doorColorOf(p), 0, true)+
       '<span class="atelier-level-badge"><span style="color:var(--star);display:inline-flex">'+
         icon("trophy","icon-sm")+"</span>Level "+pLevel+"</span></div>"+
     '<p class="atelier-next">次の家具まであと'+nextItemIn+"問</p></div>";
@@ -2707,8 +2714,7 @@ function renderHome(){
           '<button type="button" class="btn btn-outline" data-act="share-close" style="margin-top:.7rem">閉じる</button>'+
         "</section>"
       : "");
-  /* お部屋の名前の行は進捗カードの枠の外、タイトルの下に置く。
-     右のスペースにミニアトリエを小さく並べる */
+  /* お部屋の名前の行は進捗カードの枠の外、タイトルの下に置く */
   var roomHeadHtml = '<div class="home-head">'+
     '<button type="button" class="avatar-door" data-act="edit-name" '+
       'aria-label="プロフィール変更（名前とドアの色）" title="プロフィール変更" '+
@@ -2718,8 +2724,7 @@ function renderHome(){
       '<span class="avatar-door-knob" style="color:var(--title)" aria-hidden="true">'+
       icon("key")+"</span></button>"+
     '<div class="home-head-text"><p class="home-room-name">'+esc(p.name)+"'s Room</p>"+
-    '<p class="home-room-msg">'+esc(warmMessage())+'</p></div>'+
-    ptHtml + '</div>';
+    '<p class="home-room-msg">'+esc(warmMessage())+'</p></div></div>';
   var editingHtml = homeState.editingName
     ? '<section class="pop-in card" style="margin-top:1rem">'+
         '<p class="xbold">プロフィール変更</p>'+
@@ -2734,8 +2739,8 @@ function renderHome(){
           '<button type="button" class="btn" data-act="name-save" style="background:var(--btn-1)">保存する</button>'+
         "</div></section>"
     : "";
-  /* 並び：名言→虹の線→タイトル→お部屋の名前（右にミニアトリエ）→進捗カード。
-     名前とアトリエはカードの枠の外に出し、カードは数字とレベルボタンだけにする */
+  /* 並び：名言→虹の線→タイトル→お部屋の名前→進捗カード。
+     名前はカードの枠の外、アトリエはカードの中の数字の右に少し横長で小さめに置く */
   app.innerHTML = "<main>"+
     quoteHtml +
     '<button type="button" class="home-title" data-act="door-page" '+
@@ -2749,13 +2754,15 @@ function renderHome(){
     "</button>"+
     roomHeadHtml +
     editingHtml +
-    '<section class="card" style="margin-top:1rem">'+
-      '<p class="mastered-label">'+
-        '<span style="color:var(--accent);display:inline-flex">'+icon("sparkles","icon-sm")+
-        "</span>覚えた単語</p>"+
-      '<p class="mastered-num">'+
-        '<span class="mastered-big">'+scopeMastered+"</span>"+
-        '<span class="dim bold" style="font-size:1.1rem;margin-left:.3rem">/ '+scopeTotal+" 語</span></p>"+
+    '<section class="card" style="margin-top:.9rem">'+
+      '<div class="mastered-row"><div class="mastered-main">'+
+        '<p class="mastered-label">'+
+          '<span style="color:var(--accent);display:inline-flex">'+icon("sparkles","icon-sm")+
+          "</span>覚えた単語</p>"+
+        '<p class="mastered-num">'+
+          '<span class="mastered-big">'+scopeMastered+"</span>"+
+          '<span class="dim bold" style="font-size:1.1rem;margin-left:.3rem">/ '+scopeTotal+" 語</span></p>"+
+      "</div>"+ptHtml+"</div>"+
       levelBtns+
       '<div style="margin-top:.75rem">'+progressBar+"</div>"+
       levelHtml+
