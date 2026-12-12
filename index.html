@@ -166,11 +166,12 @@
   .edit-profile-btn .icon{width:1.1rem;height:1.1rem}
   .edit-profile-btn[aria-expanded="true"]{background:var(--accent-soft)}
   .edit-profile-btn:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-  /* 進捗カードの上段は左に「覚えた単語」と数字、真ん中に丸いLevelバッジ、
-     右にミニアトリエを少し横長で小さめに。下にレベルボタンとバーが続く。
+  /* 進捗カードの上段は左に「覚えた単語」と数字、真ん中にLevelの
+     メダル、右にミニアトリエを少し横長で小さめに。
+     どれも重ならないよう間隔を空ける。下にレベルボタンとバーが続く。
      数字エリアの幅は固定してアトリエの大きさを変えず、桁数が増えたら
      数字のフォントだけを小さくする（倍率は renderHome が --num-scale に入れる） */
-  .mastered-row{display:flex;align-items:center}
+  .mastered-row{display:flex;align-items:center;gap:.55rem}
   .mastered-main{flex:0 0 8.2rem;min-width:0}
   .mastered-label{display:flex;align-items:center;gap:.4rem;white-space:nowrap;
     font-size:.85rem;font-weight:700;color:var(--dim)}
@@ -179,40 +180,70 @@
   .mastered-big{font-size:2.727em;font-weight:800;color:var(--text)}
   .mastered-total{font-size:1em;margin-left:.27em}
   @media(max-width:400px){
-    .mastered-main{flex-basis:7.3rem}
+    .mastered-row{gap:.45rem}
+    .mastered-main{flex-basis:6.85rem}
     .mastered-num{font-size:calc(1.1rem * var(--num-scale-sm,var(--num-scale,1)))}
     .mastered-big{font-size:2.318em}
+  }
+  @media(max-width:350px){
+    .mastered-row{gap:.4rem}
+    .mastered-main{flex-basis:6.35rem}
+    .mastered-num{font-size:calc(1.1rem * var(--num-scale-xs,var(--num-scale-sm,var(--num-scale,1))))}
   }
   .level-side{flex:1 1 6.5rem;min-width:0;margin-left:auto;text-align:right;
     padding-bottom:.3rem;max-width:11rem}
   .level-side-main{display:flex;align-items:center;justify-content:flex-end;gap:.35rem;
     font-size:1.08rem;font-weight:800;line-height:1.25;white-space:nowrap}
-  /* 丸いLevelバッジ：数字とアトリエの間に置く、黄色いメダル。
-     ここだけ立体にならないよう、グラデーションや影は使わず、
-     ベタ塗り＋点線の輪＋小さなキラキラの2Dイラスト風にする
-     （ミニアトリエのフラットな絵柄に合わせる）。
-     周りの円形バーで、次のLevelまでの進み具合が分かる。
-     基本はメダル本来の色（トラック色）で、進んだ分だけ
-     薄い虹色が出てくる。
-     「Lv.」と数字は丸の中に上下に置く。レモン（黄色）テーマの
-     ときはメダルを濃いゴールド＋濃い縁にして溶け込まないようにする
-     （色は applyTheme が --medal-* に入れる）。
-     アトリエの左端に少し重ね、覚えた単語の数字に被らないよう
-     行の真ん中より少し上に置く */
-  .level-ring{position:relative;flex:0 0 3.4rem;width:3.4rem;height:3.4rem;
-    margin:0 -.65rem 0 -.25rem;z-index:2;transform:translate(.3rem,-.65rem)}
-  .level-ring>svg{display:block;width:100%;height:100%}
-  .level-ring-text{position:absolute;inset:0;display:flex;flex-direction:column;
-    align-items:center;justify-content:center;text-align:center;line-height:1.05}
-  .level-ring-label{font-size:.52rem;font-weight:800;color:var(--medal-text,#7c5510);
-    opacity:.75;letter-spacing:.04em;line-height:1.1}
-  .level-ring-num{font-size:1.12rem;font-weight:800;color:var(--medal-text,#7c5510);line-height:1}
+  /* Level表示：数字とアトリエの間に、小さいメダルを
+     重ならないように置く。メダルは少し薄めの金色で、
+     周りのリングバーは次のLevelまでの進み具合を
+     薄い虹色で表す（上から時計回りにピンクから始まる）。
+     「Lv.」と数字はメダルの中に上下に置く
+     （色は applyTheme が --level-* に入れる） */
+  .level-badge{flex:0 0 2.9rem;min-width:0;position:relative;
+    aspect-ratio:1}
+  .level-ring{position:absolute;inset:0;width:100%;height:100%;
+    transform:rotate(-90deg)}
+  .level-ring circle{fill:none;stroke-width:7}
+  .level-ring-track{stroke:var(--level-track,#f0e4bd)}
+  .level-ring-fill{stroke-linecap:butt}
+  .level-medal{position:absolute;inset:11%;border-radius:50%;
+    background:linear-gradient(145deg,
+      var(--level-medal-hi,#fff5bf),var(--level-medal,#ffdd73));
+    border:1.5px solid var(--level-edge,#e0a800);
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.45)}
+  /* メダルの内側は点々の輪じゃなく、小さいキラキラを
+     「Lv.」と数字の周りに散らす（左上と右下が少し大きめ） */
+  .level-medal-sparkle{position:absolute;aspect-ratio:1;
+    background:var(--level-inner,#d99a00);
+    transform:translate(-50%,-50%);
+    clip-path:polygon(50% 0,65% 35%,100% 50%,65% 65%,
+      50% 100%,35% 65%,0 50%,35% 35%)}
+  .level-medal-sparkle.s1{left:21%;top:27%;width:18%}
+  .level-medal-sparkle.s2{left:79%;top:21%;width:13%;opacity:.85}
+  .level-medal-sparkle.s3{left:85%;top:52%;width:11%;
+    opacity:.8;transform:translate(-50%,-50%) rotate(20deg)}
+  .level-medal-sparkle.s4{left:80%;top:75%;width:17%}
+  .level-medal-sparkle.s5{left:23%;top:80%;width:13%;opacity:.85}
+  .level-medal-sparkle.s6{left:15%;top:55%;width:11%;
+    opacity:.8;transform:translate(-50%,-50%) rotate(20deg)}
+  .level-medal-text{position:absolute;inset:0;z-index:1;display:flex;
+    flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;line-height:1.05}
+  .level-medal-label{font-size:.48rem;font-weight:800;
+    color:var(--level-text,#7c5200);opacity:.8;letter-spacing:.04em;
+    line-height:1.1}
+  .level-medal-num{font-size:1rem;font-weight:800;
+    color:var(--level-text,#7c5200);line-height:1}
   @media(max-width:400px){
-    .level-ring{flex-basis:3.05rem;width:3.05rem;height:3.05rem;margin-right:-.5rem}
-    .level-ring-label{font-size:.46rem}
-    .level-ring-num{font-size:1rem}
+    .level-badge{flex-basis:2.7rem}
+    .level-medal-label{font-size:.45rem}
+    .level-medal-num{font-size:.95rem}
   }
-  /* ミニアトリエ：進捗カードの中、Levelバッジの右に置く。
+  @media(max-width:350px){
+    .level-badge{flex-basis:2.55rem}
+  }
+  /* ミニアトリエ：進捗カードの中、Levelのメダルの右に置く。
      右寄せで少し小さく横長に。グレーの枠は無しで、壁は薄い
      テーマカラー、床は薄いグレー。数字エリアの幅が固定なので、
      桁数が増えてもアトリエの大きさは変わらない。
@@ -262,27 +293,39 @@
   .cat-icon{width:2.9rem;height:2.9rem;border-radius:1rem;color:#fff;flex-shrink:0;
     display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow)}
   .cat-icon .icon{width:1.45rem;height:1.45rem}
-  /* トップの単語／文章は説明なしで左右に2つ並べる（アイコン＋名前だけ） */
-  .big-btns.two{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+  /* トップの単語／文章は説明なしで左右に2つ並べる（アイコン＋名前だけ）。
+     真ん中にはおすすめの◆ボタンが2つのボタンに重なって置かれる */
+  .big-btns.two{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
   .big-btns.two .big-btn{flex-direction:column;justify-content:center;gap:.55rem;
     min-width:0;min-height:6rem;padding:1.05rem .75rem;text-align:center}
   .big-btns.two .big-icon{width:2.8rem;height:2.8rem;border-radius:1rem}
   .big-btns.two .big-icon .icon{width:1.5rem;height:1.5rem}
   .big-btns.two .big-text{flex:none}
   .big-btns.two .big-title{font-size:1.4rem}
-  /* 今日のおすすめ：単語と文章の真ん中に重なる丸いシンプルボタンだけ。
-     解説や理由の一行は出さない */
-  .recommend-circle{position:absolute;left:50%;top:50%;z-index:2;
+  /* 今日のおすすめ：単語と文章の真ん中に重ねて置く◆ボタンだけ。
+     解説や理由の一行は出さない。白い◆の縁は名言の上の線と同じ
+     可愛い虹色にして目立たせる（テーマ色だと左右の単語／文章
+     ボタンと同系色で埋もれてしまう）。
+     ◆は回した四角（::before が虹色の縁、::after が白い中身）で作り、
+     文字は回さずに真ん中に置く */
+  .recommend-diamond{position:absolute;left:50%;top:50%;z-index:2;
     transform:translate(-50%,-50%);
-    width:4.9rem;height:4.9rem;min-height:4.9rem;border-radius:50%;
-    background:var(--surface);color:var(--title);
-    border:2px solid var(--accent-soft);
-    box-shadow:0 0 0 4px var(--bg),var(--shadow-lg);
+    width:5.5rem;height:5.5rem;min-height:5.5rem;
+    color:var(--title);background:transparent;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     gap:.08rem;font-size:.78rem;font-weight:800;line-height:1.2}
-  .recommend-circle .icon{width:1.15rem;height:1.15rem;color:var(--star)}
-  .recommend-circle:active{transform:translate(-50%,-50%) scale(.94)}
-  .recommend-circle:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+  .recommend-diamond::before{content:"";position:absolute;inset:13%;
+    transform:rotate(45deg);border-radius:1rem;
+    background:conic-gradient(from 210deg,#ff8fab,#ffb26b,#ffd166,#7bd88f,#6ec6ff,#b79ced,#ff8fab);
+    box-shadow:0 0 0 4px var(--bg),var(--shadow-lg)}
+  .recommend-diamond::after{content:"";position:absolute;
+    inset:calc(13% + 4px);
+    transform:rotate(45deg);border-radius:.85rem;
+    background:var(--surface)}
+  .recommend-diamond>*{position:relative;z-index:1}
+  .recommend-diamond .icon{width:1.15rem;height:1.15rem;color:var(--star)}
+  .recommend-diamond:active{transform:translate(-50%,-50%) scale(.94)}
+  .recommend-diamond:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
   .placement-card{margin-top:1.25rem;border-radius:1.5rem;padding:1.25rem;box-shadow:var(--shadow);
     background:linear-gradient(135deg,var(--surface-alt) 0%,var(--accent-soft) 100%);color:var(--text)}
   /* 全体のトーンは少しパステル寄りに。虹色アクセントだけはスモーキーにせず、
@@ -882,7 +925,7 @@
     .burst-star{display:none}
   .title-sparkle-star{animation-name:title-sparkle-fade}
     body,.card{transition:none}
-    .flip-inner,.progress-fill,.rainbow .fill{transition:none}
+    .flip-inner,.progress-fill,.rainbow .fill,.level-ring-fill{transition:none}
   }
 </style>
 <link rel="manifest" href="manifest.json" />
@@ -964,58 +1007,31 @@ var DOOR_THEMES = {
     light:["#f2f3f6","#f8f9fb","#dde1e8","#8b93a1","#a3aab6","#6e7684","#9aa0ab","#e9ebf0","90,95,110"],
     dark:["#26282d","#34373d","#2d2f34","#4c5058","#ccd2dc","#bcc2cc","#bcc2cc","#3f4249","#6e7684","#8b93a1"] }
 };
-/* Levelバッジ（メダル）の色。立体感が出ないよう、面もバーも
-   グラデーションなしのベタ塗り（2Dイラスト風）にする。
-   普段は明るい黄色のメダルでアクセントに。レモン（黄色）テーマの
-   ときだけ濃いゴールド＋濃い縁にして、テーマ色に溶け込まないようにする。
-   周りの円形バーは基本メダル本来の色（track）で、次のLevelまで
-   進んだ部分だけ薄い虹色（6色）が出てくる。
-   ダークモードでは薄い虹色を暗めにする。 */
-function medalColors(color, dark){
-  var rainbowPale = dark
-    ? ["#8a5468", "#8a6a45", "#85763d", "#47755a", "#46698a", "#65548a"]
-    : ["#ffb3c8", "#ffc794", "#ffe08a", "#a8e6bf", "#a5d8ff", "#cdb4f6"];
-  if(normalizeDoorColor(color) === "#ffc93c"){
-    return { flat:"#f6a609", edge:"#9c6200", text:"#5a3a00",
-             track:dark ? "#7a5c1e" : "#e8c877",
-             rainbowPale:rainbowPale };
-  }
-  return { flat:"#ffd94d", edge:"#d99a1f", text:"#7c5510",
-           track:dark ? "#6e5a2e" : "#f3dfae",
-           rainbowPale:rainbowPale };
+/* Levelのメダルの色。メダル本体はテーマによらず少し薄めの金色で、
+   文字は濃いめの金茶色。周りのリングバーは薄い虹色で、
+   次のLevelまで進んだ分だけ、上から時計回りにピンクから
+   順に色が出てくる（rainbowRingColor）。
+   ダークモードでは金色のメダルはそのまま、リングの track を
+   暗めにして暗いカードの上でも見えるようにする。 */
+function levelMedalColors(dark){
+  return { medalHi:"#fff5bf", medal:"#ffdd73",
+           edge:dark ? "#e8b81e" : "#e0a800",
+           inner:"#d99a00",
+           text:"#7c5200",
+           track:dark ? "#5c5540" : "#f0e4bd" };
 }
-/* メダルの周りのバー（SVG）。土台はメダル本来の色（呼び出し側が
-   --medal-track で一周描く）で、その上に progress（0〜1）の分だけ
-   薄い虹色を重ねる。色は applyTheme が入れる
-   --medal-rainbow-pale-* を使うので、ライト／ダークの切り替えにも
-   そのまま追従する */
-function medalRingSvg(progress){
-  var C = 2 * Math.PI * 32, out = "", i, start, end, len;
-  function seg(colorVar, from, to, extend){
-    var segLen = (to - from) * C + (extend ? 0.5 : 0);
-    return '<circle cx="36" cy="36" r="32" fill="none" '+
-      'style="stroke:var(' + colorVar + ')" stroke-width="5" '+
-      'stroke-dasharray="' + segLen.toFixed(2) + " " +
-        (C - segLen).toFixed(2) + '" '+
-      'stroke-dashoffset="' + (C * (1 - from)).toFixed(2) + '" '+
-      'transform="rotate(-90 36 36)"/>';
-  }
-  for(i = 0; i < 6; i++){
-    start = i / 6;
-    end = Math.min((i + 1) / 6, progress);
-    if(end <= start) break;
-    out += seg("--medal-rainbow-pale-" + i, start, end, end < progress);
-  }
-  if(progress > 0){
-    var tipIdx = Math.min(5, Math.ceil(progress * 6) - 1);
-    var tipA = -Math.PI / 2 + progress * Math.PI * 2;
-    out += '<circle cx="36" cy="4" r="2.5" '+
-        'style="fill:var(--medal-rainbow-pale-0)"/>'+
-      '<circle cx="' + (36 + Math.cos(tipA) * 32).toFixed(2) +
-        '" cy="' + (36 + Math.sin(tipA) * 32).toFixed(2) +
-        '" r="2.5" style="fill:var(--medal-rainbow-pale-' + tipIdx + ')"/>';
-  }
-  return out;
+/* リングバーの薄い虹色。t は円の何割進んだか（0 が一番上でピンク） */
+var RAINBOW_RING_STOPS = [
+  [255,158,184],[255,178,107],[255,209,102],
+  [143,214,160],[127,200,248],[183,156,237],[255,158,184]
+];
+function rainbowRingColor(t){
+  var pos = Math.min(Math.max(t, 0), 1) * (RAINBOW_RING_STOPS.length - 1);
+  var i = Math.min(Math.floor(pos), RAINBOW_RING_STOPS.length - 2);
+  var f = pos - i, a = RAINBOW_RING_STOPS[i], b = RAINBOW_RING_STOPS[i + 1];
+  return "rgb(" + a.map(function(v, k){
+    return Math.round(v + (b[k] - v) * f);
+  }).join(",") + ")";
 }
 var currentDoorColor = "#8ecfff";
 var currentTheme = DOOR_THEMES[currentDoorColor];
@@ -1050,13 +1066,13 @@ function applyTheme(color){
     set("--shadow-lg", "0 10px 28px rgba(" + l[8] + ",.18)");
     currentBtnColor = l[3];
   }
-  var medal = medalColors(color, dark);
-  set("--medal-flat", medal.flat);
-  set("--medal-edge", medal.edge); set("--medal-text", medal.text);
-  set("--medal-track", medal.track);
-  medal.rainbowPale.forEach(function(c, i){
-    set("--medal-rainbow-pale-" + i, c);
-  });
+  var levelColors = levelMedalColors(dark);
+  set("--level-medal-hi", levelColors.medalHi);
+  set("--level-medal", levelColors.medal);
+  set("--level-edge", levelColors.edge);
+  set("--level-inner", levelColors.inner);
+  set("--level-text", levelColors.text);
+  set("--level-track", levelColors.track);
   var metas = document.querySelectorAll('meta[name="theme-color"]');
   for(var i = 0; i < metas.length; i++){
     metas[i].setAttribute("content", dark ? currentTheme.dark[0] : currentTheme.light[0]);
@@ -4025,7 +4041,8 @@ function drawShareImageInner(done, roomImg, roomLevel){
     var bigW = ctx.measureText(bigNum).width;
     ctx.font = font(800, totalSize);
     var totalW = ctx.measureText(totalText).width;
-    var numMaxW = iw - 270 - 58;
+    var roomW = 238, levelMedalW = 78;
+    var numMaxW = iw - roomW - levelMedalW - 48;
     if(bigW + 16 + totalW > numMaxW){
       var numScaleShare = numMaxW / (bigW + 16 + totalW);
       bigSize = Math.floor(bigSize * numScaleShare);
@@ -4036,80 +4053,77 @@ function drawShareImageInner(done, roomImg, roomLevel){
     text(bigNum, ix, cy + 178, font(800, bigSize), C.text);
     text(totalText, ix + bigW + 16, cy + 178 + 22 * (bigSize / 104),
          font(800, totalSize), C.dim);
-    /* ミニアトリエと丸いLevelバッジ（ホームと同じ見た目）。
-       バッジは数字とアトリエの間に置き、周りの円形バーで
-       次のLevelまでの進み具合が分かる */
-    var roomW = 270;
-    var roomH = atelierHasBalcony(roomLevel) ? Math.round(roomW * 190 / 480) : 160;
+    /* ミニアトリエとLevelのメダル（ホームと同じ見た目）。
+       メダルは数字とアトリエの間に重ねずに置き、周りの
+       リングバーで次のLevelまでの進み具合が分かる */
+    var roomH = atelierHasBalcony(roomLevel)
+      ? Math.round(roomW * 190 / 480) : Math.round(roomW * 190 / 320);
     var roomX = ix + iw - roomW, roomY = cy + Math.round((160 - roomH) / 2);
     if(roomImg) ctx.drawImage(roomImg, roomX, roomY, roomW, roomH);
-    var badgeCx = roomX + 28, badgeCy = cy + 86, badgeR = 58;
-    var medal = medalColors(currentDoorColor, dark);
-    /* ホームと同じ2Dイラスト風：ベタ塗り・影なし・点線の輪・キラキラ。
-       周りのバーもホームと同じ（基本はメダル本来の色で、進んだ分だけ
-       薄い虹色が出てくる） */
+    var levelColors = levelMedalColors(dark);
+    var medalCx = roomX - 16 - levelMedalW / 2, medalCy = cy + 80;
+    var ringR = levelMedalW / 2 - 4;
+    var levelProgress = (myPt() % 100) / 100;
+    /* 周りのリングバー：薄い虹色で、上から時計回りにピンクから
+       順に、進んだ分だけ出てくる（小さい弧をつないで描く） */
+    ctx.lineCap = "butt"; ctx.lineWidth = 8;
+    ctx.strokeStyle = levelColors.track;
     ctx.beginPath();
-    ctx.arc(badgeCx, badgeCy, badgeR, 0, Math.PI * 2);
-    ctx.fillStyle = medal.flat; ctx.fill();
-    ctx.beginPath();
-    ctx.arc(badgeCx, badgeCy, badgeR - 5, 0, Math.PI * 2);
-    ctx.strokeStyle = medal.track; ctx.lineWidth = 10; ctx.stroke();
-    var ringProgress = (myPt() % 100) / 100;
-    ctx.lineWidth = 10; ctx.lineCap = "butt";
-    for(var rj = 0; rj < 6; rj++){
-      var rStart = rj / 6;
-      var rEnd = Math.min((rj + 1) / 6, ringProgress);
-      if(rEnd <= rStart) break;
+    ctx.arc(medalCx, medalCy, ringR, 0, Math.PI * 2); ctx.stroke();
+    var ringSegCount = 48;
+    for(var ringI = 0; ringI < ringSegCount; ringI++){
+      var ringStart = ringI / ringSegCount;
+      if(ringStart >= levelProgress) break;
+      var ringEnd = Math.min((ringI + 1) / ringSegCount, levelProgress);
+      ctx.strokeStyle = rainbowRingColor(ringStart);
       ctx.beginPath();
-      ctx.arc(badgeCx, badgeCy, badgeR - 5,
-              -Math.PI / 2 + rStart * Math.PI * 2,
-              -Math.PI / 2 + rEnd * Math.PI * 2 +
-                (rEnd < ringProgress ? 0.01 : 0));
-      ctx.strokeStyle = medal.rainbowPale[rj]; ctx.stroke();
+      ctx.arc(medalCx, medalCy, ringR,
+              -Math.PI / 2 + Math.PI * 2 * ringStart,
+              -Math.PI / 2 + Math.PI * 2 * ringEnd + 0.02);
+      ctx.stroke();
     }
-    if(ringProgress > 0){
-      var tipIdx = Math.min(5, Math.ceil(ringProgress * 6) - 1);
-      var tipA = -Math.PI / 2 + ringProgress * Math.PI * 2;
-      ctx.fillStyle = medal.rainbowPale[0];
-      ctx.beginPath();
-      ctx.arc(badgeCx, badgeCy - (badgeR - 5), 5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = medal.rainbowPale[tipIdx];
-      ctx.beginPath();
-      ctx.arc(badgeCx + Math.cos(tipA) * (badgeR - 5),
-              badgeCy + Math.sin(tipA) * (badgeR - 5), 5, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    /* ホームと同じ薄めの金色のメダル */
+    var medalR = ringR - 6;
+    var medalGrad = ctx.createLinearGradient(
+      medalCx - medalR, medalCy - medalR,
+      medalCx + medalR, medalCy + medalR);
+    medalGrad.addColorStop(0, levelColors.medalHi);
+    medalGrad.addColorStop(1, levelColors.medal);
+    ctx.fillStyle = medalGrad;
     ctx.beginPath();
-    ctx.arc(badgeCx, badgeCy, badgeR - 15, 0, Math.PI * 2);
-    ctx.globalAlpha = 0.65;
-    ctx.strokeStyle = medal.edge; ctx.lineWidth = 4;
-    ctx.lineCap = "round"; ctx.setLineDash([0.1, 9]); ctx.stroke();
-    ctx.setLineDash([]); ctx.lineCap = "butt";
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = medal.edge;
-    [[-34, -24, 8], [34, 24, 6.5]].forEach(function(s){
-      var sx = badgeCx + s[0], sy = badgeCy + s[1], sr = s[2], sq = sr * 0.28;
+    ctx.arc(medalCx, medalCy, medalR, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = levelColors.edge; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(medalCx, medalCy, medalR - 1, 0, Math.PI * 2); ctx.stroke();
+    /* メダルの内側は点々の輪じゃなく小さいキラキラ（ホームと同じ配置） */
+    ctx.fillStyle = levelColors.inner;
+    [[21,27,18,1,0],[79,21,13,.85,0],[85,52,11,.8,20],
+     [80,75,17,1,0],[23,80,13,.85,0],[15,55,11,.8,20]
+    ].forEach(function(sp){
+      var spX = medalCx + (sp[0] / 100 - 0.5) * 2 * medalR;
+      var spY = medalCy + (sp[1] / 100 - 0.5) * 2 * medalR;
+      var spR = sp[2] / 100 * medalR;
+      ctx.save();
+      ctx.globalAlpha = sp[3];
+      ctx.translate(spX, spY);
+      ctx.rotate(sp[4] * Math.PI / 180);
       ctx.beginPath();
-      ctx.moveTo(sx, sy - sr);
-      ctx.quadraticCurveTo(sx + sq, sy - sq, sx + sr, sy);
-      ctx.quadraticCurveTo(sx + sq, sy + sq, sx, sy + sr);
-      ctx.quadraticCurveTo(sx - sq, sy + sq, sx - sr, sy);
-      ctx.quadraticCurveTo(sx - sq, sy - sq, sx, sy - sr);
+      ctx.moveTo(0, -spR);
+      ctx.lineTo(spR * 0.3, -spR * 0.3);
+      ctx.lineTo(spR, 0);
+      ctx.lineTo(spR * 0.3, spR * 0.3);
+      ctx.lineTo(0, spR);
+      ctx.lineTo(-spR * 0.3, spR * 0.3);
+      ctx.lineTo(-spR, 0);
+      ctx.lineTo(-spR * 0.3, -spR * 0.3);
       ctx.closePath(); ctx.fill();
+      ctx.restore();
     });
-    ctx.globalAlpha = 0.7;
-    [[31, -29, 2.5], [-31, 27, 2.2]].forEach(function(d){
-      ctx.beginPath();
-      ctx.arc(badgeCx + d[0], badgeCy + d[1], d[2], 0, Math.PI * 2);
-      ctx.fill();
-    });
-    ctx.globalAlpha = 1;
     /* 「Lv.」と数字はメダルの中（ホームと同じ見た目） */
-    ctx.globalAlpha = 0.75;
-    text("Lv.", badgeCx, badgeCy - 24, font(800, 23), medal.text, "center");
+    ctx.globalAlpha = 0.8;
+    text("Lv.", medalCx, medalCy - 13, font(800, 17), levelColors.text, "center");
     ctx.globalAlpha = 1;
-    text(String(roomLevel), badgeCx, badgeCy + 14, font(800, 46), medal.text, "center");
+    text(String(roomLevel), medalCx, medalCy + 14, font(800, 34), levelColors.text, "center");
     cy += 238;
 
     /* レベルボタン（600 / 730 / 860 / 990 / All） */
@@ -4499,10 +4513,10 @@ function renderHome(){
       '<div class="fill" style="width:'+(info.scopePer.ratio * 100)+
       "%;background:"+scopeColor+'"></div></div>';
 
-  /* 今日のおすすめ：単語と文章の真ん中に◆形のシンプルボタンだけを置く。
+  /* 今日のおすすめ：単語と文章の真ん中に重ねて、縁が虹色の◆ボタンだけを置く。
      記録から選んだ練習がそのまま始まる（解説や理由の一行は出さない） */
   var rec = todayRecommendation(info);
-  var recommendCircle = '<button type="button" class="recommend-circle" data-act="recommend" '+
+  var recommendDiamond = '<button type="button" class="recommend-diamond" data-act="recommend" '+
     'aria-label="今日のおすすめ：'+esc(rec.title)+
     (rec.scopeLabel ? "（"+esc(rec.scopeLabel)+"）" : "")+"。"+esc(rec.reason)+'">'+
     icon("sparkles")+"<span>おすすめ</span></button>";
@@ -4513,7 +4527,7 @@ function renderHome(){
       'style="background:linear-gradient(135deg,var(--btn-1),var(--btn-2))">'+
       '<span class="big-icon">'+icon("layers")+"</span>"+
       '<span class="big-text"><span class="big-title">単語</span></span></button>'+
-    recommendCircle +
+    recommendDiamond +
     '<button type="button" class="big-btn" data-act="category" data-cat="sentence" '+
       'aria-label="文章（'+scopeLabel+'）" '+
       'style="background:linear-gradient(135deg,var(--btn-1),var(--btn-2))">'+
@@ -4546,39 +4560,51 @@ function renderHome(){
     return Math.min(1, basisRem / w).toFixed(3);
   }
   var numScaleStyle = "--num-scale:" + numScale(3, 8.2) +
-    ";--num-scale-sm:" + numScale(2.55, 7.3);
+    ";--num-scale-sm:" + numScale(2.55, 6.85) +
+    ";--num-scale-xs:" + numScale(2.55, 6.35);
 
-  /* Levelバッジは数字とアトリエの間に丸く置き、周りの円形バーで
-     次のLevelまでの進み具合（100問で1Level）が分かるようにする。
-     メダルは立体感のない2Dイラスト風：黄色のベタ塗りに、点線の輪と
-     小さなキラキラ（アトリエの絵柄と同じ形）を添える。周りのバーは
-     基本メダル本来の色で、進んだ分だけ薄い虹色が出てくる（medalRingSvg）。
-     「Lv.」と数字は中に入れる。
-     レモンテーマでは濃いゴールド＋濃い縁（medalColors）。
+  /* Levelは数字とアトリエの間に小さいメダルで置き、周りの
+     リングバーで次のLevelまでの進み具合（100問で1Level）が
+     分かるようにする。数字にもアトリエにも重ねない。
+     メダルは少し薄めの金色、リングバーは薄い虹色で、上から時計回りに
+     ピンクから順に、進んだ分だけ色が出てくる（小さい弧を
+     つないで虹色のグラデーションにする）。「Lv.」と数字は
+     メダルの中に入れる（色は levelMedalColors）。
      ミニアトリエはその右に少し横長で小さめに。Levelが上がるごとに家具が増える */
   var nextItemIn = 100 - (pt % 100);
-  var ringProgress = (pt % 100) / 100;
-  var levelRingHtml = '<div class="level-ring" role="img" '+
-    'aria-label="Level '+pLevel+"。次のLevelまであと"+nextItemIn+'問" '+
-    'title="次のLevelまであと'+nextItemIn+'問">'+
-    '<svg viewBox="0 0 72 72" aria-hidden="true" focusable="false">'+
-      '<circle cx="36" cy="36" r="32" style="fill:var(--medal-flat);'+
-        'stroke:var(--medal-track)" stroke-width="5"/>'+
-      medalRingSvg(ringProgress)+
-      '<circle cx="36" cy="36" r="26.5" fill="none" '+
-        'style="stroke:var(--medal-edge)" stroke-opacity=".65" stroke-width="2" '+
-        'stroke-linecap="round" stroke-dasharray="0.1 4.6"/>'+
-      '<g style="fill:var(--medal-edge)">'+
-        '<path d="M17 18.5 Q18.3 21.7 21.5 23 Q18.3 24.3 17 27.5 '+
-          'Q15.7 24.3 12.5 23 Q15.7 21.7 17 18.5Z"/>'+
-        '<path d="M55 45.5 Q56 48 58.5 49 Q56 50 55 52.5 '+
-          'Q54 50 51.5 49 Q54 48 55 45.5Z"/>'+
-        '<circle cx="53" cy="20" r="1.4" opacity=".7"/>'+
-        '<circle cx="19" cy="51" r="1.2" opacity=".7"/></g>'+
-    "</svg>"+
-    '<div class="level-ring-text" aria-hidden="true">'+
-      '<span class="level-ring-label">Lv.</span>'+
-      '<span class="level-ring-num">'+pLevel+"</span></div></div>";
+  var levelProgress = (pt % 100) / 100;
+  var levelRingC = 2 * Math.PI * 46;
+  var levelRingSegs = "";
+  var levelRingSegCount = 48;
+  for(var segI = 0; segI < levelRingSegCount; segI++){
+    var segStart = segI / levelRingSegCount;
+    if(segStart >= levelProgress) break;
+    var segLen = Math.min(1 / levelRingSegCount,
+                          levelProgress - segStart) * levelRingC;
+    levelRingSegs += '<circle class="level-ring-fill" cx="50" cy="50" r="46" ' +
+      'stroke="' + rainbowRingColor(segStart) + '" ' +
+      'stroke-dasharray="' + (segLen + 0.6).toFixed(1) + " " +
+        (levelRingC - segLen).toFixed(1) + '" ' +
+      'stroke-dashoffset="' + (-segStart * levelRingC).toFixed(1) +
+      '"></circle>';
+  }
+  var levelBadgeHtml = '<div class="level-badge" role="img" ' +
+    'aria-label="Level ' + pLevel + "。次のLevelまであと" + nextItemIn + '問" ' +
+    'title="次のLevelまであと' + nextItemIn + '問">' +
+    '<svg class="level-ring" viewBox="0 0 100 100" aria-hidden="true">' +
+      '<circle class="level-ring-track" cx="50" cy="50" r="46"></circle>' +
+      levelRingSegs +
+    "</svg>" +
+    '<div class="level-medal" aria-hidden="true">' +
+      '<span class="level-medal-sparkle s1"></span>' +
+      '<span class="level-medal-sparkle s2"></span>' +
+      '<span class="level-medal-sparkle s3"></span>' +
+      '<span class="level-medal-sparkle s4"></span>' +
+      '<span class="level-medal-sparkle s5"></span>' +
+      '<span class="level-medal-sparkle s6"></span>' +
+      '<div class="level-medal-text">' +
+        '<span class="level-medal-label">Lv.</span>' +
+        '<span class="level-medal-num">' + pLevel + "</span></div></div></div>";
   var ptHtml = '<div class="atelier-side">'+
     '<button type="button" class="atelier-room-btn" data-act="atelier-designs" '+
       'aria-label="ミニアトリエ。Level '+pLevel+
@@ -4746,7 +4772,7 @@ function renderHome(){
         '<p class="mastered-num" style="'+numScaleStyle+'">'+
           '<span class="mastered-big">'+scopeMastered+"</span>"+
           '<span class="dim bold mastered-total">/ '+scopeTotal+" 語</span></p>"+
-      "</div>"+levelRingHtml+ptHtml+"</div>"+
+      "</div>"+levelBadgeHtml+ptHtml+"</div>"+
       levelBtns+
       '<div style="margin-top:.75rem">'+progressBar+"</div>"+
       levelHtml+
