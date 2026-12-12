@@ -4098,10 +4098,9 @@ function sentenceHeroHtml(q, color){
 
 /* ===== レベル判定 =====
    600点レベルから始めて、間違えずに4問連続正解したら次のレベルへ。
-   間違えたレベルは最大10問までで、8問正解できたら次のレベルへ進み、
-   8問に届かなくなった時点でそのレベルに確定する。
-   （8問正解が決まった／届かなくなった時点で早めに切り上げるので、
-     判定結果は10問最後までやった場合と同じで、問題数は少なくて済む） */
+   間違えたレベルは10問最後まで出題し、10問中8問以上正解できたら
+   次のレベルへ進み、届かなかったらそのレベルに確定する。
+   （結果画面の分母は、4連正解なら4問、間違えたレベルなら10問になる） */
 var PLACE_STREAK = 4, PLACE_MAX = 10, PLACE_PASS = 8;
 function placeQuestion(s){
   var word = s.pools[s.levelIndex][s.levelAsked];
@@ -4144,8 +4143,8 @@ function placeStatusHtml(s){
       "<span>"+set.targetScore+"点レベル ・ "+PLACE_STREAK+"問連続正解で"+goal+"✨</span>"+
       '<span class="place-dots" role="img" aria-label="'+s.streak+'問連続正解中">'+dots+"</span></p>";
   }
-  return '<p class="place-status"><span>'+set.targetScore+"点レベル ・ 最大"+PLACE_MAX+"問で"+
-    PLACE_PASS+"問正解したら"+goal+"（いま"+s.levelCorrect+" / "+s.levelAsked+"問正解）</span></p>";
+  return '<p class="place-status"><span>'+set.targetScore+"点レベル ・ "+PLACE_MAX+"問中"+
+    PLACE_PASS+"問以上正解で"+goal+"（いま"+s.levelCorrect+"問正解・"+s.levelAsked+" / "+PLACE_MAX+"問目）</span></p>";
 }
 function placeNoteHtml(s){
   var isLast = s.levelIndex + 1 >= WORD_SETS.length;
@@ -4155,12 +4154,12 @@ function placeNoteHtml(s){
     note = isLast ? PLACE_STREAK+"問連続正解！"+WORD_SETS[s.levelIndex].targetScore+"点レベルもクリア✨"
                   : PLACE_STREAK+"問連続正解！"+next.targetScore+"点レベルへ進もう✨";
   }else if(s.pending === "clear-eight"){
-    note = isLast ? PLACE_PASS+"問正解！"+WORD_SETS[s.levelIndex].targetScore+"点レベルもクリア✨"
-                  : PLACE_PASS+"問正解！"+next.targetScore+"点レベルへ進もう✨";
+    note = isLast ? PLACE_MAX+"問中"+s.levelCorrect+"問正解！"+WORD_SETS[s.levelIndex].targetScore+"点レベルもクリア✨"
+                  : PLACE_MAX+"問中"+s.levelCorrect+"問正解！"+next.targetScore+"点レベルへ進もう✨";
   }else if(s.pending === "determined"){
-    note = "判定はここで決まったよ✨";
+    note = PLACE_MAX+"問中"+s.levelCorrect+"問正解。判定はここで決まったよ✨";
   }else if(s.firstMiss){
-    note = "ここからは最大"+PLACE_MAX+"問。"+PLACE_PASS+"問正解できたら"+
+    note = "ここからは"+PLACE_MAX+"問中"+PLACE_PASS+"問以上正解できたら"+
       (isLast ? "クリアだよ！" : "次のレベルへ進めるよ！");
   }
   return note ? '<p class="small bold" style="margin-top:.45rem;color:var(--accent)">'+note+"</p>" : "";
@@ -4195,7 +4194,7 @@ function renderPlacement(){
     var rows = s.history.map(function(h){
       var set = WORD_SETS[h.setIndex];
       var badge = h.outcome === "clear-streak" ? PLACE_STREAK+"連正解でクリア✨"
-        : h.outcome === "clear-eight" ? PLACE_PASS+"問正解でクリア✨" : "ここに確定";
+        : h.outcome === "clear-eight" ? PLACE_PASS+"問以上正解でクリア✨" : "ここに確定";
       return '<li><div class="place-row" style="--row-color:'+set.color+'">'+
         '<span style="display:flex;align-items:center;gap:.55rem">'+
         '<span class="dot" style="background:'+set.color+'" aria-hidden="true"></span>'+
@@ -4232,8 +4231,8 @@ function renderPlacement(){
         "font-weight:800;color:"+judged.color+'">'+judged.targetScore+"点レベル</span>と判定！</p>"+
       '<ul style="list-style:none;margin:.8rem 0 0;padding:0;display:flex;flex-direction:column;gap:.4rem">'+rows+"</ul>"+
       '<p class="small bold dim" style="margin-top:.7rem;line-height:1.75;text-align:left">'+
-      "間違えずに"+PLACE_STREAK+"問連続正解したら次のレベルへ。間違えたレベルは最大"+PLACE_MAX+"問で、"+
-      PLACE_PASS+"問正解できたら次へ、届かなくなった時点でそのレベルに確定します。</p>"+
+      "間違えずに"+PLACE_STREAK+"問連続正解したら次のレベルへ。間違えたレベルは"+PLACE_MAX+"問出題し、"+
+      PLACE_PASS+"問以上正解できたら次へ、届かなかったらそのレベルに確定します。</p>"+
       '<h3 style="margin-top:1.3rem;text-align:left">どこから始める？</h3>'+
       '<p class="small bold dim" style="margin-top:.35rem;line-height:1.75;text-align:left">'+
       (maxStart > 0
@@ -4292,9 +4291,8 @@ function answerPlacement(correct){
     s.streak = 0;
   }
   if(correct && !s.missed && s.streak >= PLACE_STREAK) s.pending = "clear-streak";
-  else if(s.missed && s.levelCorrect >= PLACE_PASS) s.pending = "clear-eight";
-  else if(s.missed && (s.levelAsked >= PLACE_MAX ||
-          s.levelCorrect + (PLACE_MAX - s.levelAsked) < PLACE_PASS)) s.pending = "determined";
+  else if(s.missed && s.levelAsked >= PLACE_MAX)
+    s.pending = s.levelCorrect >= PLACE_PASS ? "clear-eight" : "determined";
   else s.pending = "continue";
   renderPlacement();
 }
