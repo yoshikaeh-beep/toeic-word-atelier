@@ -6755,9 +6755,8 @@ function blankSentence(en){
     '<span class="blank" aria-label="空欄">＿＿＿＿</span>');
 }
 function fillHeroHtml(q, color, picked, hideFlag){
-  /* レベル判定（hideFlag）では「オフィス」などのカテゴリ表示を出さない */
+  /* 「オフィス」などのカテゴリはヒントになるので、どのクイズでも表示しない */
   return '<div class="sentence-hero"><div class="scene-row">'+
-    (hideFlag ? "" : '<span class="scene-chip" style="background:'+color+'">'+icon("message","icon-sm")+esc(q.scene)+"</span>")+
     '<span class="small bold dim">空欄に入る単語は？</span></div>'+
     '<p class="sentence-text">'+
       (picked === null ? blankSentence(q.sentenceEn) : highlightSentence(q.sentenceEn, color))+
@@ -6828,8 +6827,8 @@ function startTranslate(setId){
   renderQuiz(); scrollTop();
 }
 function translateHeroHtml(q, color, picked){
+  /* カテゴリはヒントになるので表示しない（他の文章クイズと同じ） */
   return '<div class="sentence-hero"><div class="scene-row">'+
-    '<span class="scene-chip" style="background:'+color+'">'+icon("languages","icon-sm")+esc(q.scene)+"</span>"+
     '<span class="small bold dim">この英文の意味は？</span></div>'+
     '<p class="sentence-text">'+
       (picked === null ? esc(q.sentenceEn.replace(/\*/g, ""))
@@ -6855,9 +6854,8 @@ function highlightSentence(en, color){
     '<mark class="hl" style="background:'+color+'40;box-shadow:inset 0 -.5em 0 '+color+'59">$1</mark>');
 }
 function sentenceHeroHtml(q, color, picked, hideFlag){
-  /* レベル判定（hideFlag）では「オフィス」などのカテゴリ表示を出さない */
+  /* 「オフィス」などのカテゴリはヒントになるので、どのクイズでも表示しない */
   return '<div class="sentence-hero"><div class="scene-row">'+
-    (hideFlag ? "" : '<span class="scene-chip" style="background:'+color+'">'+icon("message","icon-sm")+esc(q.scene)+"</span>")+
     '<span class="small bold dim">ハイライトされた単語の意味は？</span></div>'+
     '<p class="sentence-text">'+highlightSentence(q.sentenceEn, color)+"</p>"+
     (!hideFlag && picked !== null && picked !== undefined ? flagButton(q.word.id, "hero") : "")+"</div>";
