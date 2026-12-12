@@ -103,19 +103,19 @@
   .color-dot[aria-pressed="true"]{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--dim);transform:scale(1.1)}
 
   /* home */
-  /* ホームの並びは 名言→虹の線→タイトル→お部屋の名前→進捗カード。
+  /* ホームの並びは 名言→虹の線→タイトル→進捗カード。
      タイトルはドアページと同じ文字組みで中くらいの大きさ。
      名言を上に置くぶん、まわりの余白は詰めて全体が下に押されないようにする */
   .home-title{display:block;width:100%;margin-top:.8rem;padding:.15rem .5rem 0}
   .home-title .door-title-toeic{font-size:.72rem;letter-spacing:.38em;padding-left:.38em}
   .home-title .door-title-main{margin-top:.2rem;font-size:clamp(1.7rem,7.5vw,2.1rem)}
-  /* 「○○'s Room」の行も、進捗カードと同じ白い枠に入れる */
-  .home-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem;
-    margin-top:1.05rem;background:var(--surface);border-radius:1.5rem;
-    padding:.85rem 1.1rem;box-shadow:var(--shadow);
-    transition:background .45s ease,box-shadow .45s ease}
+  /* 「○○'s Room」の行は、進捗カード左上の隙間（ミニアトリエの左）に入れる。
+     その下に「覚えた単語」を置いて、数字のすぐ上に来るようにする */
+  .home-head{display:flex;align-items:center;gap:.55rem;min-width:0}
+  .home-room-name{font-size:.92rem;font-weight:800;line-height:1.25;letter-spacing:-.01em;overflow-wrap:anywhere}
+  .home-room-msg{margin-top:.15rem;font-size:.72rem;line-height:1.45;color:var(--dim)}
   /* ドアのアイコンを押すとプロフィール変更（名前・ドアの色）が開く */
-  .avatar-door{position:relative;width:2.2rem;height:3rem;flex-shrink:0;
+  .avatar-door{position:relative;width:2rem;height:2.8rem;flex-shrink:0;
     border-radius:999px 999px .6rem .6rem;
     box-shadow:var(--shadow),inset 0 0 0 2px rgba(110,110,130,.22)}
   .avatar-door::after{content:"";position:absolute;inset:-.5rem}
@@ -128,8 +128,12 @@
     width:.74rem;height:.74rem;border-radius:999px;background:rgba(255,255,255,.92);
     display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow)}
   .avatar-door-knob .icon{width:.42rem;height:.42rem}
-  .mastered-row{display:flex;align-items:flex-end;justify-content:space-between;
-    gap:.8rem;flex-wrap:wrap;margin-top:.25rem}
+  .mastered-row{display:flex;align-items:stretch;justify-content:space-between;gap:.8rem}
+  /* 左側は お部屋の名前→覚えた単語→数字 の縦並び。
+     ラベルと数字は下に寄せて、ミニアトリエの下端とそろうようにする */
+  .mastered-left{display:flex;flex-direction:column;flex:1 1 auto;min-width:0}
+  .mastered-label{display:flex;align-items:center;gap:.4rem;margin-top:auto;
+    padding-top:.65rem;font-size:.85rem;font-weight:700;color:var(--dim)}
   .mastered-num{line-height:1.1;white-space:nowrap}
   .mastered-big{font-size:3rem;font-weight:800;color:var(--text)}
   @media(max-width:400px){.mastered-big{font-size:2.55rem}}
@@ -138,8 +142,8 @@
   .level-side-main{display:flex;align-items:center;justify-content:flex-end;gap:.35rem;
     font-size:1.08rem;font-weight:800;line-height:1.25;white-space:nowrap}
   /* ミニアトリエ：進捗カードの右側のお部屋。Levelが上がるごとに家具が増える */
-  .atelier-side{margin-left:auto;text-align:right}
-  .atelier-room{position:relative;width:clamp(8.4rem,41vw,10.8rem);margin-left:auto}
+  .atelier-side{align-self:flex-start;margin-left:auto;text-align:right}
+  .atelier-room{position:relative;width:clamp(7.5rem,37vw,10.8rem);margin-left:auto}
   .atelier-room svg,.cert-room svg{display:block;width:100%;height:auto}
   .atelier-level-badge{position:absolute;top:.35rem;right:.35rem;display:flex;align-items:center;
     gap:.28rem;background:rgba(255,255,255,.94);color:#4c4c54;border-radius:999px;
@@ -1148,60 +1152,61 @@ var QUOTES = [
   ["Keep your eyes on the stars, and your feet on the ground.","目は星に、足は地に。","Theodore Roosevelt"]
 ];
 /* ===== 映画セリフコレクション（名言とは別のコレクション） =====
-   みんなが知ってる映画のセリフ全50個。Level Upで映画セリフが当たったら、
-   まだ持っていないセリフの中からランダムで1つ貰える。
+   英語学習を応援してくれる、前向きな映画セリフだけ全50個
+   （挑戦・勇気・あきらめない・夢を追う系）。Level Upで映画セリフが
+   当たったら、まだ持っていないセリフの中からランダムで1つ貰える。
    各行: [セリフ(英), 和訳, 映画のタイトル(日), 映画のタイトル(英)] */
 var MOVIE_QUOTES = [
   ["May the Force be with you.","フォースと共にあらんことを。","スター・ウォーズ","Star Wars"],
   ["Do, or do not. There is no try.","やるか、やらないかだ。試しはない。","スター・ウォーズ／帝国の逆襲","Star Wars: The Empire Strikes Back"],
+  ["The greatest teacher, failure is.","失敗こそ、最高の師だ。","スター・ウォーズ／最後のジェダイ","Star Wars: The Last Jedi"],
   ["To infinity and beyond!","無限の彼方へ、さあ行くぞ！","トイ・ストーリー","Toy Story"],
   ["You've got a friend in me.","君には僕がいるよ。","トイ・ストーリー","Toy Story"],
   ["Just keep swimming.","泳ぎ続けよう。","ファインディング・ニモ","Finding Nemo"],
+  ["There's always another way.","別の道は、きっとあるよ。","ファインディング・ドリー","Finding Dory"],
   ["Hakuna Matata!","心配ないさ！","ライオン・キング","The Lion King"],
   ["The past can hurt. But you can either run from it, or learn from it.","過去は痛い。逃げることも、学ぶこともできる。","ライオン・キング","The Lion King"],
   ["Let it go.","ありのままで。","アナと雪の女王","Frozen"],
-  ["Some people are worth melting for.","溶けてもいいと思える人もいるんだ。","アナと雪の女王","Frozen"],
-  ["Ohana means family. Family means nobody gets left behind.","オハナは家族。家族は誰も置いていかない。","リロ＆スティッチ","Lilo & Stitch"],
+  ["Do the next right thing.","次に、正しいことをしよう。","アナと雪の女王2","Frozen II"],
   ["Adventure is out there!","冒険は外にある！","カールじいさんの空飛ぶ家","Up"],
-  ["I never look back, darling. It distracts from the now.","振り返らないの。今が大事だから。","Mr.インクレディブル","The Incredibles"],
-  ["You're a wizard, Harry.","ハリー、お前は魔法使いだ。","ハリー・ポッターと賢者の石","Harry Potter and the Philosopher's Stone"],
-  ["It is our choices that show what we truly are, far more than our abilities.","能力よりも、選択が本当の自分を示すんだ。","ハリー・ポッターと秘密の部屋","Harry Potter and the Chamber of Secrets"],
-  ["Happiness can be found even in the darkest of times, if one only remembers to turn on the light.","暗闇の中でも幸せは見つかる。明かりをつけることを思い出せばね。","ハリー・ポッターとアズカバンの囚人","Harry Potter and the Prisoner of Azkaban"],
-  ["After all this time? Always.","いつまでも？ いつまでもだ。","ハリー・ポッターと死の秘宝","Harry Potter and the Deathly Hallows"],
-  ["There's no place like home.","おうちが一番。","オズの魔法使い","The Wizard of Oz"],
-  ["Life is like a box of chocolates. You never know what you're gonna get.","人生はチョコレートの箱みたい。何が入っているか分からない。","フォレスト・ガンプ","Forrest Gump"],
-  ["Run, Forrest, run!","走れ、フォレスト、走れ！","フォレスト・ガンプ","Forrest Gump"],
-  ["I'll be back.","すぐ戻る。","ターミネーター","The Terminator"],
-  ["Hasta la vista, baby.","また会おう、ベイビー。","ターミネーター2","Terminator 2"],
-  ["I'm the king of the world!","世界の王様だ！","タイタニック","Titanic"],
-  ["Here's looking at you, kid.","君の瞳に乾杯。","カサブランカ","Casablanca"],
-  ["After all, tomorrow is another day!","明日は明日の風が吹く。","風と共に去りぬ","Gone with the Wind"],
-  ["Carpe diem. Seize the day.","今を生きろ。今日をつかめ。","いまを生きる","Dead Poets Society"],
-  ["Houston, we have a problem.","ヒューストン、問題が発生した。","アポロ13","Apollo 13"],
-  ["E.T. phone home.","E.T.、おうちに電話。","E.T.","E.T. the Extra-Terrestrial"],
-  ["You can't handle the truth!","真実を受け止められない！","ア・フュー・グッドメン","A Few Good Men"],
-  ["Show me the money!","お金を見せて！","ザ・エージェント","Jerry Maguire"],
-  ["Why so serious?","なぜそんなに深刻なの？","ダークナイト","The Dark Knight"],
-  ["Why do we fall? So we can learn to pick ourselves up.","なぜ倒れる？ 立ち上がるためだ。","バットマン ビギンズ","Batman Begins"],
-  ["With great power comes great responsibility.","大いなる力には、大いなる責任が伴う。","スパイダーマン","Spider-Man"],
-  ["I am Iron Man.","私がアイアンマンだ。","アイアンマン","Iron Man"],
-  ["I can do this all day.","一日中でもやれる。","キャプテン・アメリカ","Captain America"],
-  ["Avengers, assemble!","アベンジャーズ、集結！","アベンジャーズ／エンドゲーム","Avengers: Endgame"],
-  ["I love you 3000.","3000回分、愛してる。","アベンジャーズ／エンドゲーム","Avengers: Endgame"],
-  ["My precious.","私のいとしいしと。","ロード・オブ・ザ・リング","The Lord of the Rings"],
-  ["You shall not pass!","ここは通さん！","ロード・オブ・ザ・リング","The Lord of the Rings"],
-  ["Even the smallest person can change the course of the future.","一番小さな人でも、未来を変えられる。","ロード・オブ・ザ・リング","The Lord of the Rings"],
+  ["Thanks for the adventure. Now go have a new one!","冒険をありがとう。今度は新しい冒険へ！","カールじいさんの空飛ぶ家","Up"],
+  ["Anyone can cook.","誰でも名シェフになれる。","レミーのおいしいレストラン","Ratatouille"],
+  ["If you focus on what you left behind, you will never see what lies ahead.","置いてきたものばかり見ていたら、前にあるものは見えないよ。","レミーのおいしいレストラン","Ratatouille"],
+  ["Yesterday is history, tomorrow is a mystery, but today is a gift. That is why it is called the present.","昨日は歴史、明日は謎。でも今日は贈り物。だから「現在（プレゼント）」と呼ぶんだ。","カンフー・パンダ","Kung Fu Panda"],
+  ["The flower that blooms in adversity is the most rare and beautiful of all.","逆境に咲く花こそ、最も珍しく、最も美しい。","ムーラン","Mulan"],
+  ["Our fate lives within us. You only have to be brave enough to see it.","運命は自分の中にある。勇気を出して見つめるだけだよ。","メリダとおそろしの森","Brave"],
+  ["Go live your dream.","行って、夢を生きて。","塔の上のラプンツェル","Tangled"],
+  ["The only way to get what you want in this world is through hard work.","欲しいものを手に入れる方法は、努力しかないの。","プリンセスと魔法のキス","The Princess and the Frog"],
+  ["Try everything!","なんでもやってみよう！","ズートピア","Zootopia"],
+  ["Seize your moment.","自分の瞬間をつかめ。","リメンバー・ミー","Coco"],
+  ["Silenzio, Bruno!","黙れ、ブルーノ！（心のブレーキを振り切って）","あの夏のルカ","Luca"],
+  ["Don't let fear stop you from doing the thing you love.","大好きなことを、怖さのせいでやめないで。","SING／シング","Sing"],
   ["A dream is a wish your heart makes.","夢は、心が願うこと。","シンデレラ","Cinderella"],
   ["Have courage and be kind.","勇気を持って、優しく。","シンデレラ","Cinderella"],
-  ["Remember me.","リメンバー・ミー。","リメンバー・ミー","Coco"],
-  ["You're welcome!","どういたしまして！","モアナと伝説の海","Moana"],
+  ["All you need is faith, trust, and a little pixie dust.","必要なのは、信じる心と少しの妖精の粉。","ピーター・パン","Peter Pan"],
+  ["Anything can happen if you let it.","心を開けば、何でも起こりうる。","メリー・ポピンズ リターンズ","Mary Poppins Returns"],
+  ["Climb ev'ry mountain, ford ev'ry stream, follow ev'ry rainbow till you find your dream.","山を越え、川を渡り、虹を追って、夢を見つけるまで。","サウンド・オブ・ミュージック","The Sound of Music"],
+  ["You've always had the power, my dear. You just had to learn it for yourself.","力はずっとあなたの中にあったのよ。自分で気づく必要があっただけ。","オズの魔法使い","The Wizard of Oz"],
+  ["The only way to achieve the impossible is to believe it is possible.","不可能を可能にする唯一の方法は、できると信じること。","アリス・イン・ワンダーランド／時間の旅","Alice Through the Looking Glass"],
+  ["It is our choices that show what we truly are, far more than our abilities.","能力よりも、選択が本当の自分を示すんだ。","ハリー・ポッターと秘密の部屋","Harry Potter and the Chamber of Secrets"],
+  ["Happiness can be found even in the darkest of times, if one only remembers to turn on the light.","暗闇の中でも幸せは見つかる。明かりをつけることを思い出せばね。","ハリー・ポッターとアズカバンの囚人","Harry Potter and the Prisoner of Azkaban"],
+  ["Working hard is important, but there is something that matters even more: believing in yourself.","努力は大切だ。でも、もっと大切なのは自分を信じること。","ハリー・ポッターと不死鳥の騎士団","Harry Potter and the Order of the Phoenix"],
+  ["Differences of habit and language are nothing at all if our aims are identical and our hearts are open.","目的が同じで心が開いていれば、習慣や言葉の違いなんて何でもない。","ハリー・ポッターと炎のゴブレット","Harry Potter and the Goblet of Fire"],
+  ["Even the smallest person can change the course of the future.","一番小さな人でも、未来を変えられる。","ロード・オブ・ザ・リング","The Lord of the Rings"],
+  ["All we have to decide is what to do with the time that is given us.","決めるべきは、与えられた時間をどう使うかだけだ。","ロード・オブ・ザ・リング","The Lord of the Rings"],
+  ["Courage, dear heart.","勇気を出しなさい、愛しい子。","ナルニア国物語／第3章：アスラン王と魔法の島","The Chronicles of Narnia: The Voyage of the Dawn Treader"],
+  ["Why do we fall? So we can learn to pick ourselves up.","なぜ倒れる？ 立ち上がるためだ。","バットマン ビギンズ","Batman Begins"],
+  ["I can do this all day.","一日中でもやれる。","キャプテン・アメリカ","Captain America"],
+  ["Higher, further, faster.","もっと高く、もっと遠く、もっと速く。","キャプテン・マーベル","Captain Marvel"],
+  ["Anyone can wear the mask. You could wear the mask.","誰でもマスクをつけられる。君にもできる。","スパイダーマン：スパイダーバース","Spider-Man: Into the Spider-Verse"],
+  ["After all, tomorrow is another day!","明日は明日の風が吹く。","風と共に去りぬ","Gone with the Wind"],
+  ["Carpe diem. Seize the day.","今を生きろ。今日をつかめ。","いまを生きる","Dead Poets Society"],
   ["Hope is a good thing, maybe the best of things.","希望はいいものだ。たぶん最高のものだ。","ショーシャンクの空に","The Shawshank Redemption"],
   ["Here's to the fools who dream.","夢を見る愚か者たちに、乾杯。","ラ・ラ・ランド","La La Land"],
-  ["Bond. James Bond.","名前はボンド、ジェームズ・ボンド。","007","James Bond"],
-  ["May the odds be ever in your favor.","運命が味方しますように。","ハンガー・ゲーム","The Hunger Games"],
-  ["We're all mad here.","ここでは、みんな狂ってる。","不思議の国のアリス","Alice in Wonderland"],
-  ["All you need is faith, trust, and a little pixie dust.","必要なのは、信じる心と少しの妖精の粉。","ピーター・パン","Peter Pan"],
-  ["I don't want to survive. I want to live.","生き延びたいんじゃない。生きたいんだ。","WALL-E／ウォーリー","WALL-E"]
+  ["Don't ever let somebody tell you you can't do something. Not even me.","誰にも「お前にはできない」と言わせるな。パパにだってだ。","幸せのちから","The Pursuit of Happyness"],
+  ["It ain't about how hard you hit. It's about how hard you can get hit and keep moving forward.","どれだけ強く打てるかじゃない。どれだけ打たれても、前に進み続けられるかだ。","ロッキー・ザ・ファイナル","Rocky Balboa"],
+  ["One step at a time. One punch at a time. One round at a time.","一歩ずつ。一発ずつ。一ラウンドずつ。","クリード チャンプを継ぐ男","Creed"],
+  ["It's supposed to be hard. If it wasn't hard, everyone would do it. The hard is what makes it great.","難しいからいいんだ。簡単なら誰でもやる。難しさこそが素晴らしいんだ。","プリティ・リーグ","A League of Their Own"]
 ];
 /* 持っている名言・映画セリフの番号（それぞれ貰った順）。
    Level Upのたびに、名言か映画セリフのどちらか1つがランダムで貰える。
@@ -1316,13 +1321,8 @@ function selectQuote(idx){
    家具の色はドアの色に合わせる。Level Up と点数レベル進級のときは
    名前入りの賞状でお祝いする。 */
 function atelierFlower(cx, cy, petal){
-  var s = "";
-  for(var i = 0; i < 5; i++){
-    var a = Math.PI * 2 * i / 5 - Math.PI / 2;
-    s += '<circle cx="'+(cx + Math.cos(a) * 5).toFixed(1)+'" cy="'+
-      (cy + Math.sin(a) * 5).toFixed(1)+'" r="4.2" fill="'+petal+'"/>';
-  }
-  return s + '<circle cx="'+cx+'" cy="'+cy+'" r="3" fill="#ffc93c"/>';
+  return '<circle cx="'+cx+'" cy="'+cy+'" r="6" fill="'+petal+'"/>'+
+    '<circle cx="'+cx+'" cy="'+cy+'" r="2.4" fill="#ffc93c"/>';
 }
 function atelierSparkle(cx, cy, r, color){
   var q = (r * 0.28).toFixed(1);
@@ -1332,149 +1332,87 @@ function atelierSparkle(cx, cy, r, color){
     " Q"+(cx - Number(q))+" "+(cy - Number(q))+" "+cx+" "+(cy - r)+
     'Z" fill="'+color+'"/>';
 }
-/* 家具リスト（level = そのLevelで増える。z = 重なり順） */
+/* 家具リスト（level = そのLevelで増える。z = 重なり順）。
+   できる限りシンプルな、平たい形だけのデザインにする */
 var ATELIER_ITEMS = [
   { level:1, name:"小さなイス", z:5, svg:function(c){ return ''+
-    '<ellipse cx="160" cy="176" rx="30" ry="5" fill="#5a5046" fill-opacity=".10"/>'+
-    '<rect x="146" y="150" width="6" height="24" rx="3" fill="#b98d5f"/>'+
-    '<rect x="168" y="150" width="6" height="24" rx="3" fill="#b98d5f"/>'+
-    '<rect x="140" y="104" width="40" height="44" rx="12" fill="'+c+'"/>'+
-    '<rect x="147" y="111" width="26" height="30" rx="8" fill="#ffffff" opacity=".45"/>'+
-    '<circle cx="160" cy="120" r="2.5" fill="#ffffff" opacity=".85"/>'+
-    '<circle cx="160" cy="132" r="2.5" fill="#ffffff" opacity=".85"/>'+
-    '<rect x="136" y="146" width="48" height="11" rx="5.5" fill="'+c+'"/>'+
-    '<rect x="136" y="146" width="48" height="4" rx="2" fill="#ffffff" opacity=".35"/>'; } },
+    '<rect x="147" y="150" width="6" height="24" rx="3" fill="#c9a173"/>'+
+    '<rect x="167" y="150" width="6" height="24" rx="3" fill="#c9a173"/>'+
+    '<rect x="141" y="105" width="38" height="43" rx="11" fill="'+c+'"/>'+
+    '<rect x="137" y="146" width="46" height="10" rx="5" fill="'+c+'"/>'; } },
   { level:2, name:"机", z:3, svg:function(c){ return ''+
-    '<ellipse cx="160" cy="162" rx="62" ry="6" fill="#5a5046" fill-opacity=".08"/>'+
-    '<rect x="112" y="114" width="8" height="44" rx="3" fill="#b98d5f"/>'+
-    '<rect x="200" y="114" width="8" height="44" rx="3" fill="#b98d5f"/>'+
-    '<rect x="176" y="115" width="34" height="20" rx="3" fill="#d9b48c"/>'+
-    '<circle cx="193" cy="125" r="3" fill="#8a6a45"/>'+
-    '<rect x="102" y="104" width="116" height="11" rx="4" fill="#e3c298"/>'+
-    '<rect x="102" y="104" width="116" height="4" rx="2" fill="#f0d7b4"/>'+
-    '<rect x="182" y="99" width="24" height="5" rx="2" fill="#ff8fab"/>'+
-    '<rect x="185" y="94" width="19" height="5" rx="2" fill="#6ec6ff"/>'; } },
+    '<rect x="113" y="114" width="7" height="44" rx="3" fill="#c9a173"/>'+
+    '<rect x="200" y="114" width="7" height="44" rx="3" fill="#c9a173"/>'+
+    '<rect x="104" y="104" width="112" height="10" rx="4" fill="#e3c298"/>'; } },
   { level:3, name:"額縁", z:1, svg:function(c){ return ''+
-    '<rect x="166" y="20" width="60" height="46" rx="4" fill="#d9b45b"/>'+
-    '<rect x="172" y="26" width="48" height="34" fill="#fff8e6"/>'+
-    '<circle cx="186" cy="38" r="6" fill="#ffc93c"/>'+
-    '<ellipse cx="205" cy="36" rx="9" ry="4.5" fill="#ffffff"/>'+
-    '<path d="M172 60 Q188 44 200 54 Q212 44 220 52 L220 60 Z" fill="#7bd88f"/>'; } },
+    '<rect x="168" y="22" width="56" height="42" rx="4" fill="#d9b45b"/>'+
+    '<rect x="174" y="28" width="44" height="30" fill="#fff8e6"/>'+
+    '<circle cx="196" cy="43" r="7" fill="#ffc93c"/>'; } },
   { level:4, name:"観葉植物", z:3, svg:function(c){ return ''+
-    '<ellipse cx="298" cy="160" rx="16" ry="4" fill="#5a5046" fill-opacity=".10"/>'+
-    '<rect x="296" y="102" width="4" height="26" rx="2" fill="#7a5c3e"/>'+
-    '<ellipse cx="283" cy="100" rx="8" ry="15" fill="#5fb894"/>'+
-    '<ellipse cx="313" cy="100" rx="8" ry="15" fill="#5fb894"/>'+
-    '<ellipse cx="298" cy="82" rx="9" ry="18" fill="#4da87e"/>'+
-    '<ellipse cx="288" cy="112" rx="7" ry="11" fill="#6fc7a0"/>'+
-    '<ellipse cx="308" cy="112" rx="7" ry="11" fill="#6fc7a0"/>'+
-    '<polygon points="286,132 310,132 306,158 290,158" fill="#e58b6b"/>'+
-    '<rect x="284" y="126" width="28" height="8" rx="3" fill="#d97c5a"/>'; } },
+    '<ellipse cx="286" cy="102" rx="8" ry="15" fill="#5fb894"/>'+
+    '<ellipse cx="310" cy="102" rx="8" ry="15" fill="#5fb894"/>'+
+    '<ellipse cx="298" cy="84" rx="9" ry="18" fill="#4da87e"/>'+
+    '<polygon points="287,130 309,130 305,158 291,158" fill="#e58b6b"/>'; } },
   { level:5, name:"ラグ", z:2, svg:function(c){ return ''+
-    '<ellipse cx="160" cy="174" rx="94" ry="13" fill="'+c+'" opacity=".38"/>'+
-    '<ellipse cx="160" cy="174" rx="68" ry="9" fill="#ffffff" opacity=".5"/>'+
-    '<ellipse cx="160" cy="174" rx="42" ry="5.5" fill="'+c+'" opacity=".35"/>'; } },
+    '<ellipse cx="160" cy="174" rx="92" ry="12" fill="'+c+'" opacity=".32"/>'; } },
   { level:6, name:"ランプ", z:4, svg:function(c){ return ''+
-    '<circle cx="122" cy="82" r="22" fill="#ffe9a8" opacity=".35"/>'+
-    '<ellipse cx="122" cy="104" rx="11" ry="3.5" fill="#8b93a1"/>'+
-    '<rect x="120.5" y="86" width="3" height="18" fill="#8b93a1"/>'+
-    '<polygon points="108,88 136,88 129,70 115,70" fill="#ffc93c"/>'+
-    '<circle cx="122" cy="88" r="4" fill="#fff3c4"/>'; } },
-  { level:7, name:"本棚", z:2, svg:function(c){
-    var cols = ["#ff8fab", "#6ec6ff", "#7bd88f", "#ffc93c", "#b79ced"];
-    var s = '<ellipse cx="261" cy="162" rx="30" ry="5" fill="#5a5046" fill-opacity=".08"/>'+
-      '<rect x="234" y="60" width="54" height="100" rx="4" fill="#c9a173"/>'+
-      '<rect x="239" y="65" width="44" height="90" fill="#f7ead6"/>';
-    [94, 124].forEach(function(y){
-      s += '<rect x="239" y="'+y+'" width="44" height="4" fill="#c9a173"/>';
-    });
-    [[72, 22], [102, 22]].forEach(function(row, r){
-      var x = 242;
-      for(var i = 0; i < 5; i++){
-        var h = row[1] - (i % 3) * 2;
-        s += '<rect x="'+x+'" y="'+(row[0] + row[1] - h)+'" width="6" height="'+h+
-          '" rx="1.5" fill="'+cols[(i + r * 2) % cols.length]+'"/>';
-        x += 7.5;
-      }
-    });
-    s += '<rect x="243" y="136" width="18" height="18" rx="2" fill="'+c+'" opacity=".75"/>'+
-      '<rect x="265" y="134" width="6" height="20" rx="1.5" fill="#ff8fab"/>'+
-      '<rect x="272.5" y="137" width="6" height="17" rx="1.5" fill="#6ec6ff"/>';
-    return s; } },
+    '<rect x="120.5" y="86" width="3" height="16" fill="#8b93a1"/>'+
+    '<rect x="112" y="100" width="20" height="4" rx="2" fill="#8b93a1"/>'+
+    '<polygon points="109,88 135,88 128,70 116,70" fill="#ffc93c"/>'; } },
+  { level:7, name:"本棚", z:2, svg:function(c){ return ''+
+    '<rect x="236" y="62" width="50" height="98" rx="4" fill="#c9a173"/>'+
+    '<rect x="241" y="67" width="40" height="88" fill="#f7ead6"/>'+
+    '<rect x="241" y="95" width="40" height="4" fill="#c9a173"/>'+
+    '<rect x="241" y="125" width="40" height="4" fill="#c9a173"/>'+
+    '<rect x="246" y="76" width="7" height="19" rx="2" fill="#ff8fab"/>'+
+    '<rect x="255" y="76" width="7" height="19" rx="2" fill="#6ec6ff"/>'+
+    '<rect x="264" y="76" width="7" height="19" rx="2" fill="#7bd88f"/>'+
+    '<rect x="246" y="106" width="7" height="19" rx="2" fill="#ffc93c"/>'+
+    '<rect x="255" y="106" width="7" height="19" rx="2" fill="#b79ced"/>'+
+    '<rect x="264" y="106" width="7" height="19" rx="2" fill="'+c+'"/>'+
+    '<rect x="249" y="136" width="24" height="19" rx="2" fill="'+c+'" opacity=".7"/>'; } },
   { level:8, name:"窓", z:1, svg:function(c){ return ''+
-    '<path d="M30 98 L30 44 Q30 16 59 16 Q88 16 88 44 L88 98 Z" fill="#cfeaff"/>'+
-    '<circle cx="45" cy="38" r="8" fill="#ffd93c"/>'+
-    '<ellipse cx="68" cy="44" rx="11" ry="5" fill="#ffffff"/>'+
-    '<ellipse cx="76" cy="40" rx="8" ry="4.5" fill="#ffffff"/>'+
-    '<path d="M30 98 L30 84 Q48 72 64 82 Q78 74 88 80 L88 98 Z" fill="#7bd88f" opacity=".65"/>'+
-    '<rect x="57" y="18" width="4" height="80" fill="#e8dcc4"/>'+
-    '<rect x="30" y="58" width="58" height="4" fill="#e8dcc4"/>'+
-    '<path d="M30 98 L30 44 Q30 16 59 16 Q88 16 88 44 L88 98 Z" fill="none" '+
-      'stroke="#d9c8a8" stroke-width="5"/>'+
-    '<path d="M30 16 Q45 42 38 98 L30 98 Z" fill="'+c+'" opacity=".85"/>'+
-    '<path d="M88 16 Q73 42 80 98 L88 98 Z" fill="'+c+'" opacity=".85"/>'+
-    '<rect x="24" y="11" width="70" height="5" rx="2.5" fill="#b98d5f"/>'+
-    '<circle cx="24" cy="13.5" r="4" fill="#b98d5f"/>'+
-    '<circle cx="94" cy="13.5" r="4" fill="#b98d5f"/>'; } },
+    '<path d="M32 96 L32 46 Q32 20 59 20 Q86 20 86 46 L86 96 Z" fill="#cfeaff"/>'+
+    '<rect x="57" y="22" width="4" height="74" fill="#ffffff"/>'+
+    '<rect x="32" y="58" width="54" height="4" fill="#ffffff"/>'+
+    '<path d="M32 96 L32 46 Q32 20 59 20 Q86 20 86 46 L86 96 Z" fill="none" '+
+      'stroke="#d9c8a8" stroke-width="5"/>'; } },
   { level:9, name:"時計", z:1, svg:function(c){ return ''+
-    '<circle cx="262" cy="34" r="17" fill="#ffffff" stroke="#d9b45b" stroke-width="4"/>'+
-    '<circle cx="262" cy="23" r="1.8" fill="#b9a888"/>'+
-    '<circle cx="262" cy="45" r="1.8" fill="#b9a888"/>'+
-    '<circle cx="251" cy="34" r="1.8" fill="#b9a888"/>'+
-    '<circle cx="273" cy="34" r="1.8" fill="#b9a888"/>'+
+    '<circle cx="262" cy="34" r="16" fill="#ffffff" stroke="#d9b45b" stroke-width="4"/>'+
     '<line x1="262" y1="34" x2="262" y2="25" stroke="#5a4a3a" stroke-width="2.5" stroke-linecap="round"/>'+
-    '<line x1="262" y1="34" x2="269" y2="38" stroke="#5a4a3a" stroke-width="2.5" stroke-linecap="round"/>'+
-    '<circle cx="262" cy="34" r="2.2" fill="#d9b45b"/>'; } },
+    '<line x1="262" y1="34" x2="269" y2="38" stroke="#5a4a3a" stroke-width="2.5" stroke-linecap="round"/>'; } },
   { level:10, name:"お花", z:4, svg:function(c){ return ''+
-    '<line x1="196" y1="92" x2="186" y2="78" stroke="#4da87e" stroke-width="2.5" stroke-linecap="round"/>'+
-    '<line x1="196" y1="92" x2="196" y2="74" stroke="#4da87e" stroke-width="2.5" stroke-linecap="round"/>'+
-    '<line x1="196" y1="92" x2="206" y2="78" stroke="#4da87e" stroke-width="2.5" stroke-linecap="round"/>'+
-    atelierFlower(186, 74, "#ffb7d5") + atelierFlower(196, 68, "#ff8fab") +
-    atelierFlower(206, 74, "#cdbdff")+
-    '<polygon points="190,104 202,104 200,90 192,90" fill="#6ec6ff" opacity=".9"/>'; } },
+    '<line x1="196" y1="92" x2="196" y2="76" stroke="#4da87e" stroke-width="2.5" stroke-linecap="round"/>'+
+    atelierFlower(196, 70, "#ff8fab")+
+    '<polygon points="190,104 202,104 200,90 192,90" fill="#6ec6ff"/>'; } },
   { level:11, name:"ガーランド", z:6, svg:function(c){
-    var cols = ["#ff8fab", "#ffb26b", "#ffd166", "#7bd88f", "#6ec6ff", "#b79ced"];
-    var pts = [[36,16],[66,23],[96,28],[126,31],[160,32],[194,31],[224,28],[254,23],[284,16]];
-    var s = '<path d="M6 8 Q160 44 314 8" fill="none" stroke="#b98d5f" stroke-width="2"/>';
+    var cols = ["#ff8fab", "#ffd166", "#6ec6ff"];
+    var pts = [[42,18],[82,25],[122,29],[160,30],[198,29],[238,25],[278,18]];
+    var s = '<path d="M8 9 Q160 42 312 9" fill="none" stroke="#c9a173" stroke-width="2"/>';
     pts.forEach(function(p, i){
       s += '<polygon points="'+(p[0] - 9)+","+p[1]+" "+(p[0] + 9)+","+p[1]+" "+
         p[0]+","+(p[1] + 15)+'" fill="'+cols[i % cols.length]+'"/>';
     });
     return s; } },
   { level:12, name:"ねこ", z:5, svg:function(c){ return ''+
-    '<ellipse cx="82" cy="177" rx="27" ry="4" fill="#5a5046" fill-opacity=".10"/>'+
-    '<path d="M104 168 Q118 164 116 152" fill="none" stroke="#c9ccd4" '+
+    '<path d="M103 168 Q116 164 114 153" fill="none" stroke="#c9ccd4" '+
       'stroke-width="5" stroke-linecap="round"/>'+
-    '<ellipse cx="82" cy="166" rx="24" ry="11" fill="#dfe1e8"/>'+
-    '<path d="M78 156 Q80 162 78 168 M90 157 Q92 163 90 169" fill="none" '+
-      'stroke="#b9bdc7" stroke-width="2.5" stroke-linecap="round"/>'+
-    '<polygon points="54,152 56,142 63,149" fill="#dfe1e8"/>'+
-    '<polygon points="66,149 72,141 74,152" fill="#dfe1e8"/>'+
-    '<circle cx="63" cy="159" r="11" fill="#e8eaf0"/>'+
-    '<path d="M56 159 Q58.5 161.5 61 159 M66 159 Q68.5 161.5 71 159" fill="none" '+
-      'stroke="#8b93a1" stroke-width="1.8" stroke-linecap="round"/>'+
-    '<circle cx="63.5" cy="163" r="1.6" fill="#ff8fab"/>'; } },
-  { level:13, name:"シャンデリア", z:7, svg:function(c){
-    var s = '<rect x="158.5" y="0" width="3" height="16" fill="#d9b45b"/>'+
-      '<circle cx="160" cy="20" r="5" fill="#d9b45b"/>'+
-      '<ellipse cx="160" cy="34" rx="32" ry="8" fill="none" stroke="#d9b45b" stroke-width="3"/>';
-    [132, 146, 160, 174, 188].forEach(function(x){
-      var y = x === 160 ? 24 : (x === 146 || x === 174 ? 26 : 29);
-      s += '<rect x="'+(x - 2)+'" y="'+y+'" width="4" height="8" rx="1.5" fill="#ffffff"/>'+
-        '<circle cx="'+x+'" cy="'+(y - 3)+'" r="3" fill="#ffd93c"/>';
-    });
-    [138, 152, 168, 182].forEach(function(x){
-      s += '<polygon points="'+x+',40 '+(x + 4)+',46 '+x+',52 '+(x - 4)+',46" '+
-        'fill="#bfe3ff" opacity=".9"/>';
-    });
-    return s; } },
+    '<ellipse cx="82" cy="167" rx="23" ry="10" fill="#dfe1e8"/>'+
+    '<polygon points="55,153 57,143 64,150" fill="#dfe1e8"/>'+
+    '<polygon points="66,150 72,142 74,153" fill="#dfe1e8"/>'+
+    '<circle cx="64" cy="160" r="11" fill="#e8eaf0"/>'+
+    '<path d="M57 160 Q59.5 162.5 62 160 M67 160 Q69.5 162.5 72 160" fill="none" '+
+      'stroke="#8b93a1" stroke-width="1.8" stroke-linecap="round"/>'; } },
+  { level:13, name:"シャンデリア", z:7, svg:function(c){ return ''+
+    '<rect x="158.5" y="0" width="3" height="16" fill="#d9b45b"/>'+
+    '<ellipse cx="160" cy="32" rx="30" ry="7" fill="none" stroke="#d9b45b" stroke-width="3"/>'+
+    '<circle cx="134" cy="27" r="4" fill="#ffd93c"/>'+
+    '<circle cx="160" cy="23" r="4" fill="#ffd93c"/>'+
+    '<circle cx="186" cy="27" r="4" fill="#ffd93c"/>'; } },
   { level:14, name:"虹", z:1, svg:function(c){ return ''+
-    '<path d="M92 66 A36 36 0 0 1 164 66" fill="none" stroke="#ff8fab" stroke-width="6.5"/>'+
-    '<path d="M99 66 A29 29 0 0 1 157 66" fill="none" stroke="#ffc93c" stroke-width="6.5"/>'+
-    '<path d="M106 66 A22 22 0 0 1 150 66" fill="none" stroke="#7bd88f" stroke-width="6.5"/>'+
-    '<path d="M113 66 A15 15 0 0 1 143 66" fill="none" stroke="#6ec6ff" stroke-width="6.5"/>'+
-    '<ellipse cx="94" cy="67" rx="11" ry="5.5" fill="#ffffff"/>'+
-    '<ellipse cx="162" cy="67" rx="11" ry="5.5" fill="#ffffff"/>'; } }
+    '<path d="M96 66 A32 32 0 0 1 160 66" fill="none" stroke="#ff8fab" stroke-width="7"/>'+
+    '<path d="M104 66 A24 24 0 0 1 152 66" fill="none" stroke="#ffc93c" stroke-width="7"/>'+
+    '<path d="M112 66 A16 16 0 0 1 144 66" fill="none" stroke="#6ec6ff" stroke-width="7"/>'; } }
 ];
 function atelierItemName(level){
   for(var i = 0; i < ATELIER_ITEMS.length; i++){
@@ -2082,9 +2020,11 @@ function drawShareImageInner(done, roomImg, roomLevel){
       levelMsgColor = WORD_SETS[curIdx].color;
     }
 
-    var cardH = 42 + 42 + 14 + 164 + 32 + 98 + 24 + 52 +
+    /* カードの中はホームと同じ並び：左上にお部屋の名前、その下に
+       「覚えた単語」と数字、右にミニアトリエ */
+    var cardH = 42 + 238 + 98 + 24 + 52 +
       (levelMsg ? 64 : 0) + 42;
-    var H = 48 + 6 + 30 + quoteH + 40 + 38 + 6 + 94 + 24 + 160 + 36 +
+    var H = 48 + 6 + 30 + quoteH + 40 + 38 + 6 + 94 + 24 + 12 +
       cardH + 52;
 
     var scale = 2;
@@ -2200,49 +2140,45 @@ function drawShareImageInner(done, roomImg, roomLevel){
     text("Word Atelier", W / 2, y + 47, font(700, 78, true), C.title, "center");
     y += 94 + 24;
 
-    /* ドアのアイコン・名前・日付の記録（ホームと同じく白い枠の中） */
-    shadowOn();
-    fillRR(PAD, y, CW, 160, 48, C.surface);
-    shadowOff();
-    shadowOn();
-    fillRR(PAD + 36, y + 28, 76, 104, [38, 38, 18, 18], doorColorOf(p));
-    shadowOff();
-    ctx.strokeStyle = "rgba(255,255,255,.42)"; ctx.lineWidth = 6;
-    rr(PAD + 48, y + 52, 52, 48, [26, 26, 14, 14]); ctx.stroke();
-    rr(PAD + 48, y + 102, 52, 16, 10); ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(PAD + 92, y + 82, 15, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.fill();
-    drawIcon("key", PAD + 92, y + 82, 16, C.title);
-    var roomName = p.name + "'s Room";
-    ctx.font = font(800, 37);
-    while(roomName.length > 2 &&
-          ctx.measureText(roomName).width > CW - 174){
-      roomName = roomName.slice(0, -2) + "…";
-    }
-    text(roomName, PAD + 138, y + 62, font(800, 37), C.text);
-    text(shareDateLabel(), PAD + 138, y + 104, font(700, 28), C.dim);
-    y += 160 + 36;
-
-    /* 覚えた単語のカード */
+    /* 覚えた単語のカード（お部屋の名前もカード左上の隙間に入れる） */
+    y += 12;
     shadowOn();
     fillRR(PAD, y, CW, cardH, 48, C.surface);
     shadowOff();
     var ix = PAD + 42, iw = CW - 84, cy = y + 42;
-    drawIcon("sparkles", ix + 15, cy + 21, 30, C.accent);
-    text("覚えた単語", ix + 40, cy + 21, font(800, 31), C.dim);
-    cy += 42 + 14;
+    /* ドアのアイコン・名前・日付の記録（ホームのメッセージのところ） */
+    shadowOn();
+    fillRR(ix, cy, 64, 88, [32, 32, 14, 14], doorColorOf(p));
+    shadowOff();
+    ctx.strokeStyle = "rgba(255,255,255,.42)"; ctx.lineWidth = 5;
+    rr(ix + 10, cy + 20, 44, 40, [22, 22, 12, 12]); ctx.stroke();
+    rr(ix + 10, cy + 66, 44, 13, 8); ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(ix + 47, cy + 46, 13, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.fill();
+    drawIcon("key", ix + 47, cy + 46, 14, C.title);
+    var roomName = p.name + "'s Room";
+    ctx.font = font(800, 34);
+    while(roomName.length > 2 &&
+          ctx.measureText(roomName).width > 320){
+      roomName = roomName.slice(0, -2) + "…";
+    }
+    text(roomName, ix + 84, cy + 30, font(800, 34), C.text);
+    text(shareDateLabel(), ix + 84, cy + 68, font(700, 25), C.dim);
+    /* 「覚えた単語」は数字のすぐ上 */
+    drawIcon("sparkles", ix + 15, cy + 116, 30, C.accent);
+    text("覚えた単語", ix + 40, cy + 116, font(800, 31), C.dim);
     var bigNum = String(info.mastered);
-    text(bigNum, ix, cy + 84, font(800, 104), C.text);
+    text(bigNum, ix, cy + 178, font(800, 104), C.text);
     ctx.font = font(800, 104);
     var bigW = ctx.measureText(bigNum).width;
-    text("/ " + info.total + " 語", ix + bigW + 16, cy + 106,
+    text("/ " + info.total + " 語", ix + bigW + 16, cy + 200,
          font(800, 38), C.dim);
     /* ミニアトリエとLevelバッジ（ホームと同じ見た目） */
     var levelText = "Level " + roomLevel;
     if(roomImg){
-      var roomW = 252, roomH = 150;
-      var roomX = ix + iw - roomW, roomY = cy + 4;
+      var roomW = 288, roomH = 171;
+      var roomX = ix + iw - roomW, roomY = cy;
       ctx.drawImage(roomImg, roomX, roomY, roomW, roomH);
       ctx.font = font(800, 30);
       var badgeW = ctx.measureText(levelText).width + 62;
@@ -2252,13 +2188,15 @@ function drawShareImageInner(done, roomImg, roomLevel){
       shadowOff();
       drawIcon("trophy", badgeX + 27, badgeY + 24, 30, "#ffc93c");
       text(levelText, badgeX + 48, badgeY + 24, font(800, 30), "#4c4c54");
+      text("次の家具まであと" + (100 - (myPt() % 100)) + "問",
+           roomX + roomW, cy + 196, font(800, 24), C.dim, "right");
     }else{
       ctx.font = font(800, 38);
       var levelW = ctx.measureText(levelText).width;
-      drawIcon("trophy", ix + iw - levelW - 30, cy + 106, 34, "#ffc93c");
-      text(levelText, ix + iw, cy + 106, font(800, 38), C.text, "right");
+      drawIcon("trophy", ix + iw - levelW - 30, cy + 178, 34, "#ffc93c");
+      text(levelText, ix + iw, cy + 178, font(800, 38), C.text, "right");
     }
-    cy += 164 + 32;
+    cy += 238;
 
     /* レベルボタン（600 / 730 / 860 / 990 / All） */
     var btnGap = 14, btnW = (iw - btnGap * 4) / 5, btnH = 98;
@@ -2768,7 +2706,33 @@ function renderHome(){
           '<button type="button" class="btn btn-outline" data-act="share-close" style="margin-top:.7rem">閉じる</button>'+
         "</section>"
       : "");
-  /* 並び：名言→虹の線→タイトル→お部屋の名前→進捗カード */
+  /* お部屋の名前の行は、進捗カード左上の隙間（ミニアトリエの左）に入れる。
+     「覚えた単語」はその下、数字のすぐ上に置く */
+  var roomHeadHtml = '<div class="home-head">'+
+    '<button type="button" class="avatar-door" data-act="edit-name" '+
+      'aria-label="プロフィール変更（名前とドアの色）" title="プロフィール変更" '+
+      'style="background:'+doorColorOf(p)+'">'+
+      '<span class="avatar-door-inner" aria-hidden="true"></span>'+
+      '<span class="avatar-door-inner2" aria-hidden="true"></span>'+
+      '<span class="avatar-door-knob" style="color:var(--title)" aria-hidden="true">'+
+      icon("key")+"</span></button>"+
+    '<div style="min-width:0"><p class="home-room-name">'+esc(p.name)+"'s Room</p>"+
+    '<p class="home-room-msg">'+esc(warmMessage())+'</p></div></div>';
+  var editingHtml = homeState.editingName
+    ? '<section class="pop-in card" style="margin-top:1rem">'+
+        '<p class="xbold">プロフィール変更</p>'+
+        '<label class="field-label" for="edit-name">あなたの名前</label>'+
+        '<input class="field" id="edit-name" type="text" maxlength="20" value="'+
+          esc(homeState.editName)+'" autocomplete="off" />'+
+        '<p class="field-label">ドアの色・お部屋の配色</p>'+doorColorRow(doorColorOf(p))+
+        '<p class="small dim bold center" style="margin-top:.6rem;line-height:1.7">'+
+          "色を選ぶと、お部屋全体の配色もその色に変わるよ。</p>"+
+        '<div class="two-btns">'+
+          '<button type="button" class="btn btn-outline" data-act="name-cancel">やめておく</button>'+
+          '<button type="button" class="btn" data-act="name-save" style="background:var(--btn-1)">保存する</button>'+
+        "</div></section>"
+    : "";
+  /* 並び：名言→虹の線→タイトル→進捗カード（お部屋の名前はカードの中） */
   app.innerHTML = "<main>"+
     quoteHtml +
     '<button type="button" class="home-title" data-act="door-page" '+
@@ -2780,43 +2744,22 @@ function renderHome(){
         '<span class="door-title-main">Word Atelier</span>'+
         '</span>'+
     "</button>"+
-    '<div class="home-head"><div style="display:flex;align-items:center;gap:.75rem;min-width:0">'+
-      '<button type="button" class="avatar-door" data-act="edit-name" '+
-        'aria-label="プロフィール変更（名前とドアの色）" title="プロフィール変更" '+
-        'style="background:'+doorColorOf(p)+'">'+
-        '<span class="avatar-door-inner" aria-hidden="true"></span>'+
-        '<span class="avatar-door-inner2" aria-hidden="true"></span>'+
-        '<span class="avatar-door-knob" style="color:var(--title)" aria-hidden="true">'+
-        icon("key")+"</span></button>"+
-      '<div style="min-width:0"><p class="xbold" style="line-height:1.25">'+esc(p.name)+"'s Room</p>"+
-      '<p class="dim" style="font-size:.78rem;line-height:1.5;margin-top:.15rem">'+
-        esc(warmMessage())+'</p></div></div></div>'+
-    (homeState.editingName
-      ? '<section class="pop-in card" style="margin-top:1rem">'+
-          '<p class="xbold">プロフィール変更</p>'+
-          '<label class="field-label" for="edit-name">あなたの名前</label>'+
-          '<input class="field" id="edit-name" type="text" maxlength="20" value="'+
-            esc(homeState.editName)+'" autocomplete="off" />'+
-          '<p class="field-label">ドアの色・お部屋の配色</p>'+doorColorRow(doorColorOf(p))+
-          '<p class="small dim bold center" style="margin-top:.6rem;line-height:1.7">'+
-            "色を選ぶと、お部屋全体の配色もその色に変わるよ。</p>"+
-          '<div class="two-btns">'+
-            '<button type="button" class="btn btn-outline" data-act="name-cancel">やめておく</button>'+
-            '<button type="button" class="btn" data-act="name-save" style="background:var(--btn-1)">保存する</button>'+
-          "</div></section>"
-      : "")+
-    '<section class="card" style="margin-top:.9rem">'+
-      '<p class="small bold dim" style="display:flex;align-items:center;gap:.4rem">'+
-        '<span style="color:var(--accent);display:inline-flex">'+icon("sparkles","icon-sm")+
-        "</span>覚えた単語</p>"+
-      '<div class="mastered-row"><p class="mastered-num">'+
-        '<span class="mastered-big">'+scopeMastered+"</span>"+
-        '<span class="dim bold" style="font-size:1.1rem;margin-left:.3rem">/ '+scopeTotal+" 語</span></p>"+
+    '<section class="card" style="margin-top:1.05rem">'+
+      '<div class="mastered-row"><div class="mastered-left">'+
+        roomHeadHtml +
+        '<p class="mastered-label">'+
+          '<span style="color:var(--accent);display:inline-flex">'+icon("sparkles","icon-sm")+
+          "</span>覚えた単語</p>"+
+        '<p class="mastered-num">'+
+          '<span class="mastered-big">'+scopeMastered+"</span>"+
+          '<span class="dim bold" style="font-size:1.1rem;margin-left:.3rem">/ '+scopeTotal+" 語</span></p>"+
+      "</div>"+
         ptHtml+"</div>"+
       levelBtns+
       '<div style="margin-top:.75rem">'+progressBar+"</div>"+
       levelHtml+
     "</section>"+
+    editingHtml +
 
     bigBtns + menu + shareHtml + resetHtml +
   "</main>";
