@@ -381,6 +381,9 @@
   .levelup-title{font-size:1.7rem;font-weight:800;line-height:1.3;
     background:linear-gradient(90deg,#ff8fab,#ffb26b,#7bd88f,#6ec6ff,#b79ced);
     -webkit-background-clip:text;background-clip:text;color:transparent}
+  /* レベルアップしたときのバックアップのお誘い */
+  .levelup-backup{margin-top:1.1rem;border:2px dashed var(--border);border-radius:1.25rem;
+    padding:1rem;background:var(--surface-alt)}
   /* 賞状（Level Up・点数レベル進級のお祝い）。紙はクリーム色で固定 */
   .cert-paper{position:relative;margin-top:1rem;border-radius:1rem;padding:1.25rem 1.1rem 1.05rem;
     background:linear-gradient(180deg,#fffdf4,#fff6df);color:#5c4b38;
@@ -2203,6 +2206,59 @@ function certShareButtonHtml(){
       'style="display:none;color:var(--ok-text)"></p>'+
     '<div data-lu-preview></div>';
 }
+/* レベルアップしたときの「バックアップしますか？」。
+   クイズの途中でも離れずに済むよう、その場でバックアップコードを
+   コピーできるようにする（保存先のメモアプリへ貼るのはあとでOK）。
+   しないときは「やったー！つづける」でそのまま進める */
+function levelUpBackupHtml(){
+  return '<div class="levelup-backup">'+
+    '<p class="xbold">バックアップしますか？🌈</p>'+
+    '<p class="small bold dim" style="margin-top:.45rem;line-height:1.75">'+
+      "レベルアップした今の記録をコピーして、メモアプリなどに保存しておくと安心だよ。</p>"+
+    '<button type="button" class="btn btn-outline" data-lu="backup" '+
+      'style="margin-top:.75rem" aria-label="今の記録のバックアップコードをコピーする">'+
+      icon("backup","icon-sm")+"バックアップをコピーする</button>"+
+    '<p class="small bold" data-lu-backup-msg role="status" '+
+      'style="display:none;margin-top:.65rem;line-height:1.75;color:var(--ok-text)"></p>'+
+    '<div data-lu-backup-manual></div>'+
+  "</div>";
+}
+function copyBackupFromLevelUp(btn, overlay){
+  var code = backupCode();
+  var msg = overlay.querySelector("[data-lu-backup-msg]");
+  function showMsg(text, isError){
+    if(!msg) return;
+    msg.textContent = text;
+    msg.style.display = "block";
+    msg.style.color = isError ? "var(--danger)" : "var(--ok-text)";
+  }
+  function done(){
+    btn.disabled = true;
+    btn.textContent = "コピーしたよ✨";
+    showMsg("メモアプリなどに貼り付けて保存してね☺️", false);
+  }
+  function manual(){
+    showMsg("コピーができなかったみたい。下のテキストを長押し／選択してコピーしてね。", true);
+    var box = overlay.querySelector("[data-lu-backup-manual]");
+    if(box && !box.firstChild){
+      box.innerHTML = '<textarea class="share-text backup-code" readonly '+
+        'aria-label="バックアップコード" style="margin-top:.7rem"></textarea>';
+      var ta = box.querySelector("textarea");
+      ta.value = code;
+      ta.focus(); ta.select();
+    }
+  }
+  if(window.navigator && navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(code).then(done, function(){
+      if(copyTextFallback(code)) done(); else manual();
+    });
+  }else if(copyTextFallback(code)){
+    done();
+  }else{
+    manual();
+  }
+}
+
 /* 点数レベルへ進んだときの賞状 */
 function showAdvanceCertificate(fromScore, toScore){
   closeLevelUp();
@@ -2230,6 +2286,7 @@ function showAdvanceCertificate(fromScore, toScore){
     '<span style="color:var(--star);display:inline-flex">'+icon("party","icon-lg")+"</span>"+
     '<p class="levelup-title">Level Up! ✨</p>'+
     certPaperHtml(certOpts)+
+    levelUpBackupHtml()+
     '<div style="display:flex;flex-direction:column;gap:.55rem;margin-top:1.15rem">'+
       certShareButtonHtml()+
       '<button type="button" class="btn" data-lu="close" style="background:var(--btn-1)">'+
@@ -2243,6 +2300,7 @@ function showAdvanceCertificate(fromScore, toScore){
     var act = btn.getAttribute("data-lu");
     if(act === "close") closeLevelUp();
     else if(act === "share-cert") shareCertificate(certShare, btn, overlay);
+    else if(act === "backup") copyBackupFromLevelUp(btn, overlay);
   });
   var closeBtn = overlay.querySelector("[data-lu='close']");
   if(closeBtn) closeBtn.focus();
@@ -2315,6 +2373,7 @@ function showLevelUp(level, reward){
           "今回は映画セリフだったよ！次はどっちかな？🎲</p>"
       : '<p class="bold" style="margin-top:1rem;line-height:1.8">👑 名言も映画セリフも全部集めたよ！<br>'+
           '<span class="small dim">これからもLevelは上がり続けるよ。</span></p>')+
+    levelUpBackupHtml()+
     '<div style="display:flex;flex-direction:column;gap:.55rem;margin-top:1.15rem">'+
       certShareButtonHtml()+
       (hasQuote
@@ -2339,6 +2398,8 @@ function showLevelUp(level, reward){
       closeLevelUp();
     }else if(act === "share-cert"){
       shareCertificate(certShare, btn, overlay);
+    }else if(act === "backup"){
+      copyBackupFromLevelUp(btn, overlay);
     }else if(act === "display" && hasQuote){
       var p = me();
       if(p){ p.data.quoteIndex = quoteIdx; saveDB(); }
