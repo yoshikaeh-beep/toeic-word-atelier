@@ -300,24 +300,38 @@
   .big-sub{display:block;margin-top:.15rem;font-size:.83rem;font-weight:700;opacity:.94;line-height:1.5}
   .big-chev{display:inline-flex;opacity:.9;flex-shrink:0}
   /* 復習への誘いは圧をかけずに：淡いピーチ〜ピンクのやさしいカードで、
-     「ちょっとだけ・5問だけ」と小さく始めたくなる見た目にする */
+     「ちょっとだけ・5問だけ」と小さく始めたくなる見た目にする。
+     カードの中にフラッシュカードと4択クイズのボタンを左右に並べて、
+     どちらもワンタップでそのまま復習が始まる（選ぶ画面は挟まない） */
   .review-start{position:relative;margin-top:1.1rem;overflow:hidden;color:var(--text);
-    gap:.7rem;padding:.95rem 1rem;
+    padding:.95rem 1rem 1rem;border-radius:1.35rem;
     background:linear-gradient(120deg,
       color-mix(in srgb,#ffc79a 26%,var(--surface)) 0%,
       color-mix(in srgb,#ffb3c8 20%,var(--surface)) 58%,
       var(--accent-soft) 135%);
     border:2px solid color-mix(in srgb,#f08a4b 30%,var(--surface));
     box-shadow:var(--shadow)}
+  .review-head{display:flex;align-items:center;gap:.7rem}
   .review-start .cat-icon{width:2.7rem;height:2.7rem;
     background:linear-gradient(135deg,#f6b17a,#ff9eb8);box-shadow:none}
   .review-start .pick-title{font-size:1.02rem}
   .review-start .pick-sub{font-size:.8rem}
+  .review-choices{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:.85rem}
+  .review-choice{display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:.38rem;min-width:0;min-height:5.6rem;padding:.8rem .4rem;border-radius:1.15rem;
+    background:var(--surface);color:var(--text);box-shadow:var(--shadow);text-align:center}
+  .review-choice:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .review-choice-icon{width:2.55rem;height:2.55rem;border-radius:.9rem;color:#fff;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .review-choice-icon .icon{width:1.3rem;height:1.3rem}
+  .review-choice-title{font-size:.95rem;font-weight:800;line-height:1.3;white-space:nowrap}
+  .review-choice-count{border-radius:999px;background:var(--accent-soft);color:var(--title);
+    padding:.14rem .65rem;font-size:.78rem;font-weight:800;line-height:1.3;white-space:nowrap}
   .review-sparkle{position:absolute;display:inline-flex;pointer-events:none;
     color:var(--star);animation:review-twinkle 2.6s ease-in-out infinite alternate}
   .review-sparkle .icon{width:.95rem;height:.95rem}
-  .review-sparkle.s1{top:.55rem;right:2.4rem}
-  .review-sparkle.s2{bottom:.6rem;right:2.9rem;color:#ff9eb8;animation-delay:1.3s}
+  .review-sparkle.s1{top:.55rem;right:1.1rem}
+  .review-sparkle.s2{top:1.5rem;right:2.2rem;color:#ff9eb8;animation-delay:1.3s}
   .review-sparkle.s2 .icon{width:.7rem;height:.7rem}
   @keyframes review-twinkle{from{transform:scale(.75) rotate(-10deg);opacity:.45}
     to{transform:scale(1.15) rotate(12deg);opacity:1}}
@@ -413,8 +427,10 @@
   .door-wrap.large .door-panel{height:13.5rem}
   .door-panel.knocking{animation:knock-wobble .45s ease-in-out}
   @keyframes knock-wobble{0%{transform:rotateY(0)}30%{transform:rotateY(-7deg)}60%{transform:rotateY(3deg)}100%{transform:rotateY(0)}}
-  /* ホームのドアを押して外に出るとき：開いた大きなドアが画面中央に
-     ふわっと出てきて、光が細くなりながら閉まってからドア画面になる */
+  /* ホームのドアを押して外に出るとき：開いた大きなドアがふわっと
+     出てきて、光が細くなりながら閉まってからドア画面になる。
+     閉じたドアはドアページのドアとぴったり重なる位置・大きさに置く
+     （JSがドアページのドアの実寸を測って合わせる） */
   .door-exit-overlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;
     justify-content:center;padding:1.25rem;
     background:linear-gradient(180deg,var(--bg) 0%,var(--surface-alt) 55%,var(--bg) 100%);
@@ -434,6 +450,12 @@
   @keyframes door-exit-glow{0%,35%{opacity:1}100%{opacity:.12}}
   .door-exit-overlay .door-wrap.large{width:min(12rem,58vw)}
   .door-exit-overlay .door-wrap.large .door-panel{height:auto;aspect-ratio:5/7}
+  /* ノブもドアページのドアと同じ大きさ・位置に（重なったときずれない） */
+  .door-exit-overlay .door-knob{width:2.5rem;height:2.5rem;right:.85rem}
+  /* 位置合わせ済み：ステージをドアページのドアの場所にそのまま置く */
+  .door-exit-overlay.aligned{padding:0}
+  .door-exit-overlay.aligned .door-exit-stage{position:absolute}
+  .door-exit-overlay.aligned .door-wrap.large{width:100%}
   /* 出てくる動きが終わってから閉まり始める */
   .door-exit-overlay .door-panel.closing{animation:door-close .95s cubic-bezier(.45,0,.25,1) .55s both}
   .knock-dots{display:flex;justify-content:center;gap:.55rem;margin-top:1rem}
@@ -2228,8 +2250,8 @@ function doorQuoteLines(text){
   }
   return lines;
 }
-function renderDoorPage(){
-  var p = me(); if(!p) return;
+function doorPageHtml(){
+  var p = me(); if(!p) return "";
   var color = doorColorOf(p);
   var quote = QUOTES[doorPageState.quoteIndex % QUOTES.length];
   var knocks = doorPageState.knocks;
@@ -2248,7 +2270,7 @@ function renderDoorPage(){
       (idx === 0 ? "“" : "")+esc(line)+(idx === quoteLines.length - 1 ? "”" : "")+
       "</span>";
   }).join("");
-  app.innerHTML = '<main class="door-page">'+
+  return '<main class="door-page">'+
     '<div class="door-page-head">'+
       '<button type="button" class="door-page-title title-sparkle-btn" data-act="title-sparkle" '+
         'aria-label="TOEIC Word Atelier（押すとキラキラするよ）">'+
@@ -2274,6 +2296,27 @@ function renderDoorPage(){
     "</section>"+
   "</main>";
 }
+function renderDoorPage(){
+  if(!me()) return;
+  app.innerHTML = doorPageHtml();
+}
+/* ドアページを画面と同じ大きさの見えない場所に一度置いて、
+   ドアの位置と幅を測る。閉まるドアをこの場所に重ねると、
+   ドア画面に切り替わってもドアが跳ねない（名言の長さや
+   画面の高さでドアの位置が変わっても、そのまま追随する） */
+function measureDoorPageDoor(){
+  var probe = document.createElement("div");
+  probe.setAttribute("aria-hidden", "true");
+  probe.style.cssText =
+    "position:fixed;inset:0;visibility:hidden;pointer-events:none;overflow:hidden";
+  probe.innerHTML = doorPageHtml();
+  document.body.appendChild(probe);
+  var door = probe.querySelector(".door-page .door-wrap.large");
+  var rect = door ? door.getBoundingClientRect() : null;
+  if(probe.parentNode) probe.parentNode.removeChild(probe);
+  return rect && rect.width > 0
+    ? { left:rect.left, top:rect.top, width:rect.width } : null;
+}
 function knockDoor(){
   if(doorPageState.opening) return;
   doorPageState.knocks++;
@@ -2289,8 +2332,10 @@ function knockDoor(){
     renderDoorPage();
   }
 }
-/* ホームのドアを押して外に出る：開いた大きなドアが画面中央に出てきて
+/* ホームのドアを押して外に出る：開いた大きなドアが出てきて
    閉まるアニメーションを見せてから、ドア画面（外）になる。
+   閉じたドアはドアページのドアとぴったり重なる場所に置くので、
+   切り替わってもドアの位置・大きさは動かない。
    ドア画面の名言は毎回ランダムに引き直し、3回ノックでホームに戻る。 */
 var exitingDoor = false;
 function exitToDoorPage(){
@@ -2313,12 +2358,27 @@ function exitToDoorPage(){
   overlay.innerHTML = '<div class="door-exit-stage">'+
     doorVisual(p ? doorColorOf(p) : "#8ecfff", "closing", false, true)+"</div>";
   document.body.appendChild(overlay);
+  /* ドアページのドアの実寸を測って、閉まるドアをその場所に重ねる。
+     途中で画面の大きさが変わっても測り直して重なりを保つ */
+  var stage = overlay.querySelector(".door-exit-stage");
+  function alignStage(){
+    var rect = measureDoorPageDoor();
+    if(!rect || !stage) return;
+    overlay.classList.add("aligned");
+    stage.style.left = rect.left + "px";
+    stage.style.top = rect.top + "px";
+    stage.style.width = rect.width + "px";
+  }
+  alignStage();
+  window.addEventListener("resize", alignStage);
   /* ドアが出てきて（.55秒）閉まりきったら（.95秒）、
-     ドア画面を下に用意してオーバーレイをふわっと消す */
+     ドア画面を下に用意してオーバーレイをふわっと消す。
+     下のドアと重なっているので、消えてもドアはそのまま残る */
   window.setTimeout(function(){
     renderDoorPage(); scrollTop();
     overlay.classList.add("leaving");
     window.setTimeout(function(){
+      window.removeEventListener("resize", alignStage);
       if(overlay.parentNode) overlay.parentNode.removeChild(overlay);
       exitingDoor = false;
     }, 320);
@@ -3406,56 +3466,6 @@ function renderHome(){
     "</section>"+
 
     bigBtns + menu + shareHtml + resetHtml +
-  "</main>";
-}
-
-/* ===== チェック・間違えた単語の復習 =====
-   単語帳の復習ボタンから入る（どのタブからでも押せる）。
-   ここでカード／クイズを選ぶ。reviewBack は来た場所（戻るボタン用）、
-   reviewBackFilter は来たときのタブ（戻るとそのタブに戻る） */
-var reviewBack = null;
-var reviewBackFilter = null;
-function renderReview(setId){
-  var p = me(); if(!p) return;
-  var count = deckFor("checkwrong").length;
-  var checkedCount = myData().flagged.length;
-  var rows;
-  if(count === 0){
-    rows = '<p class="center bold" style="margin-top:2rem;line-height:1.8">'+
-      "チェック・間違えた単語は今はありません 🎉</p>";
-  }else{
-    rows = '<div class="pick-list">'+
-      '<button type="button" class="pick-row" data-act="cards" data-set="checkwrong">'+
-        '<span class="pick-icon" style="color:#dd7ba3">'+icon("image")+"</span>"+
-        '<span class="pick-main"><span class="pick-title">イメージフラッシュカードで復習</span>'+
-        '<span class="pick-sub">'+count+" 語 ・ 絵文字が手がかり ・ 5枚</span></span>"+
-        '<span class="pick-chev">'+icon("chevR")+"</span></button>"+
-      '<button type="button" class="pick-row" data-act="quiz" data-set="checkwrong">'+
-        '<span class="pick-icon" style="color:#9380dd">'+icon("list")+"</span>"+
-        '<span class="pick-main"><span class="pick-title">クイズで復習</span>'+
-        '<span class="pick-sub">'+count+" 語 ・ 意味を4択で答える ・ 1回5問</span></span>"+
-        '<span class="pick-chev">'+icon("chevR")+"</span></button>"+
-      "</div>";
-  }
-  var backFilter = reviewBackFilter || "checkwrong";
-  var backBtn = reviewBack === "book-checkwrong"
-    ? '<button type="button" class="back-btn" data-act="book" data-filter="'+backFilter+'"'+
-      (bookState && bookState.scope ? ' data-scope="'+bookState.scope+'"' : "")+
-      (bookState && bookState.backCat ? ' data-cat="'+bookState.backCat+'"' : "")+
-      ' aria-label="'+(backFilter === "checkwrong"
-        ? "チェック・間違えた単語にもどる" : "単語帳にもどる")+'">'+icon("arrowLeft")+"</button>"
-    : '<button type="button" class="back-btn" data-act="home" aria-label="お部屋にもどる">'+
-      icon("arrowLeft")+"</button>";
-  app.innerHTML = "<main>"+
-    '<div class="screen-head">'+backBtn+
-      '<h1 style="font-size:1.3rem;margin:0;display:flex;align-items:center;gap:.5rem">'+
-      '<span style="color:'+FLAG_COLOR+';display:inline-flex">'+
-      icon("bookmark")+"</span>"+
-      "チェック・間違えた単語を復習</h1></div>"+
-    '<p class="dim bold" style="margin-top:.9rem;font-size:.92rem;line-height:1.75">'+
-      "チェックした単語が "+checkedCount+" 語あるよ。"+
-      "間違えた単語には自動でチェックがつくよ。もう一度やって、自信をつけよう。</p>"+
-    rows+
   "</main>";
 }
 
@@ -5643,22 +5653,39 @@ function renderBook(){
     }).join("");
   }
   /* 上の方に復習への誘いを置く。タブを切り替えても残るので、
-     どのタブからでも押せて、カード／クイズを選んで、チェックと
-     間違えた単語まとめて復習が始まる。圧が強い大きなボタンにはせず、
+     どのタブからでも押せる。フラッシュカードと4択クイズのボタンを
+     この画面に並べて、どちらもワンタップでチェック・間違えた単語の
+     復習がそのまま始まる。圧が強い大きなボタンにはせず、
      「ちょっとだけ・5問だけ」と気軽に押したくなるやさしい見た目に */
   var checkWrongTotal = deckFor("checkwrong").length;
+  var reviewCount = Math.min(5, checkWrongTotal);
   var reviewStart = checkWrongTotal > 0
-    ? '<button type="button" class="pick-row review-start" data-act="review" '+
-      'data-set="checkwrong" data-back="book-checkwrong" data-filter="'+filter+'" '+
-      'aria-label="チェック・間違えた単語を復習する。チェック'+myData().flagged.length+
-        '語、カードかクイズで5問だけ">'+
+    ? '<section class="review-start" aria-label="チェック・間違えた単語の復習">'+
       '<span class="review-sparkle s1" aria-hidden="true">'+icon("sparkles")+"</span>"+
       '<span class="review-sparkle s2" aria-hidden="true">'+icon("sparkles")+"</span>"+
+      '<div class="review-head">'+
       '<span class="cat-icon">'+icon("bookmark")+"</span>"+
       '<span class="pick-main"><span class="pick-title">ちょっとだけ復習してみる？</span>'+
       '<span class="pick-sub">チェック '+myData().flagged.length+
-        ' 語から、5問だけ</span></span>'+
-      '<span class="pick-chev">'+icon("chevR")+'</span></button>'
+        ' 語から、'+reviewCount+'問だけ</span></span></div>'+
+      '<div class="review-choices">'+
+      '<button type="button" class="review-choice" data-act="cards" data-set="checkwrong" '+
+        'aria-label="チェック・間違えた単語をイメージフラッシュカードで復習する。'+
+        reviewCount+'枚だけ">'+
+        '<span class="review-choice-icon" '+
+          'style="background:linear-gradient(135deg,#ff8fab,#ffb26b)">'+
+          icon("image")+"</span>"+
+        '<span class="review-choice-title">フラッシュカード</span>'+
+        '<span class="review-choice-count">'+reviewCount+"枚</span></button>"+
+      '<button type="button" class="review-choice" data-act="quiz" data-set="checkwrong" '+
+        'aria-label="チェック・間違えた単語を4択クイズで復習する。'+
+        reviewCount+'問だけ">'+
+        '<span class="review-choice-icon" '+
+          'style="background:linear-gradient(135deg,#a78bfa,#7cc4ff)">'+
+          icon("list")+"</span>"+
+        '<span class="review-choice-title">4択クイズ</span>'+
+        '<span class="review-choice-count">'+reviewCount+"問</span></button>"+
+      "</div></section>"
     : "";
   /* 一覧のマークの説明（しおり＝チェック。間違えたら自動でつく） */
   var markLegend = filter === "checkwrong" && checkWrongTotal > 0
@@ -5948,10 +5975,6 @@ app.addEventListener("click", function(ev){
       setPracticeScope(btn.getAttribute("data-scope"));
       renderHome();
       break;
-    case "review":
-      reviewBack = btn.getAttribute("data-back") || null;
-      reviewBackFilter = btn.getAttribute("data-filter") || null;
-      renderReview(btn.getAttribute("data-set")); scrollTop(); break;
     case "door-color": setDoorColor(btn.getAttribute("data-color")); break;
     case "share-progress": shareProgress(); break;
     case "share-image-again": shareStoredImage(); break;
