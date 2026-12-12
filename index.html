@@ -1425,6 +1425,9 @@ var setupState = { active:false, name:"", color:"#8ecfff", chairDesign:0 };
 /* 単語／文章のカテゴリ画面（練習画面の戻り先になる。ホームに戻ると消える） */
 var lastCategory = null;
 var cardSession = null, quizSession = null, placeSession = null;
+/* Level Up のお祝いは、クイズの途中で割り込まないよう貯めておいて、
+   そのクイズが終わってから（結果画面／ホーム）に出す */
+var pendingLevelUps = [];
 var bookState = { filter:"all", openId:null, scope:null, backCat:null };
 var calState = null;
 
@@ -1904,7 +1907,12 @@ function atelierSparkle(cx, cy, r, color){
    選んだデザインは atelierDesigns（家具のLevel→0〜2）に保存され、
    選んでいない家具は今までのデザイン（0番）のまま。
    机とイスはど真ん中ではなく右に寄せる（dx。机の上のランプとお花、
-   下のラグも一緒に寄せる）。できる限りシンプルな、平たい形だけのデザイン */
+   下のラグも一緒に寄せる）。増えていくときのバランスも考えて、
+   額縁はイスと机の上ではなく左の壁に、窓は机の後ろの真ん中に、
+   虹は窓の上に架かるように置く（左の額縁・ねこと、右の時計・
+   本棚・観葉植物で左右が釣り合う）。dx / dy はお部屋の中での
+   ずらし量で、デザインえらびのプレビュー（crop）はずらす前の位置。
+   できる限りシンプルな、平たい形だけのデザイン */
 function atelierHeart(cx, cy, s, color){
   return '<path d="M'+cx+" "+(cy + s * .85)+" C"+(cx - s * 1.15)+" "+(cy + s * .1)+
     " "+(cx - s * .72)+" "+(cy - s * .85)+" "+cx+" "+(cy - s * .25)+
@@ -1958,7 +1966,7 @@ var ATELIER_ITEMS = [
       '<circle cx="191" cy="124" r="3.5" fill="#d9b45b"/>'+
       '<rect x="110" y="112" width="34" height="6" rx="3" fill="#e3c298"/>'; } }
   ] },
-  { level:3, name:"額縁", z:1, crop:[158,12,76,62], variants:[
+  { level:3, name:"額縁", z:1, dx:-124, crop:[158,12,76,62], variants:[
     { name:"おひさまの絵", svg:function(c){ return ''+
       '<rect x="168" y="22" width="56" height="42" rx="4" fill="#d9b45b"/>'+
       '<rect x="174" y="28" width="44" height="30" fill="#fff8e6"/>'+
@@ -2076,7 +2084,7 @@ var ATELIER_ITEMS = [
       '<rect x="246" y="136" width="13" height="19" rx="2" fill="#6ec6ff" opacity=".7"/>'+
       '<rect x="262" y="136" width="13" height="19" rx="2" fill="#ffd166" opacity=".8"/>'; } }
   ] },
-  { level:8, name:"窓", z:1, crop:[20,8,78,100], variants:[
+  { level:8, name:"窓", z:1, dx:80, crop:[20,8,78,100], variants:[
     { name:"アーチ窓", svg:function(c){ return ''+
       '<path d="M32 96 L32 46 Q32 20 59 20 Q86 20 86 46 L86 96 Z" fill="#cfeaff"/>'+
       '<rect x="57" y="22" width="4" height="74" fill="#ffffff"/>'+
@@ -2236,7 +2244,7 @@ var ATELIER_ITEMS = [
       '<circle cx="146" cy="27" r="2.5" fill="#ffd93c"/>'+
       '<circle cx="174" cy="27" r="2.5" fill="#ffd93c"/>'; } }
   ] },
-  { level:14, name:"虹", z:1, crop:[84,20,88,54], variants:[
+  { level:14, name:"虹", z:1, dx:12, dy:6, crop:[84,20,88,54], variants:[
     { name:"シンプルな虹", svg:function(c){ return ''+
       '<path d="M96 66 A32 32 0 0 1 160 66" fill="none" stroke="#ff8fab" stroke-width="7"/>'+
       '<path d="M104 66 A24 24 0 0 1 152 66" fill="none" stroke="#ffc93c" stroke-width="7"/>'+
@@ -2637,7 +2645,9 @@ function miniAtelierSvg(level, color, highlightLevel, wide, overrides){
   var body = items.map(function(it){
     var inner = '<g'+(it.level === highlightLevel ? ' class="atelier-new"' : "")+">"+
       it.variants[variantOf(String(it.level))].svg(c) + "</g>";
-    return it.dx ? '<g transform="translate('+it.dx+' 0)">'+inner+"</g>" : inner;
+    return (it.dx || it.dy)
+      ? '<g transform="translate('+(it.dx || 0)+" "+(it.dy || 0)+')">'+inner+"</g>"
+      : inner;
   }).join("");
   /* バルコニー編のあとは星のキラキラが1つずつ増える */
   var sparkles = "";
@@ -2837,13 +2847,14 @@ function showAtelierDesigns(){
       (atelierHasBalcony(level) ? "お部屋とバルコニー" : "お部屋")+'"'+
       (atelierHasBalcony(level) ? ' style="width:min(23rem,100%)"' : "")+">"+
       miniAtelierSvg(level, color, 0)+"</div>"+
+    /* 決定ボタンはプレビュー画像のすぐ下（下までスクロールしなくて済む） */
+    '<button type="button" class="btn" data-studio="close" '+
+      'style="margin-top:1rem;background:var(--btn-1)">できた！</button>'+
     (pending.length
       ? '<button type="button" class="btn btn-outline" data-studio="all-ok" '+
-        'style="margin-top:1rem">今のデザインで全部OK</button>'
+        'style="margin-top:.55rem">今のデザインで全部OK</button>'
       : "")+
     itemsHtml + lockedHtml +
-    '<button type="button" class="btn" data-studio="close" '+
-      'style="margin-top:1.4rem;background:var(--btn-1)">できた！</button>'+
   "</div>";
   document.body.appendChild(overlay);
   function closeStudio(){
@@ -2851,6 +2862,7 @@ function showAtelierDesigns(){
     closeAtelierDesigns();
     renderHome();
     window.scrollTo(0, y);
+    flushPendingLevelUps();
   }
   overlay.addEventListener("click", function(ev){
     if(ev.target === overlay){ closeStudio(); return; }
@@ -3221,14 +3233,45 @@ function showAdvanceCertificate(fromScore, toScore){
   if(closeBtn) closeBtn.focus();
 }
 
-/* Level Up のお祝い表示（画面の上に重ねて出す） */
+/* Level Up のお祝い表示（画面の上に重ねて出す）。
+   クイズの途中では出さず、そのクイズが終わってから出す。
+   単語・文章クイズとフラッシュカードは結果画面で、レベル判定は
+   開始レベルを決めてホームに戻ったときに、途中でやめたときは
+   ホームに戻ったときに出す（flushPendingLevelUps の呼び出し先） */
 function closeLevelUp(){
   var el = document.getElementById("levelup-overlay");
   if(el && el.parentNode) el.parentNode.removeChild(el);
+  /* 次のお祝いが貯まっていたら続けて出す */
+  flushPendingLevelUps();
+}
+function levelUpWaitingForQuiz(){
+  if(quizSession && quizSession.index < quizSession.questions.length) return true;
+  if(cardSession && cardSession.index < cardSession.deck.length) return true;
+  /* レベル判定は開始レベルを決めるまで（placeSession が消えるまで）待つ */
+  if(placeSession) return true;
+  return false;
+}
+function flushPendingLevelUps(){
+  if(!pendingLevelUps.length || levelUpWaitingForQuiz()) return;
+  if(document.getElementById("levelup-overlay") ||
+     document.getElementById("atelier-overlay")) return;
+  var next = pendingLevelUps.shift();
+  /* 結果画面・ホームを少し見せてから出す */
+  window.setTimeout(function(){
+    /* 待っている間に次のクイズを始めた／別のお祝いやデザイン画面が
+       開いたときは、割り込まずに貯め直す */
+    if(levelUpWaitingForQuiz() ||
+       document.getElementById("levelup-overlay") ||
+       document.getElementById("atelier-overlay")){
+      pendingLevelUps.unshift(next);
+      return;
+    }
+    showLevelUp(next.level, next.reward);
+  }, 350);
 }
 function queueLevelUp(level, reward){
-  /* 正解・不正解の表示を少し見せてから出す */
-  window.setTimeout(function(){ showLevelUp(level, reward); }, 400);
+  pendingLevelUps.push({ level:level, reward:reward });
+  flushPendingLevelUps();
 }
 function showLevelUp(level, reward){
   closeLevelUp();
@@ -5815,6 +5858,8 @@ function renderCards(){
           ';padding:.9rem .5rem">'+icon("check")+"おぼえた！</button></div>";
   }
   app.innerHTML = "<main>"+screenHead(deckTitle(s.setId, "cards"), color, s.index, s.deck.length)+body+"</main>";
+  /* 最後の1枚まで終わった結果画面で、貯めていた Level Up を出す */
+  if(done && s.deck.length) flushPendingLevelUps();
 }
 function answerCard(ok){
   var s = cardSession; if(!s || s.answering) return;
@@ -6042,6 +6087,8 @@ function renderQuiz(){
     "</div>";
   }
   app.innerHTML = "<main>"+screenHead(deckTitle(s.setId, s.mode === "word" ? "quiz" : s.mode), color, s.index, s.questions.length)+body+"</main>";
+  /* 最後の問題まで終わった結果画面で、貯めていた Level Up を出す */
+  if(done && s.questions.length) flushPendingLevelUps();
 }
 /* 「？」ヒント：ボタンだけを絵文字アイコンに差し替える。
    画面全体を再描画しないので、選択肢や単語がフラッシュしたり動いたりしない。
@@ -7283,6 +7330,8 @@ function confirmPlacementStart(){
   placeSession = null;
   homeState.advancedTo = null;
   renderHome(); scrollTop();
+  /* レベル判定の途中で Level Up していたら、ここでお祝いを出す */
+  flushPendingLevelUps();
 }
 
 /* ===== 単語帳 ===== */
@@ -7899,7 +7948,12 @@ app.addEventListener("click", function(ev){
     }
     case "atelier-designs": showAtelierDesigns(); break;
     case "setup": renderSetup(); scrollTop(); break;
-    case "category": renderCategory(btn.getAttribute("data-cat")); scrollTop(); break;
+    case "category":
+      /* 練習の途中から戻ってきたら、その練習はここで終わり。
+         貯めていた Level Up のお祝いもここで出す */
+      cardSession = quizSession = null;
+      renderCategory(btn.getAttribute("data-cat")); scrollTop();
+      flushPendingLevelUps(); break;
     case "recommend": startRecommendation(); break;
     case "practice-scope":
       setPracticeScope(btn.getAttribute("data-scope"));
@@ -7948,7 +8002,9 @@ app.addEventListener("click", function(ev){
       homeState.shareMsg = null;
       homeState.shareText = null;
       clearShareImage();
-      renderHome(); scrollTop(); break;
+      renderHome(); scrollTop();
+      /* クイズを途中でやめて戻ったときも、Level Up のお祝いを出す */
+      flushPendingLevelUps(); break;
     case "cards": startCards(btn.getAttribute("data-set")); break;
     case "quiz": startQuiz(btn.getAttribute("data-set")); break;
     case "sentence":
