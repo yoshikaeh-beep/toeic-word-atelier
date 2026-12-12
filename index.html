@@ -188,20 +188,24 @@
   .level-side-main{display:flex;align-items:center;justify-content:flex-end;gap:.35rem;
     font-size:1.08rem;font-weight:800;line-height:1.25;white-space:nowrap}
   /* 丸いLevelバッジ：数字とアトリエの間に置き、周りの円形バーで
-     次のLevelまでの進み具合が分かる。アトリエの左端に少しだけ重ねる */
+     次のLevelまでの進み具合が分かる。バーの色はテーマカラーが
+     濃くなっていくグラデーション。「Lv.」は丸の左下に小さな
+     ピルで重ね、数字は真ん中に置く。アトリエの左端に少しだけ重ねる */
   .level-ring{position:relative;flex:0 0 3.4rem;width:3.4rem;height:3.4rem;
     margin:0 -.65rem 0 -.25rem;z-index:2}
   .level-ring>svg{display:block;width:100%;height:100%}
-  .level-ring-text{position:absolute;inset:0;display:flex;flex-direction:column;
-    align-items:center;justify-content:center;gap:.02rem;text-align:center;line-height:1.1}
-  .level-ring-label{display:inline-flex;align-items:center;gap:.12rem;
-    font-size:.5rem;font-weight:800;color:var(--dim);letter-spacing:.02em}
-  .level-ring-label .icon{width:.6rem;height:.6rem;color:var(--star)}
-  .level-ring-num{font-size:1.05rem;font-weight:800;color:var(--title);line-height:1}
+  .level-ring-text{position:absolute;inset:0;display:flex;
+    align-items:center;justify-content:center;text-align:center;line-height:1.1}
+  .level-ring-label{position:absolute;left:-.22rem;bottom:.1rem;z-index:1;
+    padding:.07rem .3rem;border-radius:999px;background:var(--surface);
+    box-shadow:inset 0 0 0 1.5px var(--border),var(--shadow);
+    font-size:.52rem;font-weight:800;color:var(--title);
+    letter-spacing:.02em;line-height:1.15}
+  .level-ring-num{font-size:1.18rem;font-weight:800;color:var(--title);line-height:1}
   @media(max-width:400px){
     .level-ring{flex-basis:3.05rem;width:3.05rem;height:3.05rem;margin-right:-.5rem}
-    .level-ring-label{font-size:.47rem}
-    .level-ring-num{font-size:.95rem}
+    .level-ring-label{font-size:.48rem;left:-.18rem;bottom:.06rem}
+    .level-ring-num{font-size:1.05rem}
   }
   /* ミニアトリエ：進捗カードの中、Levelバッジの右に置く。
      右寄せで少し小さく横長に。グレーの枠は無しで、壁は薄い
@@ -2444,8 +2448,8 @@ function drawShareImageInner(done, roomImg, roomLevel){
     if(ringProgress > 0){
       var ringGrad = ctx.createLinearGradient(
         badgeCx - badgeR, badgeCy - badgeR, badgeCx + badgeR, badgeCy + badgeR);
-      ringGrad.addColorStop(0, "#f2b84b");
-      ringGrad.addColorStop(1, "#ff8fab");
+      ringGrad.addColorStop(0, C.accent2);
+      ringGrad.addColorStop(1, C.btn1);
       ctx.beginPath();
       ctx.arc(badgeCx, badgeCy, badgeR - 5, -Math.PI / 2,
               -Math.PI / 2 + ringProgress * Math.PI * 2);
@@ -2453,9 +2457,15 @@ function drawShareImageInner(done, roomImg, roomLevel){
       ctx.lineCap = "round"; ctx.stroke();
       ctx.lineCap = "butt";
     }
-    drawIcon("trophy", badgeCx - 30, badgeCy - 24, 24, "#ffc93c");
-    text("Level", badgeCx + 16, badgeCy - 23, font(800, 21), C.dim, "center");
-    text(String(roomLevel), badgeCx, badgeCy + 22, font(800, 46), C.title, "center");
+    text(String(roomLevel), badgeCx, badgeCy + 2, font(800, 50), C.title, "center");
+    /* 「Lv.」は丸の左下に小さなピルで重ねる（ホームと同じ見た目） */
+    var lvCx = badgeCx - badgeR * 0.72, lvCy = badgeCy + badgeR * 0.72;
+    ctx.shadowColor = C.shadow; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5;
+    fillRR(lvCx - 30, lvCy - 18, 60, 36, 18, C.surface);
+    shadowOff();
+    ctx.strokeStyle = C.border; ctx.lineWidth = 3;
+    rr(lvCx - 30 + 1.5, lvCy - 18 + 1.5, 57, 33, 16.5); ctx.stroke();
+    text("Lv.", lvCx, lvCy + 1, font(800, 23), C.title, "center");
     cy += 238;
 
     /* レベルボタン（600 / 730 / 860 / 990 / All） */
@@ -2894,6 +2904,8 @@ function renderHome(){
 
   /* Levelバッジは数字とアトリエの間に丸く置き、周りの円形バーで
      次のLevelまでの進み具合（100問で1Level）が分かるようにする。
+     バーの色はテーマカラーが濃くなっていくグラデーション
+     （accent-2 → btn-1）で、全体と馴染ませる。「Lv.」は丸の左下に。
      ミニアトリエはその右に少し横長で小さめに。Levelが上がるごとに家具が増える */
   var nextItemIn = 100 - (pt % 100);
   var ringC = 2 * Math.PI * 32;
@@ -2903,8 +2915,8 @@ function renderHome(){
     'title="次のLevelまであと'+nextItemIn+'問">'+
     '<svg viewBox="0 0 72 72" aria-hidden="true" focusable="false">'+
       '<defs><linearGradient id="level-ring-grad" x1="0" y1="0" x2="1" y2="1">'+
-        '<stop offset="0" stop-color="#f2b84b"/>'+
-        '<stop offset="1" stop-color="#ff8fab"/></linearGradient></defs>'+
+        '<stop offset="0" style="stop-color:var(--accent-2)"/>'+
+        '<stop offset="1" style="stop-color:var(--btn-1)"/></linearGradient></defs>'+
       '<circle cx="36" cy="36" r="32" fill="var(--surface)" '+
         'stroke="var(--border)" stroke-width="5"/>'+
       (ringProgress > 0
@@ -2916,8 +2928,8 @@ function renderHome(){
         : "")+
     "</svg>"+
     '<div class="level-ring-text" aria-hidden="true">'+
-      '<span class="level-ring-label">'+icon("trophy")+"Level</span>"+
-      '<span class="level-ring-num">'+pLevel+"</span></div></div>";
+      '<span class="level-ring-num">'+pLevel+"</span></div>"+
+    '<span class="level-ring-label" aria-hidden="true">Lv.</span></div>';
   var ptHtml = '<div class="atelier-side">'+
     '<div class="atelier-room" role="img" aria-label="ミニアトリエ。Level '+pLevel+
       " のお部屋で、家具は"+atelierItemNames(pLevel).join("・")+'です">'+
