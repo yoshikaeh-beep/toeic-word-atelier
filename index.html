@@ -107,7 +107,9 @@
      ミニアトリエは進捗カードの中、数字の右に少し横長で小さめに置く。
      タイトルはドアページと同じ文字組みで中くらいの大きさ。
      名言を上に置くぶん、まわりの余白は詰めて全体が下に押されないようにする */
-  .home-title{display:block;width:100%;margin-top:.8rem;padding:.15rem .5rem 0}
+  /* タイトルは押せない見出し（外に出るのはドアのアイコンから） */
+  .home-title{display:block;width:100%;margin:.8rem 0 0;padding:.15rem .5rem 0;
+    font-size:1rem;font-weight:400}
   .home-title .door-title-toeic{font-size:.72rem;letter-spacing:.38em;padding-left:.38em}
   .home-title .door-title-main{margin-top:.2rem;font-size:clamp(1.7rem,7.5vw,2.1rem)}
   /* 「○○'s Room」の行は進捗カードの枠の外に、名前とメッセージだけ置く */
@@ -116,7 +118,8 @@
   .home-head-text{flex:1 1 auto;min-width:0}
   .home-room-name{font-size:.92rem;font-weight:800;line-height:1.25;letter-spacing:-.01em;overflow-wrap:anywhere}
   .home-room-msg{margin-top:.15rem;font-size:.72rem;line-height:1.45;color:var(--dim)}
-  /* ドアのアイコンを押すとプロフィール変更（名前・ドアの色）が開く */
+  /* ドアのアイコンを押すと外（ドアページ）に出る。
+     名前・ドアの色の変更は、行の右端の鉛筆ボタンから開く */
   .avatar-door{position:relative;width:2rem;height:2.8rem;flex-shrink:0;
     border-radius:999px 999px .6rem .6rem;
     box-shadow:var(--shadow),inset 0 0 0 2px rgba(110,110,130,.22)}
@@ -130,6 +133,12 @@
     width:.74rem;height:.74rem;border-radius:999px;background:rgba(255,255,255,.92);
     display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow)}
   .avatar-door-knob .icon{width:.42rem;height:.42rem}
+  .edit-profile-btn{display:flex;align-items:center;justify-content:center;
+    width:2.6rem;height:2.6rem;min-height:2.6rem;flex-shrink:0;border-radius:999px;
+    background:var(--surface);color:var(--title);box-shadow:var(--shadow)}
+  .edit-profile-btn .icon{width:1.1rem;height:1.1rem}
+  .edit-profile-btn[aria-expanded="true"]{background:var(--accent-soft)}
+  .edit-profile-btn:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
   /* 進捗カードの上段は左に「覚えた単語」と数字、右にミニアトリエを少し横長で小さめに。
      下にレベルボタンとバーが続く */
   .mastered-row{display:flex;align-items:center;gap:.9rem}
@@ -515,14 +524,19 @@
   .book-list{margin-top:.55rem;border-radius:1.5rem;background:var(--surface);box-shadow:var(--shadow);overflow:hidden}
   .book-row{border-top:1px solid var(--border);content-visibility:auto;contain-intrinsic-size:auto 3.6rem}
   .book-row:first-child{border-top:none}
-  .book-btn{display:flex;width:100%;align-items:center;gap:.75rem;padding:.75rem 1rem;text-align:left}
+  .book-row-head{display:flex;align-items:center}
+  .book-btn{display:flex;flex:1;min-width:0;align-items:center;gap:.75rem;
+    padding:.75rem .5rem .75rem 1rem;text-align:left}
   .book-btn:active{transform:none}
   .book-main{flex:1;min-width:0}
   .book-en{display:block;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .book-ja{display:block;font-size:.88rem;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .book-example{padding:0 1rem .85rem}
-  .book-marks{display:flex;align-items:center;gap:.3rem;flex-shrink:0}
-  .level-stars{display:flex;gap:.1rem;flex-shrink:0}
+  /* しおり（チェックマーク）は押すとチェックを外せるボタン */
+  .book-flag-btn{display:flex;align-items:center;justify-content:center;flex-shrink:0;
+    min-width:2.5rem;min-height:2.75rem;border-radius:999px}
+  .book-flag-btn:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+  .level-stars{display:flex;gap:.1rem;flex-shrink:0;margin-left:.35rem;padding-right:1rem}
   .level-stars .icon{width:.9rem;height:.9rem}
 
   /* calendar */
@@ -693,7 +707,7 @@ function effectiveDayKey(when){
 function emptyProfileData(){
   /* 名言は最初に1つ持っていて（トップに表示する分）、映画セリフは0から。
      Level Upのたびに、名言か映画セリフのどちらか1つがランダムで貰える */
-  return { progress:{}, flagged:[], quizzes:[], startLevel:null, pt:0, quoteIndex:null,
+  return { progress:{}, flagged:[], autoFlagged:[], quizzes:[], startLevel:null, pt:0, quoteIndex:null,
            normalQuotes:[0], movieQuotes:[], quoteRewardRandom:true, autoFlagWrong:true,
            practiceScope:"level", modeLog:{},
            daily:{ day:effectiveDayKey(), count:0 } };
@@ -724,6 +738,17 @@ function loadDB(){
       if(!p.data) p.data = emptyProfileData();
       if(!p.data.progress) p.data.progress = {};
       if(!Array.isArray(p.data.flagged)) p.data.flagged = [];
+      /* autoFlagged（間違えて自動でチェックがついた単語）は追加項目。
+         無い既存の記録では、チェック済みで間違えたことのある単語を
+         自動チェックとして引き継ぐ（間違えたことがないのにチェック済みの
+         単語は、自分でつけたチェックとして残す） */
+      if(!Array.isArray(p.data.autoFlagged)){
+        p.data.autoFlagged = p.data.flagged.filter(function(id){
+          var row = p.data.progress[id];
+          return row && (row.wrong || 0) > 0;
+        });
+        db.repaired = true;
+      }
       if(!Array.isArray(p.data.quizzes)) p.data.quizzes = [];
       /* movieQuotes（映画セリフコレクションで貰ったセリフの番号）は追加項目。
          無い既存プロフィールは空から始めて、Levelの分だけランダムに貰う */
@@ -944,10 +969,13 @@ function isFlagged(wordId){
   ensureAutoFlagWrong();
   return myData().flagged.indexOf(wordId) !== -1;
 }
-/* チェック・間違えた単語：間違えた単語には自動でチェック（しおり）がついて、
-   自分でチェックした単語と同じリストで見る。マークはしおりに統一して、
-   ×は出さない。チェックは自分で外すまで残る（外せばリストからも消える）。
-   記録の形式は今まで通り（flagged 配列） */
+/* チェック・間違えた単語：自動でチェック（しおり）がつくのは間違えた単語だけ。
+   正解した単語には自動ではつかず、間違えてついた自動チェックは、次に
+   正解したら自動で外れる。自分でつけたチェック（自信がなかったらチェック）は
+   正解しても外れず、自分で外すまで残る。どちらも同じリストで見て、
+   マークはしおりに統一し、×は出さない。
+   記録は flagged 配列（チェック済みの全部）と autoFlagged 配列
+   （そのうち自動でついた分）で持つ */
 function wrongCountOf(wordId){
   var row = myData().progress[wordId];
   return row ? (row.wrong || 0) : 0;
@@ -960,9 +988,11 @@ function isWrongWord(wordId){
 function ensureAutoFlagWrong(){
   var p = me(); if(!p || p.data.autoFlagWrong) return;
   if(!Array.isArray(p.data.flagged)) p.data.flagged = [];
+  if(!Array.isArray(p.data.autoFlagged)) p.data.autoFlagged = [];
   ALL_WORDS.forEach(function(w){
     if(isWrongWord(w.id) && p.data.flagged.indexOf(w.id) === -1){
       p.data.flagged.push(w.id);
+      p.data.autoFlagged.push(w.id);
     }
   });
   p.data.autoFlagWrong = true;
@@ -1062,8 +1092,23 @@ function recordAnswer(wordId, correct){
     if(correct) row.correct++; else row.wrong++;
     if(!row.masteredAt && row.level >= MASTERED_LEVEL) row.masteredAt = now;
   }
-  /* 間違えた単語には自動でチェック（しおり）をつけて、後で復習できるようにする */
-  if(!correct && p.data.flagged.indexOf(wordId) === -1) p.data.flagged.push(wordId);
+  /* 自動チェックは間違えた単語だけにつける。正解した単語には自動では
+     つかず、間違えてついていた自動チェックは正解で外れる。
+     自分でつけたチェック（autoFlagged に入っていない分）は正解しても残る */
+  if(!Array.isArray(p.data.autoFlagged)) p.data.autoFlagged = [];
+  if(!correct){
+    if(p.data.flagged.indexOf(wordId) === -1){
+      p.data.flagged.push(wordId);
+      p.data.autoFlagged.push(wordId);
+    }
+  }else{
+    var autoIdx = p.data.autoFlagged.indexOf(wordId);
+    if(autoIdx !== -1){
+      p.data.autoFlagged.splice(autoIdx, 1);
+      var flagIdx = p.data.flagged.indexOf(wordId);
+      if(flagIdx !== -1) p.data.flagged.splice(flagIdx, 1);
+    }
+  }
   /* 正解・不正解に関わらず、解いた問題数がptになる
      （イメージフラッシュカード・クイズ・文章クイズ共通。レベル判定は数えない） */
   ensureQuoteRewards();
@@ -1079,10 +1124,16 @@ function recordAnswer(wordId, correct){
   if(lvAfter > lvBefore) queueLevelUp(lvAfter + 1, reward);
 }
 function setFlag(wordId, flagged){
+  /* 自分でチェックをつけ外しする。自分でつけた分は自動チェック扱いに
+     しない（あとで正解しても外れない）。外すときは自動チェックの記録も消す */
   var p = me(); if(!p) return;
+  if(!Array.isArray(p.data.autoFlagged)) p.data.autoFlagged = [];
   var i = p.data.flagged.indexOf(wordId);
+  var ai = p.data.autoFlagged.indexOf(wordId);
   if(flagged && i === -1) p.data.flagged.push(wordId);
+  if(flagged && ai !== -1) p.data.autoFlagged.splice(ai, 1);
   if(!flagged && i !== -1) p.data.flagged.splice(i, 1);
+  if(!flagged && ai !== -1) p.data.autoFlagged.splice(ai, 1);
   saveDB();
 }
 function scrollTop(){ window.scrollTo(0, 0); }
@@ -1684,7 +1735,7 @@ function renderSetup(){
         'style="margin-top:1.25rem;background:linear-gradient(135deg,var(--btn-1),var(--btn-2))">'+
         icon("doorClosed")+"このドアで始める</button>"+
       '<p class="small dim bold center" style="margin-top:.75rem;line-height:1.7">'+
-        "名前と色は、あとからメニューで変えられるよ。</p>"+
+        "名前と色は、あとから鉛筆ボタンで変えられるよ。</p>"+
     "</section>"+
   "</main>";
 }
@@ -2716,15 +2767,18 @@ function renderHome(){
       : "");
   /* お部屋の名前の行は進捗カードの枠の外、タイトルの下に置く */
   var roomHeadHtml = '<div class="home-head">'+
-    '<button type="button" class="avatar-door" data-act="edit-name" '+
-      'aria-label="プロフィール変更（名前とドアの色）" title="プロフィール変更" '+
+    '<button type="button" class="avatar-door" data-act="door-page" '+
+      'aria-label="ドアを開けて外に出る" title="外に出る" '+
       'style="background:'+doorColorOf(p)+'">'+
       '<span class="avatar-door-inner" aria-hidden="true"></span>'+
       '<span class="avatar-door-inner2" aria-hidden="true"></span>'+
       '<span class="avatar-door-knob" style="color:var(--title)" aria-hidden="true">'+
       icon("key")+"</span></button>"+
     '<div class="home-head-text"><p class="home-room-name">'+esc(p.name)+"'s Room</p>"+
-    '<p class="home-room-msg">'+esc(warmMessage())+'</p></div></div>';
+    '<p class="home-room-msg">'+esc(warmMessage())+'</p></div>'+
+    '<button type="button" class="edit-profile-btn" data-act="edit-name" '+
+      'aria-label="名前とドアの色を変える" title="名前とドアの色を変える" '+
+      'aria-expanded="'+homeState.editingName+'">'+icon("pencil")+"</button></div>";
   var editingHtml = homeState.editingName
     ? '<section class="pop-in card" style="margin-top:1rem">'+
         '<p class="xbold">プロフィール変更</p>'+
@@ -2743,15 +2797,14 @@ function renderHome(){
      名前はカードの枠の外、アトリエはカードの中の数字の右に少し横長で小さめに置く */
   app.innerHTML = "<main>"+
     quoteHtml +
-    '<button type="button" class="home-title" data-act="door-page" '+
-      'aria-label="TOEIC Word Atelier（タップでドアページへ）">'+
+    '<h1 class="home-title" aria-label="TOEIC Word Atelier">'+
       '<span class="door-page-title" aria-hidden="true">'+
         '<span class="door-title-toeic">'+
           '<span class="sparkle">'+icon("sparkles","icon-sm")+"</span>TOEIC"+
           '<span class="sparkle">'+icon("sparkles","icon-sm")+"</span></span>"+
         '<span class="door-title-main">Word Atelier</span>'+
         '</span>'+
-    "</button>"+
+    "</h1>"+
     roomHeadHtml +
     editingHtml +
     '<section class="card" style="margin-top:.9rem">'+
@@ -4786,16 +4839,18 @@ function renderBook(){
         }).join("");
         var flagged = isFlagged(w.id);
         var markLabel = flagged ? "（チェックした単語）" : "";
-        return '<div class="book-row"><button type="button" class="book-btn" data-act="book-toggle" data-id="'+w.id+
+        return '<div class="book-row"><div class="book-row-head">'+
+          '<button type="button" class="book-btn" data-act="book-toggle" data-id="'+w.id+
           '" aria-expanded="'+open+'" aria-label="'+esc(w.en)+markLabel+" の例文を"+(open ? "閉じる" : "見る")+'">'+
           '<span class="book-main"><span class="book-en">'+esc(w.en)+'</span>'+
-          '<span class="book-ja">'+esc(w.ja)+"</span></span>"+
+          '<span class="book-ja">'+esc(w.ja)+"</span></span></button>"+
           (flagged
-            ? '<span class="book-marks" aria-hidden="true">'+
-              bookmarkIcon(true, FLAG_COLOR)+"</span>"
+            ? '<button type="button" class="book-flag-btn" data-act="book-flag" data-id="'+w.id+
+              '" aria-label="'+esc(w.en)+' のチェックを外す" title="チェックを外す">'+
+              bookmarkIcon(true, FLAG_COLOR)+"</button>"
             : "")+
           '<span class="level-stars" aria-label="'+(level >= MASTERED_LEVEL ? "おぼえた" : "定着度 "+level+"/3")+'">'+
-            stars+"</span></button>"+
+            stars+"</span></div>"+
           (open ? '<div class="pop-in book-example"><p class="small bold" style="line-height:1.7">'+esc(w.exampleEn)+
             '</p><p class="small dim" style="line-height:1.7">'+esc(w.exampleJa)+"</p></div>" : "")+
         "</div>";
@@ -4824,7 +4879,7 @@ function renderBook(){
     ? '<p class="small dim bold" style="margin-top:1rem;display:flex;align-items:center;'+
       'gap:.35rem;flex-wrap:wrap;line-height:1.7">'+
       bookmarkIcon(true, FLAG_COLOR)+
-      "<span>チェックした単語（間違えたら自動でつくよ）</span></p>"
+      "<span>チェックした単語（間違えたら自動でつくよ。しおりを押すと外せるよ）</span></p>"
     : "";
   app.innerHTML = "<main>"+
     '<div class="screen-head"><button type="button" class="back-btn" '+
@@ -5051,7 +5106,7 @@ app.addEventListener("click", function(ev){
   switch(act){
     case "knock": knockDoor(); break;
     case "door-page":
-      /* その日2回目以降でも、ホームのタイトルからドアページを見に行ける。
+      /* ホームのドアを押すと外（ドアページ）に出られる。
          ドアページの名言は毎回ランダムに引き直し、3回ノックでホームに戻る。 */
       homeState.confirmReset = false;
       homeState.editingName = false;
@@ -5077,6 +5132,9 @@ app.addEventListener("click", function(ev){
     case "share-close":
       homeState.shareText = null; clearShareImage(); renderHome(); break;
     case "edit-name": {
+      /* 鉛筆ボタンで名前・ドアの色の変更を開く。開いているときにもう一度
+         押したら閉じる */
+      if(homeState.editingName){ homeState.editingName = false; renderHome(); break; }
       var meNow = me();
       homeState.editingName = true;
       homeState.editName = meNow ? meNow.name : "";
@@ -5159,6 +5217,16 @@ app.addEventListener("click", function(ev){
       var bid = btn.getAttribute("data-id");
       bookState.openId = bookState.openId === bid ? null : bid;
       renderBook(); break;
+    }
+    case "book-flag": {
+      /* 一覧のしおりを押すと、その単語のチェックを外す（スクロール位置は保つ） */
+      var fid = btn.getAttribute("data-id");
+      var scrollY = window.scrollY;
+      setFlag(fid, false);
+      if(bookState.openId === fid) bookState.openId = null;
+      renderBook();
+      window.scrollTo(0, scrollY);
+      break;
     }
     case "cal-prev": case "cal-next": {
       if(!calState) break;
