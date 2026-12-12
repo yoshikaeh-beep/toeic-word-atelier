@@ -757,6 +757,8 @@
   .place-chip.current,.place-chip.determined{background:var(--chip-color);color:#fff;
     box-shadow:inset 0 0 0 2px rgba(255,255,255,.65),var(--shadow)}
   .place-arrow{color:var(--dim);font-weight:800;font-size:.8rem;flex-shrink:0}
+  /* レベル判定の文章タイプの問題カードは、階段のすぐ下に置く */
+  .place-ladder + .sentence-hero{margin-top:.7rem}
   .check-box{display:flex;width:1.3rem;height:1.3rem;align-items:center;justify-content:center;
     border-radius:.4rem;border:2px solid var(--dim);color:#fff;flex-shrink:0}
   .check-box.on{border-color:transparent;background:var(--row-color)}
@@ -1978,23 +1980,223 @@ function loadAtelierImage(level, color, cb){
     cb(null);
   }
 }
-/* 賞状の紙面（名前・見出し・本文・お部屋・日付と印） */
+function certDateLabel(){
+  var d = new Date();
+  return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日";
+}
+/* 賞状の紙面（名前・見出し・本文・お部屋・日付と印）。
+   画像共有でも同じ内容を描けるよう、本文は行の配列（bodyLines）で受け取る */
 function certPaperHtml(opts){
   var p = me();
-  var d = new Date();
-  var dateLabel = d.getFullYear() + "年" + (d.getMonth() + 1) + "月" +
-    d.getDate() + "日";
+  var name = opts.name !== undefined && opts.name !== null
+    ? opts.name : (p ? p.name : "");
+  var bodyHtml = opts.bodyHtml ||
+    (opts.bodyLines || []).map(function(line){ return esc(line); }).join("<br>");
   return '<div class="cert-paper">'+
     '<p class="cert-title">賞状</p>'+
-    '<p class="cert-name">'+esc(p ? p.name : "")+" 殿</p>"+
+    '<p class="cert-name">'+esc(name)+" 殿</p>"+
     '<p class="cert-headline">'+esc(opts.headline)+"</p>"+
-    '<p class="cert-body">'+opts.bodyHtml+"</p>"+
+    '<p class="cert-body">'+bodyHtml+"</p>"+
     '<div class="cert-room" role="img" aria-label="ミニアトリエのお部屋">'+
       miniAtelierSvg(opts.roomLevel, doorColorOf(p), opts.highlightLevel || 0)+
     "</div>"+
-    '<div class="cert-foot"><span>'+dateLabel+"<br>TOEIC Word Atelier</span>"+
+    '<div class="cert-foot"><span>'+(opts.dateLabel || certDateLabel())+
+      "<br>TOEIC Word Atelier</span>"+
     '<span class="cert-seal" aria-hidden="true">Word<br>Atelier</span></div>'+
     "</div>";
+}
+/* 賞状をそのまま画像にする。画面の紙面（クリーム色・金色の二重枠・
+   虹色の見出し・ミニアトリエ・赤い印）をキャンバスに描き直す */
+function drawCertificateImage(opts, done){
+  var p = me();
+  loadAtelierImage(opts.roomLevel, doorColorOf(p), function(roomImg){
+    try{
+      var FONT = '"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif';
+      function font(weight, size){ return weight + " " + size + "px " + FONT; }
+      var W = 900, PAD = 72, CW = W - PAD * 2;
+      var measure = document.createElement("canvas").getContext("2d");
+      /* 本文は1文字ずつ測って折り返す（日本語用） */
+      measure.font = font(700, 31);
+      var bodyLines = [];
+      (opts.bodyLines || []).forEach(function(line){
+        var cur = "";
+        String(line).split("").forEach(function(ch){
+          if(cur && measure.measureText(cur + ch).width > CW){
+            bodyLines.push(cur); cur = ch;
+          }else{
+            cur += ch;
+          }
+        });
+        bodyLines.push(cur);
+      });
+      var roomW = 540, roomH = Math.round(roomW * 190 / 320);
+      var H = 64 + 62 + 26 + 52 + 18 + 74 + 30 +
+        bodyLines.length * 56 + 36 + roomH + 44 + 96 + 60;
+      var scale = 2;
+      var canvas = document.createElement("canvas");
+      canvas.width = W * scale;
+      canvas.height = H * scale;
+      var ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+      function rr(x, y, w, h, r){
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r);
+        ctx.lineTo(x + w, y + h - r); ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+        ctx.lineTo(x + r, y + h); ctx.arcTo(x, y + h, x, y + h - r, r);
+        ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r);
+        ctx.closePath();
+      }
+      function text(str, x, y, f, color, align){
+        ctx.font = f; ctx.fillStyle = color;
+        ctx.textAlign = align || "left"; ctx.textBaseline = "middle";
+        ctx.fillText(str, x, y);
+      }
+      /* 紙面そのものが画像になるよう、全面をクリーム色にする */
+      var paperGrad = ctx.createLinearGradient(0, 0, 0, H);
+      paperGrad.addColorStop(0, "#fffdf4");
+      paperGrad.addColorStop(1, "#fff6df");
+      ctx.fillStyle = paperGrad;
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = "#d9b45b"; ctx.lineWidth = 5;
+      rr(22, 22, W - 44, H - 44, 26); ctx.stroke();
+      ctx.strokeStyle = "rgba(217,180,91,.5)"; ctx.lineWidth = 3;
+      rr(38, 38, W - 76, H - 76, 20); ctx.stroke();
+
+      var y = 64;
+      try{ ctx.letterSpacing = "30px"; }catch(e){}
+      text("賞状", W / 2 + 15, y + 31, font(800, 56), "#a87c2a", "center");
+      try{ ctx.letterSpacing = "0px"; }catch(e){}
+      y += 62 + 26;
+      var nameText = (opts.name || "") + " 殿";
+      var nameSize = 42;
+      ctx.font = font(800, nameSize);
+      while(nameSize > 24 && ctx.measureText(nameText).width > CW){
+        nameSize -= 2; ctx.font = font(800, nameSize);
+      }
+      text(nameText, W / 2, y + 26, font(800, nameSize), "#5c4b38", "center");
+      y += 52 + 18;
+      /* 見出しは画面と同じ虹色グラデーション */
+      ctx.font = font(800, 60);
+      var headW = ctx.measureText(opts.headline).width;
+      var headGrad = ctx.createLinearGradient(W / 2 - headW / 2, 0,
+                                              W / 2 + headW / 2, 0);
+      ["#ff8fab", "#ffb26b", "#7bd88f", "#6ec6ff", "#b79ced"].forEach(function(c, i, arr){
+        headGrad.addColorStop(i / (arr.length - 1), c);
+      });
+      text(opts.headline, W / 2, y + 37, font(800, 60), headGrad, "center");
+      y += 74 + 30;
+      bodyLines.forEach(function(line){
+        text(line, W / 2, y + 28, font(700, 31), "#7a6750", "center");
+        y += 56;
+      });
+      y += 36;
+      if(roomImg) ctx.drawImage(roomImg, (W - roomW) / 2, y, roomW, roomH);
+      y += roomH + 44;
+      text(opts.dateLabel || certDateLabel(), PAD, y + 22,
+           font(700, 28), "#8a755a");
+      text("TOEIC Word Atelier", PAD, y + 64, font(700, 28), "#8a755a");
+      /* 赤い印（少し傾けて、二重の円） */
+      ctx.save();
+      ctx.translate(W - PAD - 62, y + 48);
+      ctx.rotate(-8 * Math.PI / 180);
+      ctx.strokeStyle = "rgba(201,74,74,.75)"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, 0, 60, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = "rgba(201,74,74,.45)"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, 50, 0, Math.PI * 2); ctx.stroke();
+      text("Word", 0, -16, font(800, 24), "rgba(201,74,74,.88)", "center");
+      text("Atelier", 0, 16, font(800, 24), "rgba(201,74,74,.88)", "center");
+      ctx.restore();
+
+      if(canvas.toBlob){
+        canvas.toBlob(function(blob){ done(blob || null); }, "image/png");
+      }else{
+        done(null);
+      }
+    }catch(e){
+      done(null);
+    }
+  });
+}
+/* 賞状の共有。表示した時点で画像を用意しておき、ボタンを押したら
+   すぐ共有シートを開く。画像共有ができない環境では、画像を表示して
+   保存（長押し／ダウンロード）できるようにする */
+function prepareCertificateShare(opts){
+  var d = new Date();
+  var state = {
+    opts:opts, blob:null, sharing:false, previewUrl:null,
+    filename:(opts.filenameBase || "word-atelier-certificate") + "-" +
+      d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" +
+      ("0" + d.getDate()).slice(-2) + ".png"
+  };
+  function make(){
+    drawCertificateImage(opts, function(blob){ if(blob) state.blob = blob; });
+  }
+  if(document.fonts && document.fonts.load){
+    Promise.all([
+      document.fonts.load('800 40px "M PLUS Rounded 1c"'),
+      document.fonts.load('700 40px "M PLUS Rounded 1c"')
+    ]).then(make, make);
+  }else{
+    make();
+  }
+  return state;
+}
+function shareCertificate(state, btn, overlay){
+  if(!state || state.sharing) return;
+  state.sharing = true;
+  var originalHtml = btn ? btn.innerHTML : "";
+  if(btn){ btn.disabled = true; btn.textContent = "画像を作ってるよ…"; }
+  function finish(msg){
+    state.sharing = false;
+    if(btn){ btn.disabled = false; btn.innerHTML = originalHtml; }
+    var msgEl = overlay ? overlay.querySelector("[data-lu-msg]") : null;
+    if(msgEl){
+      msgEl.textContent = msg || "";
+      msgEl.style.display = msg ? "" : "none";
+    }
+  }
+  function preview(blob){
+    var box = overlay ? overlay.querySelector("[data-lu-preview]") : null;
+    if(!box){ finish("この環境では画像の共有ができないみたい💦"); return; }
+    if(state.previewUrl){
+      try{ URL.revokeObjectURL(state.previewUrl); }catch(e){}
+    }
+    state.previewUrl = URL.createObjectURL(blob);
+    box.innerHTML =
+      '<img src="'+state.previewUrl+'" alt="賞状の画像" '+
+        'style="width:100%;border-radius:1rem;box-shadow:var(--shadow)">'+
+      '<p class="small bold dim" style="margin-top:.6rem;line-height:1.7">'+
+        "画像を長押しして保存したり、下のボタンから保存して送ってね✨</p>"+
+      '<a class="btn btn-outline" href="'+state.previewUrl+'" '+
+        'download="'+esc(state.filename)+'" style="margin-top:.6rem">画像を保存する</a>';
+    finish("");
+    if(box.scrollIntoView) box.scrollIntoView({ block:"center" });
+  }
+  function tryShare(blob){
+    var shared = shareImageFile(blob, state.filename, state.opts.shareText || "",
+      function(){ preview(blob); },
+      function(){ finish("共有したよ✨"); },
+      function(){ finish(""); });
+    if(!shared) preview(blob);
+  }
+  if(state.blob){
+    tryShare(state.blob);
+  }else{
+    drawCertificateImage(state.opts, function(blob){
+      if(!blob){ finish("画像を作れなかったみたい💦"); return; }
+      state.blob = blob;
+      tryShare(blob);
+    });
+  }
+}
+function certShareButtonHtml(){
+  return '<button type="button" class="btn btn-outline" data-lu="share-cert" '+
+    'aria-label="賞状を画像で共有する">'+icon("share","icon-sm")+
+    "賞状を画像で共有</button>"+
+    '<p class="small bold" data-lu-msg role="status" '+
+      'style="display:none;color:var(--ok-text)"></p>'+
+    '<div data-lu-preview></div>';
 }
 /* 点数レベルへ進んだときの賞状 */
 function showAdvanceCertificate(fromScore, toScore){
@@ -2005,17 +2207,26 @@ function showAdvanceCertificate(fromScore, toScore){
   overlay.setAttribute("role", "dialog");
   overlay.setAttribute("aria-modal", "true");
   overlay.setAttribute("aria-label", "賞状。"+toScore+"点レベルに進みました");
+  var certOpts = {
+    name: me() ? me().name : "",
+    dateLabel: certDateLabel(),
+    headline: toScore + "点レベル",
+    bodyLines: [
+      "あなたは"+fromScore+"点セットの単語を全部おぼえ、"+
+        toScore+"点レベルに進みました。",
+      "新しい単語との出会いが待ってるよ✨"
+    ],
+    roomLevel: ptLevel(myPt()),
+    shareText: "TOEIC Word Atelierで"+toScore+"点レベルに進んだよ！✨",
+    filenameBase: "word-atelier-certificate-" + toScore
+  };
+  var certShare = prepareCertificateShare(certOpts);
   overlay.innerHTML = '<div class="pop-in levelup-card">'+
     '<span style="color:var(--star);display:inline-flex">'+icon("party","icon-lg")+"</span>"+
     '<p class="levelup-title">Level Up! ✨</p>'+
-    certPaperHtml({
-      headline: toScore + "点レベル",
-      bodyHtml: "あなたは"+fromScore+"点セットの単語を全部おぼえ、"+
-        toScore+"点レベルに進みました。<br>"+
-        "新しい単語との出会いが待ってるよ✨",
-      roomLevel: ptLevel(myPt())
-    })+
-    '<div style="margin-top:1.15rem">'+
+    certPaperHtml(certOpts)+
+    '<div style="display:flex;flex-direction:column;gap:.55rem;margin-top:1.15rem">'+
+      certShareButtonHtml()+
       '<button type="button" class="btn" data-lu="close" style="background:var(--btn-1)">'+
         "やったー！つづける</button>"+
     "</div></div>";
@@ -2023,7 +2234,10 @@ function showAdvanceCertificate(fromScore, toScore){
   overlay.addEventListener("click", function(ev){
     if(ev.target === overlay){ closeLevelUp(); return; }
     var btn = ev.target.closest("[data-lu]");
-    if(btn && btn.getAttribute("data-lu") === "close") closeLevelUp();
+    if(!btn || btn.disabled) return;
+    var act = btn.getAttribute("data-lu");
+    if(act === "close") closeLevelUp();
+    else if(act === "share-cert") shareCertificate(certShare, btn, overlay);
   });
   var closeBtn = overlay.querySelector("[data-lu='close']");
   if(closeBtn) closeBtn.focus();
@@ -2056,20 +2270,28 @@ function showLevelUp(level, reward){
   overlay.setAttribute("aria-modal", "true");
   overlay.setAttribute("aria-label", "Level Up！ Level "+level+" になりました");
   var newItem = atelierItemName(level);
+  var certOpts = {
+    name: me() ? me().name : "",
+    dateLabel: certDateLabel(),
+    headline: "Level " + level,
+    bodyLines: [
+      "あなたは"+((level - 1) * 100).toLocaleString("ja-JP")+
+        "問の問題を解き、Level "+level+" に到達しました。",
+      level > ATELIER_ITEMS.length
+        ? "アトリエのキラキラが増えました✨"
+        : "アトリエに「"+newItem+"」が増えました✨",
+      "間違えた問題も、全部力になってるよ。"
+    ],
+    roomLevel: level,
+    highlightLevel: level,
+    shareText: "TOEIC Word AtelierでLevel "+level+"になったよ！✨",
+    filenameBase: "word-atelier-certificate-level" + level
+  };
+  var certShare = prepareCertificateShare(certOpts);
   overlay.innerHTML = '<div class="pop-in levelup-card">'+
     '<span style="color:var(--star);display:inline-flex">'+icon("party","icon-lg")+"</span>"+
     '<p class="levelup-title">Level Up! ✨</p>'+
-    certPaperHtml({
-      headline: "Level " + level,
-      bodyHtml: "あなたは"+((level - 1) * 100).toLocaleString("ja-JP")+
-        "問の問題を解き、Level "+level+" に到達しました。<br>"+
-        (level > ATELIER_ITEMS.length
-          ? "アトリエのキラキラが増えました✨"
-          : "アトリエに「"+newItem+"」が増えました✨")+"<br>"+
-        "間違えた問題も、全部力になってるよ。",
-      roomLevel: level,
-      highlightLevel: level
-    })+
+    certPaperHtml(certOpts)+
     (hasQuote
       ? '<div class="quote-card" style="margin-top:1.1rem;cursor:default">'+
           '<p class="small xbold" style="opacity:.75">✨ 新しい名言をゲット！</p>'+
@@ -2089,6 +2311,7 @@ function showLevelUp(level, reward){
       : '<p class="bold" style="margin-top:1rem;line-height:1.8">👑 名言も映画セリフも全部集めたよ！<br>'+
           '<span class="small dim">これからもLevelは上がり続けるよ。</span></p>')+
     '<div style="display:flex;flex-direction:column;gap:.55rem;margin-top:1.15rem">'+
+      certShareButtonHtml()+
       (hasQuote
         ? '<button type="button" class="btn btn-outline" data-lu="display"'+
             (isDisplayed ? " disabled" : "")+">"+
@@ -2109,6 +2332,8 @@ function showLevelUp(level, reward){
     var act = btn.getAttribute("data-lu");
     if(act === "close"){
       closeLevelUp();
+    }else if(act === "share-cert"){
+      shareCertificate(certShare, btn, overlay);
     }else if(act === "display" && hasQuote){
       var p = me();
       if(p){ p.data.quoteIndex = quoteIdx; saveDB(); }
@@ -2917,20 +3142,25 @@ function showShareImagePreview(blob, filename){
   var el = document.getElementById("share-feedback");
   if(el && el.scrollIntoView) el.scrollIntoView({ block:"center" });
 }
-function shareImageFile(blob, filename, text, onFail){
+/* onDone / onAbort を渡すと、ホームの共有表示ではなくそちらを呼ぶ（賞状用） */
+function shareImageFile(blob, filename, text, onFail, onDone, onAbort){
   var file = null;
   try{ file = new File([blob], filename, { type:"image/png" }); }catch(e){}
   if(file && window.navigator && navigator.share && navigator.canShare &&
      navigator.canShare({ files:[file] })){
     navigator.share({ title:"TOEIC Word Atelier", text:text, files:[file] })
       .then(function(){
+        if(onDone){ onDone(); return; }
         clearShareImage();
         homeState.shareMsg = "共有したよ✨";
         renderHome();
         var el = document.getElementById("share-feedback");
         if(el && el.scrollIntoView) el.scrollIntoView({ block:"center" });
       }, function(err){
-        if(err && err.name === "AbortError") return;
+        if(err && err.name === "AbortError"){
+          if(onAbort) onAbort();
+          return;
+        }
         onFail();
       });
     return true;
@@ -3606,7 +3836,64 @@ var SYNONYM_GROUPS = [
   "sturdy durable", "fragile delicate vulnerable",
   "careful prudent attentive", "accurate precise exact",
   "appropriate suitable", "adequate sufficient ample abundant enough",
-  "clear evident apparent explicit distinct definite",
+  "clear evident apparent explicit distinct definite certain sure",
+  "important significant crucial critical essential vital",
+  "big large huge enormous massive vast immense",
+  "small tiny little", "fast quick rapid swift speedy",
+  "difficult hard tough challenging", "easy simple effortless",
+  "happy glad pleased delighted", "sad unhappy sorrowful",
+  "smart intelligent clever bright", "strong powerful sturdy",
+  "beautiful pretty lovely attractive", "begin start commence initiate launch",
+  "buy purchase", "sell vend", "ask inquire", "answer reply respond",
+  "show display exhibit demonstrate", "hide conceal",
+  "get receive obtain acquire gain", "give provide offer supply",
+  "make create produce manufacture", "fix repair mend",
+  "check examine inspect verify confirm", "help assist aid support",
+  "need require demand", "want wish desire", "like enjoy love",
+  "hate dislike", "think believe consider", "know understand realize",
+  "say tell speak talk", "see look watch observe", "hear listen",
+  "go travel depart leave", "come arrive reach", "stay remain",
+  "keep retain maintain preserve", "put place set", "take grab seize",
+  "bring carry transport", "send deliver dispatch", "pay compensate",
+  "work labor", "job occupation profession career",
+  "house home residence", "room chamber", "road street avenue boulevard",
+  "city town", "country nation state", "person human individual",
+  "man male", "woman female", "child kid", "friend companion",
+  "boss manager supervisor director", "worker employee staff",
+  "money cash funds", "price cost fee charge fare",
+  "time period duration", "day date", "year annual",
+  "good fine excellent great wonderful superb outstanding",
+  "bad poor terrible awful horrible", "new novel fresh",
+  "old ancient antique", "young youthful", "hot warm heated",
+  "cold cool chilly freezing", "high tall elevated",
+  "low short", "long lengthy extended", "wide broad extensive",
+  "narrow tight", "heavy weighty", "light lightweight",
+  "rich wealthy affluent", "poor needy", "safe secure protected",
+  "dangerous risky hazardous", "healthy fit", "sick ill unwell",
+  "busy occupied engaged", "free available vacant",
+  "full complete entire whole total", "empty vacant blank hollow",
+  "true correct accurate precise exact right",
+  "false wrong incorrect inaccurate", "same identical equal equivalent",
+  "different distinct diverse various", "similar alike comparable",
+  "possible feasible viable", "impossible unfeasible",
+  "necessary essential indispensable required mandatory compulsory",
+  "useful helpful beneficial valuable", "useless worthless",
+  "famous well-known renowned celebrated", "popular favored",
+  "common usual typical ordinary normal regular",
+  "special particular specific unique", "main primary principal chief major",
+  "final last ultimate", "first initial primary",
+  "next following subsequent", "previous former preceding prior",
+  "early premature", "late delayed tardy", "soon shortly promptly",
+  "always constantly continually", "never rarely seldom scarcely",
+  "often frequently regularly", "sometimes occasionally",
+  "usually generally normally typically", "really truly actually",
+  "very extremely highly greatly", "quite fairly rather pretty",
+  "almost nearly approximately around roughly",
+  "exactly precisely definitely absolutely certainly undoubtedly",
+  "especially particularly specifically", "mainly primarily largely mostly",
+  "finally eventually ultimately", "previously formerly earlier",
+  "recently lately", "currently presently now", "together jointly",
+  "alone solely only", "also too furthermore moreover additionally",
   "feasible viable",
   "necessary essential indispensable", "mandatory compulsory",
   "available accessible", "available vacant",
@@ -3691,7 +3978,8 @@ var JA_SYNONYM_GROUPS = [
   ["購入", "買"], ["販売", "売"], ["開始", "始め"], ["終了", "完了", "終え"],
   ["援助", "支援", "助け"], ["提供", "供給", "与え"], ["決定", "決め"],
   ["増加", "上昇", "増え"], ["困難", "難し"], ["簡単", "容易", "易し"],
-  ["心配", "不安"], ["重要", "大切"], ["明確", "明らか", "明瞭"],
+  ["心配", "不安"], ["重要", "大切"],
+  ["明確", "明らか", "明瞭", "明快", "確実", "確か", "たしか", "はっきり", "間違いな"],
   ["十分", "足り"], ["適切", "適当"], ["便利", "役に立"],
   ["類似", "よく似"], ["普通", "通常"], ["優秀", "素晴らし"],
   ["すぐ", "直ち", "即座"], ["ほとんど", "ほぼ"],
@@ -3711,7 +3999,33 @@ var JA_SYNONYM_GROUPS = [
   ["能力", "技能"], ["教育", "研修", "訓練"], ["病気", "疾患"],
   ["医者", "医師"], ["家", "住宅", "住居"], ["電車", "列車"],
   ["飛行機", "航空機"], ["道", "通り"], ["学生", "生徒"],
-  ["先生", "教師", "講師"]
+  ["先生", "教師", "講師"],
+  ["建設", "建て", "建築", "組み立て"], ["角", "隅"],
+  ["大きい", "大きな", "巨大", "膨大", "広大"], ["小さい", "小さな", "わずか"],
+  ["速い", "早い", "迅速", "急速"], ["難しい", "困難", "難し"],
+  ["簡単", "容易", "易し", "単純"], ["嬉しい", "喜ばし", "幸せ"],
+  ["悲しい", "寂しい", "残念"], ["賢い", "頭がいい", "聡明"],
+  ["強い", "力強い", "頑丈", "丈夫"], ["弱い", "もろい", "壊れやす"],
+  ["美しい", "きれい", "素敵"], ["新しい", "新鮮", "斬新"],
+  ["古い", "昔の", "老朽"], ["暑い", "熱い", "暖かい", "温かい"],
+  ["寒い", "冷たい", "涼しい"], ["高い", "高価", "高額"],
+  ["安い", "廉価", "手頃"], ["忙しい", "多忙"], ["暇", "空い", "空き"],
+  ["安全", "安心", "無事"], ["危険", "危ない", "リスク"],
+  ["健康", "元気", "健やか"], ["病気", "疾患", "体調不良"],
+  ["有名", "著名", "名高い"], ["人気", "好評"],
+  ["普通", "通常", "一般的", "平凡"], ["特別", "格別", "独特"],
+  ["主な", "主要", "中心的", "第一"], ["最後", "最終", "末尾"],
+  ["最初", "初め", "初期", "冒頭"], ["次", "続く", "後続"],
+  ["前", "以前", "従来", "先行"], ["早い", "早期", "早め"],
+  ["遅い", "遅れ", "晩い"], ["すぐ", "直ち", "即座", "早速"],
+  ["いつも", "常に", "常時"], ["決して", "絶対に", "断じて"],
+  ["よく", "頻繁", "しばしば"], ["ときどき", "時々", "たまに"],
+  ["本当に", "実に", "まさに"], ["とても", "非常に", "大変", "極めて"],
+  ["かなり", "相当", "だいぶ"], ["ほぼ", "ほとんど", "大体", "概ね"],
+  ["特に", "とりわけ", "格段"], ["主に", "主として", "大半"],
+  ["ついに", "とうとう", "最終的"], ["最近", "近頃", "この頃"],
+  ["現在", "今", "目下"], ["一緒に", "共同", "合同"],
+  ["一人", "単独", "独り"], ["また", "さらに", "加えて", "その上"]
 ];
 function jaSynonymStem(stem, entry){
   return stem === entry ||
@@ -3757,6 +4071,23 @@ function jaTooSimilar(a, b){
       if(sb.length === 1 && /[一-龯々]/.test(sb) && sa.indexOf(sb) !== -1) return true;
       var groupsA = partsA[i].groups, groupsB = partsB[j].groups;
       if(groupsA.some(function(index){ return groupsB.indexOf(index) !== -1; })) return true;
+      /* 語幹に共通する漢字がある組み合わせも、意味が似て見えるので外す。
+         例：definite「確実な」と certain「確かな」は「確」が共通する。
+         人・会・社など、意味の核にならない漢字だけの共通は許すが、
+         2文字以上共通したら外す */
+      var shared = 0, sharedCore = false, seenKanji = {}, c;
+      for(c = 0; c < sa.length; c++){
+        var ch = sa.charAt(c);
+        if(!/[一-龯々]/.test(ch) || seenKanji[ch]) continue;
+        seenKanji[ch] = true;
+        if(sb.indexOf(ch) !== -1){
+          shared++;
+          if("人者員会社会事物性的化力日時年月前後上下中大小新古高低長短多少".indexOf(ch) === -1){
+            sharedCore = true;
+          }
+        }
+      }
+      if(sharedCore || shared >= 2) return true;
       if(pa.length >= 3 && pb.length >= 3){
         var grams = {}, total = 0, hit = 0, k, gram;
         for(k = 0; k + 1 < pa.length; k++){ grams[pa.slice(k, k + 2)] = true; total++; }
@@ -5350,25 +5681,37 @@ function familyPool(setId){
     return setId === "all" ? true : set.id === setId;
   });
 }
+/* 問題1問分の組み立て。文章の練習とレベル判定（ミックス）で共通に使う */
+function makeSentenceQuestion(item){
+  var word = WORD_BY_ID[item[0]];
+  return { type:"sentence", word:word, options:makeOptions(word), scene:item[1],
+           sentenceEn:item[2], sentenceJa:item[3] };
+}
+function makeFillQuestion(item){
+  var word = WORD_BY_ID[item[0]];
+  var m = item[2].match(/\*([^*]+)\*/);
+  var answer = m ? m[1] : word.en;
+  var pairs = shuffle([{ form:answer, word:word }].concat(
+    fillDistractors(word, answer, item[2]).map(function(form){
+      return { form:form, word:WORD_BY_EN[form.toLowerCase()] || null };
+    })));
+  var options = pairs.map(function(p){ return p.form; });
+  /* 回答後の見直し用に、各選択肢の単語（意味）も一緒に持たせる */
+  options.optionWords = pairs.map(function(p){ return p.word; });
+  return { type:"fill", word:word, answer:answer, options:options,
+           scene:item[1], sentenceEn:item[2], sentenceJa:item[3] };
+}
+function makeFormQuestion(fam){
+  return { type:"form", word:WORD_BY_ID[fam[0]], answer:familyAnswer(fam),
+           options:shuffle(familyForms(fam).map(function(f){ return f.form; })),
+           family:fam, sentenceEn:fam[8], sentenceJa:fam[9], note:fam[10] };
+}
 function startFill(setId){
   var pool = sentencePool(setId).slice().sort(function(a, b){
     var d = levelOf(a[0]) - levelOf(b[0]);
     return d !== 0 ? d : Math.random() - 0.5;
   }).slice(0, 5);
-  var questions = shuffle(pool).map(function(item){
-    var word = WORD_BY_ID[item[0]];
-    var m = item[2].match(/\*([^*]+)\*/);
-    var answer = m ? m[1] : word.en;
-    var pairs = shuffle([{ form:answer, word:word }].concat(
-      fillDistractors(word, answer, item[2]).map(function(form){
-        return { form:form, word:WORD_BY_EN[form.toLowerCase()] || null };
-      })));
-    var options = pairs.map(function(p){ return p.form; });
-    /* 回答後の見直し用に、各選択肢の単語（意味）も一緒に持たせる */
-    options.optionWords = pairs.map(function(p){ return p.word; });
-    return { word:word, answer:answer, options:options,
-             scene:item[1], sentenceEn:item[2], sentenceJa:item[3] };
-  });
+  var questions = shuffle(pool).map(makeFillQuestion);
   quizSession = { setId:setId, mode:"fill", questions:questions, index:0,
                   picked:null, score:0, streak:0, earnedSparkles:[], sparklePop:false, saved:false };
   renderQuiz(); scrollTop();
@@ -5378,11 +5721,7 @@ function startForm(setId){
     var d = levelOf(a[0]) - levelOf(b[0]);
     return d !== 0 ? d : Math.random() - 0.5;
   }).slice(0, 5);
-  var questions = shuffle(pool).map(function(fam){
-    return { word:WORD_BY_ID[fam[0]], answer:familyAnswer(fam),
-             options:shuffle(familyForms(fam).map(function(f){ return f.form; })),
-             family:fam, sentenceEn:fam[8], sentenceJa:fam[9], note:fam[10] };
-  });
+  var questions = shuffle(pool).map(makeFormQuestion);
   quizSession = { setId:setId, mode:"form", questions:questions, index:0,
                   picked:null, score:0, streak:0, earnedSparkles:[], sparklePop:false, saved:false };
   renderQuiz(); scrollTop();
@@ -5391,17 +5730,18 @@ function blankSentence(en){
   return esc(en).replace(/\*([^*]+)\*/g,
     '<span class="blank" aria-label="空欄">＿＿＿＿</span>');
 }
-function fillHeroHtml(q, color, picked){
+function fillHeroHtml(q, color, picked, hideFlag){
   return '<div class="sentence-hero"><div class="scene-row">'+
     '<span class="scene-chip" style="background:'+color+'">'+icon("message","icon-sm")+esc(q.scene)+"</span>"+
     '<span class="small bold dim">空欄に入る単語は？</span></div>'+
     '<p class="sentence-text">'+
       (picked === null ? blankSentence(q.sentenceEn) : highlightSentence(q.sentenceEn, color))+
     "</p>"+
-    /* 回答後はチェックボタンを文章カードの右下に重ねる（単語クイズと同じ） */
-    (picked !== null ? flagButton(q.word.id, "hero") : "")+"</div>";
+    /* 回答後はチェックボタンを文章カードの右下に重ねる（単語クイズと同じ）。
+       レベル判定では記録を動かさないよう出さない */
+    (!hideFlag && picked !== null ? flagButton(q.word.id, "hero") : "")+"</div>";
 }
-function formHeroHtml(q, color, picked){
+function formHeroHtml(q, color, picked, hideFlag){
   var text = picked === null
     ? esc(q.sentenceEn).replace("____", '<span class="blank" aria-label="空欄">＿＿＿＿</span>')
     : esc(q.sentenceEn).replace("____",
@@ -5411,7 +5751,7 @@ function formHeroHtml(q, color, picked){
     '<span class="scene-chip" style="background:'+color+'">'+icon("list","icon-sm")+"Part 5・品詞</span>"+
     '<span class="small bold dim">空欄に合う形は？</span></div>'+
     '<p class="sentence-text">'+text+"</p>"+
-    (picked !== null ? flagButton(q.word.id, "hero") : "")+"</div>";
+    (!hideFlag && picked !== null ? flagButton(q.word.id, "hero") : "")+"</div>";
 }
 
 function sentencePool(setId){
@@ -5479,11 +5819,7 @@ function startSentence(setId, mode){
     var d = levelOf(a[0]) - levelOf(b[0]);
     return d !== 0 ? d : Math.random() - 0.5;
   }).slice(0, 5);
-  var questions = shuffle(pool).map(function(item){
-    var word = WORD_BY_ID[item[0]];
-    return { word:word, options:makeOptions(word), scene:item[1],
-             sentenceEn:item[2], sentenceJa:item[3] };
-  });
+  var questions = shuffle(pool).map(makeSentenceQuestion);
   quizSession = { setId:setId, mode:"sentence", questions:questions, index:0,
                   picked:null, score:0, streak:0, earnedSparkles:[], sparklePop:false, saved:false };
   renderQuiz(); scrollTop();
@@ -5492,12 +5828,12 @@ function highlightSentence(en, color){
   return esc(en).replace(/\*([^*]+)\*/g,
     '<mark class="hl" style="background:'+color+'40;box-shadow:inset 0 -.5em 0 '+color+'59">$1</mark>');
 }
-function sentenceHeroHtml(q, color, picked){
+function sentenceHeroHtml(q, color, picked, hideFlag){
   return '<div class="sentence-hero"><div class="scene-row">'+
     '<span class="scene-chip" style="background:'+color+'">'+icon("message","icon-sm")+esc(q.scene)+"</span>"+
     '<span class="small bold dim">ハイライトされた単語の意味は？</span></div>'+
     '<p class="sentence-text">'+highlightSentence(q.sentenceEn, color)+"</p>"+
-    (picked !== null && picked !== undefined ? flagButton(q.word.id, "hero") : "")+"</div>";
+    (!hideFlag && picked !== null && picked !== undefined ? flagButton(q.word.id, "hero") : "")+"</div>";
 }
 
 /* ===== レベル判定 =====
@@ -5506,11 +5842,38 @@ function sentenceHeroHtml(q, color, picked){
    ミスで連続正解はリセットされるので、最長でも
    3正解→ミス→3正解→ミス→4連続正解（または3回目のミス）の12問で決まる。
    ルールやミス・連続正解の回数は画面に表示せず、裏でだけ数える。
-   （結果画面は数字を出さず、クリアしたレベルは「Clear!」だけを表示する） */
+   （結果画面は数字を出さず、クリアしたレベルは「Clear!」だけを表示する）
+   問題は単語4択・文章の意味クイズ・穴埋め・品詞問題の4タイプのミックス
+   （フラッシュカードと和訳クイズは入れない）。正解したら次は別のタイプに
+   変わり、間違えたら同じタイプの別の問題が出る。タイプの順番は判定ごとに
+   シャッフルするので、4問連続正解でクリアするときは4タイプを1回ずつ解く形になる */
 var PLACE_STREAK = 4, PLACE_MISS_OK = 2, PLACE_MAX = 12;
+var PLACE_TYPES = ["word", "sentence", "fill", "form"];
 function placeQuestion(s){
-  var word = s.pools[s.levelIndex][s.levelAsked];
-  return { word:word, setIndex:s.levelIndex, options:makeOptions(word) };
+  var type = s.typeOrder[s.typeIndex % s.typeOrder.length];
+  var pool = s.pools[s.levelIndex][type];
+  var pos = s.poolPos[s.levelIndex];
+  /* 同じ単語が別のタイプでもう一度出ないよう、出した単語は飛ばす */
+  var item = null, wordId = null, guard = 0;
+  while(guard++ <= pool.length){
+    if(pos[type] >= pool.length) pos[type] = 0;
+    item = pool[pos[type]++];
+    wordId = type === "word" ? item.id : item[0];
+    if(!s.usedIds[wordId]) break;
+    item = null;
+  }
+  if(!item){ /* プールを使い切ったら最初から（通常はここに来ない） */
+    item = pool[0];
+    wordId = type === "word" ? item.id : item[0];
+  }
+  s.usedIds[wordId] = true;
+  var q;
+  if(type === "sentence") q = makeSentenceQuestion(item);
+  else if(type === "fill") q = makeFillQuestion(item);
+  else if(type === "form") q = makeFormQuestion(item);
+  else q = { type:"word", word:item, options:makeOptions(item) };
+  q.setIndex = s.levelIndex;
+  return q;
 }
 /* スキップで「おぼえた！」になった単語かどうか。
    正解した単語は correct が増えるので、一度も正解していないのに
@@ -5537,7 +5900,19 @@ function skipOnlyCount(fromIndex, excludeIds){
 }
 function startPlacement(){
   placeSession = {
-    pools:WORD_SETS.map(function(set){ return shuffle(set.words).slice(0, PLACE_MAX); }),
+    /* レベルごとに4タイプ分の問題プールを用意する */
+    pools:WORD_SETS.map(function(set){
+      return {
+        word:shuffle(set.words),
+        sentence:shuffle(sentencePool(set.id)),
+        fill:shuffle(sentencePool(set.id)),
+        form:shuffle(familyPool(set.id))
+      };
+    }),
+    poolPos:WORD_SETS.map(function(){ return { word:0, sentence:0, fill:0, form:0 }; }),
+    usedIds:{},
+    /* 正解するたびに次のタイプへ進む。間違えたら同じタイプのまま */
+    typeOrder:shuffle(PLACE_TYPES), typeIndex:0, lastCorrect:false,
     levelIndex:0, levelAsked:0, levelCorrect:0, levelMissed:0, streak:0,
     /* 判定を受け直して今より下の判定になっても、今のレベルのまま
        始める選択肢も残せるよう、今のレベルを覚えておく */
@@ -5696,21 +6071,35 @@ function renderPlacement(){
         "</button>"+
     "</div>";
   }else if(q){
-    body = placeLadderHtml(s)+placeStatusHtml(s)+
-      '<div class="quiz-hero" style="margin-top:.7rem;background:linear-gradient(150deg,'+color+","+color+'bb)">'+
-        '<p style="font-size:.78rem;font-weight:700;color:rgba(255,255,255,.85)">この単語の意味は？</p>'+
-        '<p class="word-big" style="margin-top:.3rem">'+esc(q.word.en)+"</p></div>"+
+    /* タイプごとに、練習と同じ問題カードを使う（チェックボタンは出さない） */
+    var heroHtml = q.type === "sentence" ? sentenceHeroHtml(q, color, s.picked, true)
+      : q.type === "fill" ? fillHeroHtml(q, color, s.picked, true)
+      : q.type === "form" ? formHeroHtml(q, color, s.picked, true)
+      : '<div class="quiz-hero" style="margin-top:.7rem;background:linear-gradient(150deg,'+color+","+color+'bb)">'+
+          '<p style="font-size:.78rem;font-weight:700;color:rgba(255,255,255,.85)">この単語の意味は？</p>'+
+          '<p class="word-big" style="margin-top:.3rem">'+esc(q.word.en)+"</p></div>";
+    /* 文章タイプは回答後に和訳（品詞問題は解説も）を添える */
+    var explainHtml = "";
+    if(q.type === "form"){
+      explainHtml = '<p class="small bold" style="margin-top:.55rem;line-height:1.7">'+esc(q.note)+"</p>"+
+        '<p class="small dim" style="line-height:1.7">'+esc(q.sentenceJa)+"</p>";
+    }else if(q.type === "sentence" || q.type === "fill"){
+      explainHtml = '<p class="small dim" style="margin-top:.55rem;line-height:1.7">'+
+        esc(q.sentenceJa)+"</p>";
+    }
+    body = placeLadderHtml(s)+placeStatusHtml(s)+heroHtml+
       /* 回答後は選択肢のあった場所に正解・見直し・次へボタンを出す（単語クイズと同じ） */
       (s.picked === null
         ? '<div data-place-options>'+optionsHtml(q, s.picked)+"</div>"+
           giveUpHtml("place-giveup")
         : '<div class="feedback"><p class="bold">'+
-          (s.picked === q.word.ja
+          (s.picked === answerOf(q)
             ? '<span style="color:var(--ok-text)">⭕ 正解！</span>'
             : s.gaveUp
-              ? '<span style="color:var(--ng-text)">大丈夫！正解は「'+esc(q.word.ja)+"」だよ</span>"
-              : '<span style="color:var(--ng-text)">❌ 正解は「'+esc(q.word.ja)+"」</span>")+"</p>"+
-          optionReviewHtml(q, s.picked, "word")+
+              ? '<span style="color:var(--ng-text)">大丈夫！正解は「'+esc(answerOf(q))+"」だよ</span>"
+              : '<span style="color:var(--ng-text)">❌ 正解は「'+esc(answerOf(q))+"」</span>")+"</p>"+
+          optionReviewHtml(q, s.picked, q.type)+
+          explainHtml+
           placeNoteHtml(s)+
           '<button type="button" class="btn" data-act="place-next" style="margin-top:.8rem;background:'+color+'">'+
             placeNextLabel(s)+"</button></div>");
@@ -5728,6 +6117,8 @@ function renderPlacement(){
    ミスと連続正解の回数は裏でだけ数え、画面には出さない */
 function answerPlacement(correct){
   var s = placeSession; if(!s) return;
+  /* 正解したら次は別のタイプ、間違えたら同じタイプ（nextPlacement で切り替える） */
+  s.lastCorrect = correct;
   s.levelAsked++;
   if(correct){
     s.levelCorrect++;
@@ -5745,7 +6136,7 @@ function pickPlacement(option){
   var s = placeSession; if(!s || s.picked !== null || !s.question) return;
   s.picked = option;
   s.gaveUp = false;
-  var correct = option === s.question.word.ja;
+  var correct = option === answerOf(s.question);
   if(correct && s.correctIds.indexOf(s.question.word.id) === -1){
     s.correctIds.push(s.question.word.id);
   }
@@ -5774,6 +6165,8 @@ function nextPlacement(){
       s.streak = 0;
     }
   }
+  /* 正解したときだけ次のタイプへ。レベルを上がった直後も別のタイプになる */
+  if(s.lastCorrect) s.typeIndex++;
   s.picked = null;
   s.gaveUp = false;
   s.pending = null;
