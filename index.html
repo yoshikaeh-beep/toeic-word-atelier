@@ -103,12 +103,14 @@
   .color-dot[aria-pressed="true"]{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--dim);transform:scale(1.1)}
 
   /* home */
-  /* ホームのタイトルはドアページと同じ文字組みで、中くらいの大きさ */
-  .home-title{display:block;width:100%;margin-bottom:1.05rem;padding:.35rem .5rem .1rem}
+  /* ホームの並びは タイトル→虹の線→名言→お部屋の名前→進捗カード。
+     タイトルはドアページと同じ文字組みで中くらいの大きさ。下の線は
+     名言の虹の線が兼ねるので、タイトル側の細い線は出さない */
+  .home-title{display:block;width:100%;padding:.35rem .5rem 0}
   .home-title .door-title-toeic{font-size:.72rem;letter-spacing:.38em;padding-left:.38em}
   .home-title .door-title-main{margin-top:.2rem;font-size:clamp(1.7rem,7.5vw,2.1rem)}
-  .home-title .door-title-rule{margin-top:.6rem;width:3rem}
-  .home-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+  .home-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem;
+    margin-top:1.4rem}
   /* ドアのアイコンを押すとプロフィール変更（名前・ドアの色）が開く */
   .avatar-door{position:relative;width:2.2rem;height:3rem;flex-shrink:0;
     border-radius:999px 999px .6rem .6rem;
@@ -327,8 +329,9 @@
   .frameless-quote .quote-ja-door{display:block;margin-top:.65rem;font-size:.88rem;font-weight:700;
     line-height:1.75;color:var(--dim)}
   .frameless-quote .quote-hint{justify-content:center}
-  /* ホームの名言は少し小さく、薄いグレーで */
-  .home-quote{margin-top:1.4rem}
+  /* ホームの名言はタイトルのすぐ下に、少し小さく薄いグレーで */
+  .home-quote{margin-top:.75rem}
+  .home-quote .quote-rule{margin-bottom:.85rem}
   .home-quote .quote-en{font-size:1.08rem;line-height:1.65;color:var(--quote-dim)}
   .home-quote .quote-author{color:var(--quote-dim);font-size:.68rem;
     margin-left:.5rem;white-space:nowrap}
@@ -1623,8 +1626,8 @@ function drawShareImage(done){
 
     var cardH = 42 + 42 + 14 + 112 + 32 + 98 + 24 + 52 +
       (levelMsg ? 64 : 0) + 42;
-    var H = 54 + 38 + 8 + 94 + 20 + 6 + 42 + 104 + 46 + 6 + 32 + quoteH +
-      50 + cardH + 58;
+    var H = 54 + 38 + 8 + 94 + 30 + 6 + 34 + quoteH + 56 + 104 + 48 +
+      cardH + 58;
 
     var scale = 2;
     var canvas = document.createElement("canvas");
@@ -1705,34 +1708,7 @@ function drawShareImage(done){
     drawIcon("sparkles", W / 2 + toeicW / 2 + 36, y + 19, 30, C.title);
     y += 38 + 8;
     text("Word Atelier", W / 2, y + 47, font(700, 78, true), C.title, "center");
-    y += 94 + 20;
-    var ruleGrad = ctx.createLinearGradient(W / 2 - 56, 0, W / 2 + 56, 0);
-    ruleGrad.addColorStop(0, C.accent); ruleGrad.addColorStop(1, C.accent2);
-    ctx.globalAlpha = 0.85;
-    fillRR(W / 2 - 56, y, 112, 6, 3, ruleGrad);
-    ctx.globalAlpha = 1;
-    y += 6 + 42;
-
-    /* ドアのアイコン・名前・日付の記録 */
-    shadowOn();
-    fillRR(PAD, y, 76, 104, [38, 38, 18, 18], doorColorOf(p));
-    shadowOff();
-    ctx.strokeStyle = "rgba(255,255,255,.42)"; ctx.lineWidth = 6;
-    rr(PAD + 12, y + 24, 52, 48, [26, 26, 14, 14]); ctx.stroke();
-    rr(PAD + 12, y + 74, 52, 16, 10); ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(PAD + 56, y + 54, 15, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.fill();
-    drawIcon("key", PAD + 56, y + 54, 16, C.title);
-    var roomName = p.name + "'s Room";
-    ctx.font = font(800, 37);
-    while(roomName.length > 2 &&
-          ctx.measureText(roomName).width > CW - 102){
-      roomName = roomName.slice(0, -2) + "…";
-    }
-    text(roomName, PAD + 102, y + 34, font(800, 37), C.text);
-    text(shareDateLabel(), PAD + 102, y + 76, font(700, 28), C.dim);
-    y += 104 + 46;
+    y += 94 + 30;
 
     /* 虹色の線と名言 */
     var rainbow = ["#ff8fab", "#ffb26b", "#ffd166", "#7bd88f", "#6ec6ff", "#b79ced"];
@@ -1741,7 +1717,7 @@ function drawShareImage(done){
       rainbowGrad.addColorStop(i / (rainbow.length - 1), c);
     });
     fillRR(W / 2 - 52, y, 104, 6, 3, rainbowGrad);
-    y += 6 + 32;
+    y += 6 + 34;
     quoteLines.forEach(function(quoteLine, i){
       var ly = y + 28 + i * 56;
       var isLast = i === quoteLines.length - 1;
@@ -1764,7 +1740,28 @@ function drawShareImage(done){
            font(800, 23), C.quoteDim, "center");
       try{ ctx.letterSpacing = "0px"; }catch(e){}
     }
-    y += quoteH + 50;
+    y += quoteH + 56;
+
+    /* ドアのアイコン・名前・日付の記録 */
+    shadowOn();
+    fillRR(PAD, y, 76, 104, [38, 38, 18, 18], doorColorOf(p));
+    shadowOff();
+    ctx.strokeStyle = "rgba(255,255,255,.42)"; ctx.lineWidth = 6;
+    rr(PAD + 12, y + 24, 52, 48, [26, 26, 14, 14]); ctx.stroke();
+    rr(PAD + 12, y + 74, 52, 16, 10); ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(PAD + 56, y + 54, 15, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.fill();
+    drawIcon("key", PAD + 56, y + 54, 16, C.title);
+    var roomName = p.name + "'s Room";
+    ctx.font = font(800, 37);
+    while(roomName.length > 2 &&
+          ctx.measureText(roomName).width > CW - 102){
+      roomName = roomName.slice(0, -2) + "…";
+    }
+    text(roomName, PAD + 102, y + 34, font(800, 37), C.text);
+    text(shareDateLabel(), PAD + 102, y + 76, font(700, 28), C.dim);
+    y += 104 + 48;
 
     /* 覚えた単語のカード */
     shadowOn();
@@ -2305,6 +2302,7 @@ function renderHome(){
           '<button type="button" class="btn btn-outline" data-act="share-close" style="margin-top:.7rem">閉じる</button>'+
         "</section>"
       : "");
+  /* 並び：タイトル→虹の線→名言→お部屋の名前→進捗カード */
   app.innerHTML = "<main>"+
     '<button type="button" class="home-title" data-act="door-page" '+
       'aria-label="TOEIC Word Atelier（タップでドアページへ）">'+
@@ -2313,8 +2311,9 @@ function renderHome(){
           '<span class="sparkle">'+icon("sparkles","icon-sm")+"</span>TOEIC"+
           '<span class="sparkle">'+icon("sparkles","icon-sm")+"</span></span>"+
         '<span class="door-title-main">Word Atelier</span>'+
-        '<span class="door-title-rule"></span></span>'+
+        '</span>'+
     "</button>"+
+    quoteHtml +
     '<div class="home-head"><div style="display:flex;align-items:center;gap:.75rem;min-width:0">'+
       '<button type="button" class="avatar-door" data-act="edit-name" '+
         'aria-label="プロフィール変更（名前とドアの色）" title="プロフィール変更" '+
@@ -2340,10 +2339,7 @@ function renderHome(){
             '<button type="button" class="btn" data-act="name-save" style="background:var(--btn-1)">保存する</button>'+
           "</div></section>"
       : "")+
-
-
-    quoteHtml +
-    '<section class="card" style="margin-top:1.45rem">'+
+    '<section class="card" style="margin-top:1.2rem">'+
       '<p class="small bold dim" style="display:flex;align-items:center;gap:.4rem">'+
         '<span style="color:var(--accent);display:inline-flex">'+icon("sparkles","icon-sm")+
         '</span>覚えた単語<span class="scope-chip" style="background:'+scopeColor+'">'+
