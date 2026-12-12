@@ -349,7 +349,9 @@
   .menu-icon{display:inline-flex;flex-shrink:0}
   .menu-icon .icon{width:1em;height:1em}
   .menu-label{white-space:nowrap;letter-spacing:-.01em}
-  .menu-btn.share-btn{grid-column:span 2;justify-self:center;width:auto;
+  .menu-pills{grid-column:span 2;display:flex;justify-content:center;
+    gap:.55rem;flex-wrap:wrap}
+  .menu-btn.share-btn{width:auto;
     justify-content:center;padding:.55rem 1.15rem;border-radius:999px;font-size:.85rem}
   .menu-btn.share-btn .menu-icon .icon{width:1.05rem;height:1.05rem}
   .menu-badge{margin-left:auto;flex-shrink:0;border-radius:999px;padding:.1em .45em;
@@ -464,6 +466,8 @@
   .share-text{width:100%;min-height:9rem;border-radius:1rem;border:2px solid var(--border);
     background:var(--bg);color:var(--text);padding:.8rem 1rem;font-size:.92rem;line-height:1.7;
     font-family:inherit;resize:vertical}
+  .backup-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:.7rem;line-height:1.6;min-height:7.5rem;word-break:break-all}
   .big-br{display:none}
   @media(max-width:480px){.big-br{display:block}}
   .word-emoji{display:block;font-size:4rem;line-height:1.2;filter:drop-shadow(0 6px 10px rgba(60,40,90,.25))}
@@ -1273,6 +1277,7 @@ var ICON_PATHS = {
   star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9L12 3.5z"/>',
   party:'<path d="M5 21L9.5 10.5M5 21l-1-6 6 1M5 21l6-1-1-6"/><circle cx="16" cy="5" r="1.4"/><circle cx="20" cy="10" r="1.2"/><circle cx="13" cy="9" r="1.1"/><path d="M17 13l2 2M20 4l1-2"/>',
   share:'<circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="M8.3 10.8l6.9-4M8.3 13.2l6.9 4"/>',
+  backup:'<rect x="3" y="4" width="18" height="5" rx="1.2"/><path d="M5 9v10a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V9"/><path d="M10 13.5h4"/>',
   pencil:'<path d="M17 3.5a2.8 2.8 0 0 1 4 4L8.5 20 3 21.5 4.5 16 17 3.5z"/><path d="M14.5 6l3.5 3.5"/>',
   target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
   image:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4.5 3.5 3L17 11l3 3"/>',
@@ -2404,6 +2409,14 @@ function renderSetup(){
       '<p class="small dim bold center" style="margin-top:.75rem;line-height:1.7">'+
         "名前と色は、あとから鉛筆ボタンで変えられるよ。</p>"+
     "</section>"+
+    /* 記録が消えた直後・新しいブラウザでも、部屋を作らずに
+       バックアップから復元できるようにする */
+    '<div class="center" style="margin-top:1.5rem">'+
+      '<p class="small dim bold" style="line-height:1.7">前に遊んでいて、記録を持ってる？</p>'+
+      '<button type="button" class="btn btn-outline" data-act="backup" '+
+        'style="margin-top:.6rem;width:auto;padding:.7rem 1.4rem">'+
+        icon("backup")+"バックアップから記録をもどす</button>"+
+    "</div>"+
   "</main>";
 }
 function finishSetup(){
@@ -3585,11 +3598,17 @@ function renderHome(){
       '</span><span class="menu-label">名言コレクション</span></span>'+
       '<span class="menu-badge" style="background:#f2b84b">'+ownedQuotes+"</span>"+
       "</button>"+
+    '<div class="menu-pills">'+
     '<button type="button" class="menu-btn share-btn" data-act="share-progress" '+
       'aria-label="進捗を画像で共有する">'+
       '<span class="menu-main"><span class="menu-icon" style="color:#35b5a0">'+icon("share")+
       '</span><span class="menu-label">共有</span></span>'+
       "</button>"+
+    '<button type="button" class="menu-btn share-btn" data-act="backup" '+
+      'aria-label="記録のバックアップを保存・復元する">'+
+      '<span class="menu-main"><span class="menu-icon" style="color:#7aa8c7">'+icon("backup")+
+      '</span><span class="menu-label">バックアップ</span></span>'+
+      "</button></div>"+
     "</nav>";
 
   var resetHtml = homeState.confirmReset ?
@@ -6619,6 +6638,230 @@ function renderQuotes(tab){
   "</main>";
 }
 
+/* ===== バックアップ（記録のコピー保存・復元） =====
+   記録はこのブラウザに保存されるので、ブラウザのデータを消したり
+   機種変更したりすると消えてしまう。記録ぜんぶを1つのテキスト
+   （バックアップコード）にしてコピー保存でき、貼り付けると
+   その記録に戻せる。保存キーと記録の形式は今まで通りで、
+   復元も通常の読み込み（loadDB）を通して読み替える。 */
+var BACKUP_PREFIX = "TWA1.";
+var backupState = { msg:null, error:null, pending:null, restored:false,
+                    input:"", fileUrl:null };
+function backupCode(){
+  var payload = { app:"toeic-word-atelier", v:1,
+                  savedAt:new Date().toISOString(), db:DB };
+  var b64 = window.btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+  return BACKUP_PREFIX + b64.replace(/(.{76})/g, "$1\n");
+}
+function parseBackupCode(text){
+  if(!text) return null;
+  var t = String(text).replace(/\s+/g, "");
+  try{
+    var json;
+    if(t.indexOf(BACKUP_PREFIX) === 0){
+      json = decodeURIComponent(escape(window.atob(t.slice(BACKUP_PREFIX.length))));
+    }else if(t.charAt(0) === "{"){
+      json = String(text).trim();
+    }else return null;
+    var obj = JSON.parse(json);
+    var db = (obj && obj.app === "toeic-word-atelier" && obj.db) ? obj.db : obj;
+    if(!db || !Array.isArray(db.profiles) || !db.profiles[0] ||
+       typeof db.profiles[0] !== "object") return null;
+    return { db:{ profiles:[db.profiles[0]] },
+             savedAt:(obj && obj.savedAt) || null };
+  }catch(e){ return null; }
+}
+function backupSummary(parsed){
+  var p = parsed.db.profiles[0];
+  var data = (p.data && typeof p.data === "object") ? p.data : {};
+  var progress = (data.progress && typeof data.progress === "object")
+    ? data.progress : {};
+  var mastered = 0;
+  Object.keys(progress).forEach(function(id){
+    var row = progress[id];
+    if(row && row.level >= MASTERED_LEVEL) mastered++;
+  });
+  var pt = (typeof data.pt === "number" && isFinite(data.pt) && data.pt >= 0)
+    ? data.pt : 0;
+  var when = "";
+  if(parsed.savedAt){
+    var d = new Date(parsed.savedAt);
+    if(!isNaN(d.getTime())){
+      when = d.getFullYear() + "年" + (d.getMonth() + 1) + "月" +
+             d.getDate() + "日に保存した記録";
+    }
+  }
+  return { name:(typeof p.name === "string" && p.name) ? p.name : "あなた",
+           mastered:mastered, level:ptLevel(pt), when:when };
+}
+function copyBackup(){
+  var code = backupCode();
+  function done(){
+    backupState.msg = "コピーしたよ✨ メモアプリなどに貼り付けて保存してね";
+    backupState.error = null;
+    renderBackup();
+  }
+  function manual(){
+    backupState.msg = null;
+    backupState.error = "コピーができなかったみたい。上のテキストを長押し／選択してコピーしてね。";
+    renderBackup();
+    var el = document.getElementById("backup-code");
+    if(el){ el.focus(); el.select(); }
+  }
+  if(window.navigator && navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(code).then(done, function(){
+      if(copyTextFallback(code)) done(); else manual();
+    });
+  }else if(copyTextFallback(code)){
+    done();
+  }else{
+    manual();
+  }
+}
+function checkBackupInput(){
+  var el = document.getElementById("backup-input");
+  backupState.input = el ? el.value : "";
+  backupState.msg = null;
+  backupState.restored = false;
+  var parsed = parseBackupCode(backupState.input);
+  if(!parsed){
+    backupState.pending = null;
+    backupState.error = backupState.input.trim()
+      ? "このテキストは読み取れなかったみたい。バックアップコードをまるごと貼り付けたか確認してね。"
+      : "バックアップコードを貼り付けてから押してね。";
+  }else{
+    backupState.error = null;
+    backupState.pending = { parsed:parsed, summary:backupSummary(parsed) };
+  }
+  renderBackup();
+  var box = document.getElementById("backup-confirm") ||
+            document.getElementById("backup-feedback");
+  if(box && box.scrollIntoView) box.scrollIntoView({ block:"center" });
+}
+function restoreBackup(){
+  if(!backupState.pending) return;
+  var raw = JSON.stringify(backupState.pending.parsed.db);
+  var wrote = true;
+  try{ window.localStorage.setItem(STORE_KEY, raw); }catch(e){ wrote = false; }
+  if(wrote){
+    DB = ensureProfile(loadDB());
+    if(DB.repaired) delete DB.repaired;
+    saveDB();
+  }else{
+    DB = backupState.pending.parsed.db;
+  }
+  IS_FIRST_LAUNCH = false;
+  homeState.confirmReset = false;
+  homeState.advancedTo = null;
+  homeState.editingName = false;
+  applyTheme(doorColorOf(me()));
+  backupState = { msg:null, error:null, pending:null, restored:true,
+                  input:"", fileUrl:backupState.fileUrl };
+  renderBackup();
+  scrollTop();
+}
+function renderBackup(){
+  var p = me(); if(!p) return;
+  var color = "#7aa8c7";
+  var code = backupCode();
+  if(backupState.fileUrl){
+    try{ URL.revokeObjectURL(backupState.fileUrl); }catch(e){}
+    backupState.fileUrl = null;
+  }
+  var fileHref = "";
+  try{
+    backupState.fileUrl = URL.createObjectURL(
+      new Blob([code], { type:"text/plain;charset=utf-8" }));
+    fileHref = backupState.fileUrl;
+  }catch(e){}
+  var now = new Date();
+  var fileName = "toeic-word-atelier-backup-" + now.getFullYear() +
+    ("0" + (now.getMonth() + 1)).slice(-2) + ("0" + now.getDate()).slice(-2) + ".txt";
+
+  var feedback = "";
+  if(backupState.restored){
+    feedback = '<section class="pop-in card center" id="backup-feedback" style="margin-top:1.25rem">'+
+      '<p class="xbold" role="status">記録をもどしたよ✨</p>'+
+      '<p class="small bold dim" style="margin-top:.5rem;line-height:1.75">'+
+        "お部屋で続きから遊べるよ。</p>"+
+      '<button type="button" class="btn" data-act="home" '+
+        'style="margin-top:.9rem;background:linear-gradient(135deg,var(--btn-1),var(--btn-2))">お部屋にもどる</button>'+
+      "</section>";
+  }else if(backupState.msg){
+    feedback = '<p class="pop-in center xbold" id="backup-feedback" role="status" '+
+      'style="margin-top:1rem;color:var(--ok-text)">'+esc(backupState.msg)+"</p>";
+  }else if(backupState.error){
+    feedback = '<p class="pop-in center small bold" id="backup-feedback" role="alert" '+
+      'style="margin-top:1rem;line-height:1.75;color:var(--danger)">'+
+      esc(backupState.error)+"</p>";
+  }
+
+  var confirmHtml = "";
+  if(backupState.pending){
+    var s = backupState.pending.summary;
+    confirmHtml = '<section class="pop-in card center" id="backup-confirm" style="margin-top:1.25rem">'+
+      '<p class="xbold">この記録にもどす？</p>'+
+      '<p class="small bold" style="margin-top:.6rem;line-height:1.9">'+
+        esc(s.name) + "'s Room ・ 覚えた単語 " + s.mastered + "語 ・ Level " + s.level +
+        (s.when ? "<br><span class=\"dim\">" + esc(s.when) + "</span>" : "") + "</p>"+
+      '<p class="small bold dim" style="margin-top:.5rem;line-height:1.75">'+
+        (IS_FIRST_LAUNCH
+          ? "この記録でお部屋が開くよ。"
+          : "今の記録はこの記録に置き換わるよ。心配なときは、先に今の記録もコピーして保存しておいてね。")+"</p>"+
+      '<div class="two-btns">'+
+        '<button type="button" class="btn btn-outline" data-act="backup-cancel">やめておく</button>'+
+        '<button type="button" class="btn" data-act="backup-restore" '+
+          'style="background:linear-gradient(135deg,var(--btn-1),var(--btn-2))">この記録にもどす</button>'+
+      "</div></section>";
+  }
+
+  /* 初回画面から来たときは、戻ると初回画面へ。まだ記録が無いので
+     「今の記録を保存する」は出さず、復元だけにする */
+  var backAct = IS_FIRST_LAUNCH ? "setup" : "home";
+  var saveCard = IS_FIRST_LAUNCH ? "" :
+    '<section class="card" style="margin-top:1.25rem">'+
+      '<h2 style="display:flex;align-items:center;gap:.45rem;font-size:1rem">'+
+        '<span style="color:'+color+';display:inline-flex">'+icon("sparkles","icon-sm")+"</span>今の記録を保存する</h2>"+
+      '<p class="small bold dim" style="margin-top:.6rem;line-height:1.75">'+
+        "下のテキストが今の記録ぜんぶだよ。コピーしてメモアプリなどに貼り付けて保存してね。</p>"+
+      '<label class="field-label" for="backup-code">バックアップコード</label>'+
+      '<textarea class="share-text backup-code" id="backup-code" readonly>'+esc(code)+"</textarea>"+
+      '<div class="two-btns">'+
+        '<button type="button" class="btn" data-act="backup-copy" '+
+          'style="background:linear-gradient(135deg,var(--btn-1),var(--btn-2))">コピーする</button>'+
+        (fileHref
+          ? '<a class="btn btn-outline" href="'+fileHref+'" download="'+fileName+'" '+
+            'style="text-decoration:none">ファイルに保存</a>'
+          : "")+
+      "</div></section>";
+
+  app.innerHTML = "<main>"+
+    '<div class="screen-head"><button type="button" class="back-btn" data-act="'+backAct+'" '+
+      'aria-label="'+(IS_FIRST_LAUNCH ? "はじめの画面にもどる" : "お部屋にもどる")+'">'+
+      icon("arrowLeft")+'</button><h1 style="font-size:1.15rem;margin:0;display:flex;align-items:center;gap:.45rem">'+
+      '<span style="color:'+color+';display:inline-flex">'+icon("backup")+"</span>バックアップ</h1></div>"+
+    '<p class="small bold dim" style="margin-top:1rem;line-height:1.8">'+
+      (IS_FIRST_LAUNCH
+        ? "前に保存したバックアップコードを貼り付けると、そのときの記録から続きを遊べるよ✨"
+        : "記録はこのブラウザに保存されてるよ。ブラウザのデータを消したり機種変更したりしても大丈夫なように、記録をテキストにして保存しておこう✨")+"</p>"+
+    saveCard +
+    feedback +
+    '<section class="card" style="margin-top:1.25rem">'+
+      '<h2 style="display:flex;align-items:center;gap:.45rem;font-size:1rem">'+
+        '<span style="color:'+color+';display:inline-flex">'+icon("rotate","icon-sm")+"</span>保存した記録にもどす</h2>"+
+      '<p class="small bold dim" style="margin-top:.6rem;line-height:1.75">'+
+        "前に保存したバックアップコードを貼り付けると、そのときの記録にもどせるよ。別のブラウザやスマホへの引っ越しにも使えるよ。</p>"+
+      '<label class="field-label" for="backup-input">バックアップコードを貼り付ける</label>'+
+      '<textarea class="share-text backup-code" id="backup-input" '+
+        'placeholder="ここに貼り付けてね" autocomplete="off" autocapitalize="off" '+
+        'autocorrect="off" spellcheck="false">'+esc(backupState.input)+"</textarea>"+
+      '<button type="button" class="btn btn-outline" data-act="backup-check" '+
+        'style="margin-top:.85rem">この記録にもどす</button>'+
+    "</section>"+
+    confirmHtml +
+  "</main>";
+}
+
 /* ===== 操作の振り分け ===== */
 app.addEventListener("click", function(ev){
   var btn = ev.target.closest("[data-act]");
@@ -6632,6 +6875,7 @@ app.addEventListener("click", function(ev){
          外（ドアページ）に出られる */
       exitToDoorPage(); break;
     case "setup-start": finishSetup(); break;
+    case "setup": renderSetup(); scrollTop(); break;
     case "category": renderCategory(btn.getAttribute("data-cat")); scrollTop(); break;
     case "recommend": startRecommendation(); break;
     case "practice-scope":
@@ -6643,6 +6887,14 @@ app.addEventListener("click", function(ev){
     case "share-image-again": shareStoredImage(); break;
     case "share-close":
       homeState.shareText = null; clearShareImage(); renderHome(); break;
+    case "backup":
+      backupState = { msg:null, error:null, pending:null, restored:false,
+                      input:"", fileUrl:backupState.fileUrl };
+      renderBackup(); scrollTop(); break;
+    case "backup-copy": copyBackup(); break;
+    case "backup-check": checkBackupInput(); break;
+    case "backup-cancel": backupState.pending = null; renderBackup(); break;
+    case "backup-restore": restoreBackup(); break;
     case "edit-name": {
       /* 鉛筆ボタンで名前・ドアの色の変更を開く。開いているときにもう一度
          押したら閉じる */
