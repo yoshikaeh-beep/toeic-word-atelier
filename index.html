@@ -316,6 +316,29 @@
   .door-wrap.large .door-panel{height:13.5rem}
   .door-panel.knocking{animation:knock-wobble .45s ease-in-out}
   @keyframes knock-wobble{0%{transform:rotateY(0)}30%{transform:rotateY(-7deg)}60%{transform:rotateY(3deg)}100%{transform:rotateY(0)}}
+  /* ホームのドアを押して外に出るとき：大きなドアが画面中央に
+     ふわっと出てきて、光が漏れながら開いてからドア画面になる */
+  .door-exit-overlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;
+    justify-content:center;padding:1.25rem;
+    background:linear-gradient(180deg,var(--bg) 0%,var(--surface-alt) 55%,var(--bg) 100%);
+    animation:door-exit-fade .3s ease-out both}
+  .door-exit-overlay.leaving{animation:door-exit-leave .3s ease-in both}
+  @keyframes door-exit-fade{from{opacity:0}to{opacity:1}}
+  @keyframes door-exit-leave{from{opacity:1}to{opacity:0}}
+  .door-exit-stage{position:relative;animation:door-exit-appear .5s cubic-bezier(.34,1.4,.64,1) both}
+  @keyframes door-exit-appear{from{opacity:0;transform:translateY(1.5rem) scale(.55)}
+    to{opacity:1;transform:translateY(0) scale(1)}}
+  /* ドアの向こうの光。開くにつれて明るくなる */
+  .door-exit-stage::before{content:"";position:absolute;left:0;right:0;top:0;
+    height:calc(100% - .85rem);border-radius:999px 999px 1rem 1rem;
+    background:radial-gradient(ellipse at 50% 38%,#fffbe8 0%,#ffedb8 55%,#ffe3a1 100%);
+    box-shadow:0 0 3.5rem 1.2rem rgba(255,220,140,.55);
+    animation:door-exit-glow 1.5s ease-out both}
+  @keyframes door-exit-glow{0%,35%{opacity:.25}100%{opacity:1}}
+  .door-exit-overlay .door-wrap.large{width:min(12rem,58vw)}
+  .door-exit-overlay .door-wrap.large .door-panel{height:auto;aspect-ratio:5/7}
+  /* 出てくる動きが終わってから開き始める */
+  .door-exit-overlay .door-panel.opening{animation:door-open .95s cubic-bezier(.34,1.2,.64,1) .55s both}
   .knock-dots{display:flex;justify-content:center;gap:.55rem;margin-top:1rem}
   .knock-dot{width:.85rem;height:.85rem;border-radius:999px;border:2px solid var(--dim);background:transparent}
   .door-color-row{display:flex;flex-wrap:wrap;justify-content:center;gap:.55rem;margin-top:.6rem}
@@ -359,6 +382,16 @@
     border:2px dashed var(--border);background:var(--surface);color:var(--dim);
     padding:.55rem 1.6rem;font-size:.95rem;font-weight:800;box-shadow:var(--shadow)}
   .feedback{margin-top:1rem;border-radius:1rem;background:var(--surface);padding:1rem;box-shadow:var(--shadow)}
+  /* クイズの正解・不正解フィードバック：イメージフラッシュカードと同じ
+     絵文字アイコンを結果の横に出し、「正解でも…」チェックは
+     小さなピルにして枠の右上に重ねる */
+  .feedback-quiz{position:relative;margin-top:1.6rem}
+  .feedback-result{display:flex;align-items:center;gap:.6rem;padding-right:7.2rem}
+  .feedback-emoji{flex-shrink:0;font-size:2.4rem;line-height:1.1;
+    filter:drop-shadow(0 4px 7px rgba(60,40,90,.22))}
+  .flag-btn-small{position:absolute;top:-1.1rem;right:.9rem;width:auto;z-index:2;
+    gap:.3rem;padding:.4rem .8rem;font-size:.78rem}
+  .flag-btn-small .icon{width:.9rem;height:.9rem}
   .sentence-hero{margin-top:1.5rem;border-radius:2rem;padding:1.4rem 1.35rem;background:var(--surface);box-shadow:var(--shadow-lg)}
   .scene-row{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
   .scene-chip{display:inline-flex;align-items:center;gap:.35rem;border-radius:999px;color:#fff;
@@ -560,7 +593,8 @@
   .link-btn{font-size:.8rem;font-weight:700;color:var(--dim);text-decoration:underline;text-underline-offset:3px;
     padding:.6rem 1rem}
   @media (prefers-reduced-motion: reduce){
-    .door-panel.opening,.door-panel.knocking,.pop-in,.result-sparkle-inner,.atelier-new{animation:none}
+    .door-panel.opening,.door-panel.knocking,.pop-in,.result-sparkle-inner,.atelier-new,
+    .door-exit-overlay,.door-exit-stage,.door-exit-stage::before{animation:none}
     .burst-star{display:none}
     body,.card{transition:none}
     .flip-inner,.progress-fill,.rainbow .fill{transition:none}
@@ -1863,6 +1897,41 @@ function knockDoor(){
     renderDoorPage();
   }
 }
+/* ホームのドアを押して外に出る：大きなドアが画面中央に出てきて開く
+   アニメーションを見せてから、ドア画面（外）になる。
+   ドア画面の名言は毎回ランダムに引き直し、3回ノックでホームに戻る。 */
+var exitingDoor = false;
+function exitToDoorPage(){
+  if(exitingDoor) return;
+  homeState.confirmReset = false;
+  homeState.editingName = false;
+  homeState.shareMsg = null;
+  homeState.shareText = null;
+  clearShareImage();
+  doorPageState = { knocks:0, opening:false,
+                    quoteIndex:Math.floor(Math.random() * QUOTES.length) };
+  var reduceMotion = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduceMotion){ renderDoorPage(); scrollTop(); return; }
+  exitingDoor = true;
+  var p = me();
+  var overlay = document.createElement("div");
+  overlay.className = "door-exit-overlay";
+  overlay.setAttribute("aria-hidden", "true");
+  overlay.innerHTML = '<div class="door-exit-stage">'+
+    doorVisual(p ? doorColorOf(p) : "#8ecfff", true, false, true)+"</div>";
+  document.body.appendChild(overlay);
+  /* ドアが出てきて（.55秒）開ききったら（.95秒）、
+     ドア画面を下に用意してオーバーレイをふわっと消す */
+  window.setTimeout(function(){
+    renderDoorPage(); scrollTop();
+    overlay.classList.add("leaving");
+    window.setTimeout(function(){
+      if(overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      exitingDoor = false;
+    }, 320);
+  }, 1550);
+}
 function setDoorColor(color){
   var p = me(); if(!p || !color) return;
   if(setupState.active){
@@ -2914,8 +2983,18 @@ function screenHead(title, color, index, total){
       pct+'%"></div></div></div>'+
     '<span class="count">'+Math.min(index + 1, total)+" / "+total+"</span></div>";
 }
-function flagButton(wordId){
+function flagButton(wordId, small){
   var on = isFlagged(wordId);
+  if(small){
+    /* クイズのフィードバック枠の右上に置く小さい版。文字は短くして、
+       意味は aria-label で伝える */
+    return '<button type="button" class="flag-btn flag-btn-small'+(on ? " on" : "")+
+      '" data-act="flag" data-id="'+wordId+'" aria-pressed="'+on+
+      '" aria-label="'+(on ? "チェック済み。押すとチェックを外す"
+                           : "正解でも自信がなかったらチェックする")+'">'+
+      bookmarkIcon(on, on ? "#ffffff" : FLAG_COLOR)+
+      (on ? "チェック済み" : "チェック")+"</button>";
+  }
   return '<button type="button" class="flag-btn'+(on ? " on" : "")+'" data-act="flag" data-id="'+wordId+
     '" aria-pressed="'+on+'">'+bookmarkIcon(on, on ? "#ffffff" : FLAG_COLOR)+
     (on ? "チェック済み（チェック・間違いリスト入り）" : "正解でも自信がなかったらチェック")+"</button>";
@@ -3738,14 +3817,15 @@ function renderQuiz(){
       optionsHtml(q, s.picked)+
       (s.picked === null ? giveUpHtml("quiz-giveup") : "")+
       (s.picked !== null ?
-        '<div class="pop-in feedback"><p class="bold">'+
-          (s.picked === answerOf(q)
-            ? '<span style="color:var(--ok-text)">⭕ 正解！</span>'
-            : s.gaveUp
-              ? '<span style="color:var(--ng-text)">大丈夫！正解は「'+esc(answerOf(q))+"」だよ</span>"
-              : '<span style="color:var(--ng-text)">❌ 正解は「'+esc(answerOf(q))+"」</span>")+"</p>"+
+        '<div class="pop-in feedback feedback-quiz">'+flagButton(q.word.id, true)+
+          '<p class="bold feedback-result">'+
+            '<span class="feedback-emoji" aria-hidden="true">'+wordEmoji(q.word)+"</span>"+
+            (s.picked === answerOf(q)
+              ? '<span style="color:var(--ok-text)">⭕ 正解！</span>'
+              : s.gaveUp
+                ? '<span style="color:var(--ng-text)">大丈夫！正解は「'+esc(answerOf(q))+"」だよ</span>"
+                : '<span style="color:var(--ng-text)">❌ 正解は「'+esc(answerOf(q))+"」</span>")+"</p>"+
           explainHtml+
-          '<div style="margin-top:.8rem">'+flagButton(q.word.id)+"</div>"+
           '<button type="button" class="btn" data-act="quiz-next" style="margin-top:.8rem;background:'+color+'">'+
             (s.index + 1 >= s.questions.length ? "結果を見る" : "次の問題へ")+"</button></div>"
         : "")+
@@ -5106,16 +5186,9 @@ app.addEventListener("click", function(ev){
   switch(act){
     case "knock": knockDoor(); break;
     case "door-page":
-      /* ホームのドアを押すと外（ドアページ）に出られる。
-         ドアページの名言は毎回ランダムに引き直し、3回ノックでホームに戻る。 */
-      homeState.confirmReset = false;
-      homeState.editingName = false;
-      homeState.shareMsg = null;
-      homeState.shareText = null;
-      clearShareImage();
-      doorPageState = { knocks:0, opening:false,
-                        quoteIndex:Math.floor(Math.random() * QUOTES.length) };
-      renderDoorPage(); scrollTop(); break;
+      /* ホームのドアを押すと、大きなドアが開くアニメーションのあと
+         外（ドアページ）に出られる */
+      exitToDoorPage(); break;
     case "setup-start": finishSetup(); break;
     case "category": renderCategory(btn.getAttribute("data-cat")); scrollTop(); break;
     case "recommend": startRecommendation(); break;
