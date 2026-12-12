@@ -166,12 +166,12 @@
   .edit-profile-btn .icon{width:1.1rem;height:1.1rem}
   .edit-profile-btn[aria-expanded="true"]{background:var(--accent-soft)}
   .edit-profile-btn:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-  /* 進捗カードの上段は左に「覚えた単語」と数字、右にミニアトリエを少し横長で小さめに。
-     下にレベルボタンとバーが続く。
+  /* 進捗カードの上段は左に「覚えた単語」と数字、真ん中に丸いLevelバッジ、
+     右にミニアトリエを少し横長で小さめに。下にレベルボタンとバーが続く。
      数字エリアの幅は固定してアトリエの大きさを変えず、桁数が増えたら
      数字のフォントだけを小さくする（倍率は renderHome が --num-scale に入れる） */
-  .mastered-row{display:flex;align-items:center;gap:.9rem}
-  .mastered-main{flex:0 0 9.7rem;min-width:0}
+  .mastered-row{display:flex;align-items:center}
+  .mastered-main{flex:0 0 8.2rem;min-width:0}
   .mastered-label{display:flex;align-items:center;gap:.4rem;white-space:nowrap;
     font-size:.85rem;font-weight:700;color:var(--dim)}
   .mastered-num{line-height:1.1;white-space:nowrap;
@@ -179,7 +179,7 @@
   .mastered-big{font-size:2.727em;font-weight:800;color:var(--text)}
   .mastered-total{font-size:1em;margin-left:.27em}
   @media(max-width:400px){
-    .mastered-main{flex-basis:7.9rem}
+    .mastered-main{flex-basis:7.3rem}
     .mastered-num{font-size:calc(1.1rem * var(--num-scale-sm,var(--num-scale,1)))}
     .mastered-big{font-size:2.318em}
   }
@@ -187,22 +187,29 @@
     padding-bottom:.3rem;max-width:11rem}
   .level-side-main{display:flex;align-items:center;justify-content:flex-end;gap:.35rem;
     font-size:1.08rem;font-weight:800;line-height:1.25;white-space:nowrap}
-  /* ミニアトリエ：進捗カードの中、数字の右に置く。
+  /* 丸いLevelバッジ：数字とアトリエの間に置き、周りの円形バーで
+     次のLevelまでの進み具合が分かる。アトリエの左端に少しだけ重ねる */
+  .level-ring{position:relative;flex:0 0 4.35rem;width:4.35rem;height:4.35rem;
+    margin:0 -.85rem 0 -.35rem;z-index:2}
+  .level-ring>svg{display:block;width:100%;height:100%}
+  .level-ring-text{position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:.05rem;text-align:center;line-height:1.1}
+  .level-ring-label{display:inline-flex;align-items:center;gap:.14rem;
+    font-size:.58rem;font-weight:800;color:var(--dim);letter-spacing:.02em}
+  .level-ring-label .icon{width:.72rem;height:.72rem;color:var(--star)}
+  .level-ring-num{font-size:1.3rem;font-weight:800;color:var(--title);line-height:1}
+  @media(max-width:400px){
+    .level-ring{flex-basis:3.9rem;width:3.9rem;height:3.9rem;margin-right:-.7rem}
+    .level-ring-num{font-size:1.15rem}
+  }
+  /* ミニアトリエ：進捗カードの中、Levelバッジの右に置く。
      右寄せで少し小さく横長に。グレーの枠は無しで、壁は薄い
      テーマカラー、床は薄いグレー。数字エリアの幅が固定なので、
      桁数が増えてもアトリエの大きさは変わらない。
-     Levelが上がるごとに家具が増える。
-     Levelバッジはお部屋を隠さないよう、アトリエの下に小さく置く */
+     Levelが上がるごとに家具が増える */
   .atelier-side{flex:1 1 0;min-width:0;text-align:right}
-  .atelier-room{position:relative;width:86%;margin-left:auto}
+  .atelier-room{position:relative;width:100%;max-width:13.5rem;margin-left:auto}
   .atelier-room svg,.cert-room svg{display:block;width:100%;height:auto}
-  .atelier-meta{display:flex;align-items:center;justify-content:flex-end;
-    flex-wrap:wrap;gap:.3rem .45rem;margin-top:.35rem}
-  .atelier-level-badge{display:inline-flex;align-items:center;
-    gap:.22rem;background:var(--accent-soft);color:var(--title);border-radius:999px;
-    padding:.08rem .48rem;font-size:.72rem;font-weight:800;line-height:1.35;white-space:nowrap}
-  .atelier-level-badge .icon{width:.8rem;height:.8rem}
-  .atelier-next{font-size:.68rem;font-weight:800;color:var(--dim);white-space:nowrap}
   .atelier-new{transform-box:fill-box;transform-origin:center;
     animation:atelier-pop .8s cubic-bezier(.34,1.56,.64,1) .15s both}
   @keyframes atelier-pop{0%{transform:scale(.2);opacity:0}
@@ -213,16 +220,14 @@
   .rainbow-labels{display:flex;margin-top:.35rem;font-size:.7rem;font-weight:700;color:var(--dim)}
   .rainbow-labels span{flex:1;text-align:right}
   /* 練習範囲ボタン（自分のレベル以下とAllが選べる。上のレベルは進むまで選べない） */
-  .level-btns{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem;margin-top:.95rem}
-  .level-btn{border-radius:999px;padding:.55rem .15rem;font-size:.92rem;font-weight:800;
+  .level-btns{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem;margin-top:.85rem}
+  .level-btn{border-radius:999px;padding:.5rem .15rem;font-size:.95rem;font-weight:800;
     background:var(--bg);color:var(--dim);box-shadow:inset 0 0 0 2px var(--border);
     min-height:2.5rem;line-height:1.2}
   .level-btn.selectable{color:var(--text)}
   .level-btn.selected{color:#fff;box-shadow:var(--shadow)}
   .level-btn:disabled{opacity:.38;cursor:default}
   .level-btn:disabled:active{transform:none}
-  .level-btn-sub{display:block;margin-top:.12rem;font-size:.54rem;font-weight:800;
-    opacity:.88;line-height:1.25;white-space:nowrap;letter-spacing:-.02em}
   .single-bar{height:1.5rem;border-radius:999px;overflow:hidden;background:var(--border)}
   .single-bar .fill{height:100%;border-radius:999px;transition:width .7s ease}
   .scope-chip{margin-left:auto;border-radius:999px;padding:.18rem .65rem;font-size:.74rem;
@@ -244,19 +249,24 @@
   .big-btns.two .big-icon .icon{width:1.5rem;height:1.5rem}
   .big-btns.two .big-text{flex:none}
   .big-btns.two .big-title{font-size:1.4rem}
-  /* 今日のおすすめ：単語と文章の真ん中に重なる丸いシンプルボタンだけ。
-     解説や理由の一行は出さない */
+  /* 今日のおすすめ：単語と文章の真ん中に重なる◆形のシンプルボタンだけ。
+     解説や理由の一行は出さない。◆は背景の四角を45度回して作り、
+     中のアイコンと文字は回さないので水平に読める */
   .recommend-circle{position:absolute;left:50%;top:50%;z-index:2;
     transform:translate(-50%,-50%);
-    width:4.7rem;height:4.7rem;min-height:4.7rem;border-radius:999px;
-    background:var(--surface);color:var(--title);
-    border:2px solid var(--accent-soft);
-    box-shadow:0 0 0 4px var(--bg),var(--shadow-lg);
+    width:5.2rem;height:5.2rem;min-height:5.2rem;border-radius:1rem;
+    background:transparent;color:var(--title);
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     gap:.08rem;font-size:.78rem;font-weight:800;line-height:1.2}
+  .recommend-circle::before{content:"";position:absolute;inset:.55rem;
+    transform:rotate(45deg);border-radius:1.05rem;
+    background:var(--surface);border:2px solid var(--accent-soft);
+    box-shadow:0 0 0 4px var(--bg),var(--shadow-lg)}
+  .recommend-circle>*{position:relative;z-index:1}
   .recommend-circle .icon{width:1.15rem;height:1.15rem;color:var(--star)}
   .recommend-circle:active{transform:translate(-50%,-50%) scale(.94)}
-  .recommend-circle:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+  .recommend-circle:focus-visible{outline:none}
+  .recommend-circle:focus-visible::before{outline:3px solid var(--accent);outline-offset:3px}
   .placement-card{margin-top:1.25rem;border-radius:1.5rem;padding:1.25rem;box-shadow:var(--shadow);
     background:linear-gradient(135deg,var(--surface-alt) 0%,var(--accent-soft) 100%);color:var(--text)}
   /* 全体のトーンは少しパステル寄りに。虹色アクセントだけはスモーキーにせず、
@@ -2247,7 +2257,7 @@ function drawShareImageInner(done, roomImg, roomLevel){
 
     /* カードの中はホームと同じ並び：左上にお部屋の名前、その下に
        「覚えた単語」と数字、右にミニアトリエ */
-    var cardH = 42 + 238 + 98 + 24 + 52 +
+    var cardH = 42 + 238 + 72 + 24 + 52 +
       (levelMsg ? 64 : 0) + 42;
     var H = 48 + 6 + 30 + quoteH + 40 + 38 + 6 + 94 + 24 + 12 +
       cardH + 52;
@@ -2402,7 +2412,7 @@ function drawShareImageInner(done, roomImg, roomLevel){
     var bigW = ctx.measureText(bigNum).width;
     ctx.font = font(800, totalSize);
     var totalW = ctx.measureText(totalText).width;
-    var numMaxW = iw - 270 - 24;
+    var numMaxW = iw - 270 - 58;
     if(bigW + 16 + totalW > numMaxW){
       var numScaleShare = numMaxW / (bigW + 16 + totalW);
       bigSize = Math.floor(bigSize * numScaleShare);
@@ -2413,43 +2423,49 @@ function drawShareImageInner(done, roomImg, roomLevel){
     text(bigNum, ix, cy + 178, font(800, bigSize), C.text);
     text(totalText, ix + bigW + 16, cy + 178 + 22 * (bigSize / 104),
          font(800, totalSize), C.dim);
-    /* ミニアトリエとLevelバッジ（ホームと同じ見た目）。
-       バッジはお部屋を隠さないよう、アトリエの下に小さく出す */
-    var levelText = "Level " + roomLevel;
-    if(roomImg){
-      var roomW = 270, roomH = 160;
-      var roomX = ix + iw - roomW, roomY = cy;
-      ctx.drawImage(roomImg, roomX, roomY, roomW, roomH);
-      var nextText = "次の家具まであと" + (100 - (myPt() % 100)) + "問";
-      ctx.font = font(800, 24);
-      var nextW = ctx.measureText(nextText).width;
-      ctx.font = font(800, 25);
-      var badgeW = ctx.measureText(levelText).width + 52;
-      var badgeH = 38, metaY = cy + 196;
-      var badgeX = roomX + roomW - nextW - 14 - badgeW;
-      fillRR(badgeX, metaY - badgeH / 2, badgeW, badgeH, badgeH / 2, C.accentSoft);
-      drawIcon("trophy", badgeX + 23, metaY, 24, "#ffc93c");
-      text(levelText, badgeX + 40, metaY + 1, font(800, 25), C.title);
-      text(nextText, roomX + roomW, metaY, font(800, 24), C.dim, "right");
-    }else{
-      ctx.font = font(800, 38);
-      var levelW = ctx.measureText(levelText).width;
-      drawIcon("trophy", ix + iw - levelW - 30, cy + 178, 34, "#ffc93c");
-      text(levelText, ix + iw, cy + 178, font(800, 38), C.text, "right");
+    /* ミニアトリエと丸いLevelバッジ（ホームと同じ見た目）。
+       バッジは数字とアトリエの間に置き、周りの円形バーで
+       次のLevelまでの進み具合が分かる */
+    var roomW = 270, roomH = 160;
+    var roomX = ix + iw - roomW, roomY = cy;
+    if(roomImg) ctx.drawImage(roomImg, roomX, roomY, roomW, roomH);
+    var badgeCx = roomX + 16, badgeCy = cy + 118, badgeR = 58;
+    shadowOn();
+    ctx.beginPath();
+    ctx.arc(badgeCx, badgeCy, badgeR, 0, Math.PI * 2);
+    ctx.fillStyle = C.surface; ctx.fill();
+    shadowOff();
+    ctx.beginPath();
+    ctx.arc(badgeCx, badgeCy, badgeR - 5, 0, Math.PI * 2);
+    ctx.strokeStyle = C.border; ctx.lineWidth = 10; ctx.stroke();
+    var ringProgress = (myPt() % 100) / 100;
+    if(ringProgress > 0){
+      var ringGrad = ctx.createLinearGradient(
+        badgeCx - badgeR, badgeCy - badgeR, badgeCx + badgeR, badgeCy + badgeR);
+      ringGrad.addColorStop(0, "#f2b84b");
+      ringGrad.addColorStop(1, "#ff8fab");
+      ctx.beginPath();
+      ctx.arc(badgeCx, badgeCy, badgeR - 5, -Math.PI / 2,
+              -Math.PI / 2 + ringProgress * Math.PI * 2);
+      ctx.strokeStyle = ringGrad; ctx.lineWidth = 10;
+      ctx.lineCap = "round"; ctx.stroke();
+      ctx.lineCap = "butt";
     }
+    drawIcon("trophy", badgeCx - 30, badgeCy - 24, 24, "#ffc93c");
+    text("Level", badgeCx + 16, badgeCy - 23, font(800, 21), C.dim, "center");
+    text(String(roomLevel), badgeCx, badgeCy + 22, font(800, 46), C.title, "center");
     cy += 238;
 
     /* レベルボタン（600 / 730 / 860 / 990 / All） */
-    var btnGap = 14, btnW = (iw - btnGap * 4) / 5, btnH = 98;
+    var btnGap = 14, btnW = (iw - btnGap * 4) / 5, btnH = 72;
     var levelItems = WORD_SETS.map(function(set, i){
       return {
         label:String(set.targetScore), color:set.color,
-        sub:i === curIdx ? "自分のレベル" : i < curIdx ? "復習" : "まだ",
         selected:info.scope === set.id, disabled:i > curIdx
       };
     });
     levelItems.push({
-      label:"All", color:null, sub:"全レベル",
+      label:"All", color:null,
       selected:info.isAll, disabled:false
     });
     levelItems.forEach(function(item, i){
@@ -2457,19 +2473,17 @@ function drawShareImageInner(done, roomImg, roomLevel){
       ctx.globalAlpha = item.disabled ? 0.38 : 1;
       if(item.selected){
         shadowOn();
-        fillRR(bx, cy, btnW, btnH, 49,
+        fillRR(bx, cy, btnW, btnH, 36,
                item.color || diagGrad(bx, cy, btnW, btnH));
         shadowOff();
       }else{
-        fillRR(bx, cy, btnW, btnH, 49, C.bg);
+        fillRR(bx, cy, btnW, btnH, 36, C.bg);
         ctx.strokeStyle = item.disabled ? C.border : (item.color || C.accent);
         ctx.lineWidth = 4;
-        rr(bx + 2, cy + 2, btnW - 4, btnH - 4, 47); ctx.stroke();
+        rr(bx + 2, cy + 2, btnW - 4, btnH - 4, 34); ctx.stroke();
       }
-      text(item.label, bx + btnW / 2, cy + 36, font(800, 35),
+      text(item.label, bx + btnW / 2, cy + btnH / 2 + 1, font(800, 35),
            item.selected ? "#fff" : (item.disabled ? C.dim : C.text), "center");
-      text(item.sub, bx + btnW / 2, cy + 71, font(800, 20),
-           item.selected ? "rgba(255,255,255,.92)" : C.dim, "center");
       ctx.globalAlpha = 1;
     });
     cy += btnH + 24;
@@ -2609,7 +2623,8 @@ function scopeInfo(){
   };
 }
 /* レベルボタン（トップの進捗カードだけ）：自分のレベル以下とAllが選べる。
-   上のレベルは薄く表示して選べない。 */
+   上のレベルは薄く表示して選べない。中は数字（All）だけでシンプルにし、
+   「自分のレベル」「まだ」などは読み上げ用の aria-label にだけ残す。 */
 function levelBtnsHtml(info){
   var curIdx = info.curIdx, curSet = info.curSet;
   return '<div class="level-btns" role="group" aria-label="練習する範囲を選ぶ">'+
@@ -2619,8 +2634,7 @@ function levelBtnsHtml(info){
       if(i > curIdx){
         return '<button type="button" class="level-btn" disabled '+
           'aria-label="'+set.targetScore+'点セット（'+curSet.targetScore+
-          '点セットを全部おぼえたら進めます）">'+set.targetScore+
-          '<span class="level-btn-sub">'+sub+"</span></button>";
+          '点セットを全部おぼえたら進めます）">'+set.targetScore+"</button>";
       }
       return '<button type="button" class="level-btn selectable'+(selected ? " selected" : "")+
         '" data-act="practice-scope" data-scope="'+set.id+'"'+
@@ -2628,15 +2642,14 @@ function levelBtnsHtml(info){
         'aria-label="'+set.targetScore+"点セット（"+sub+'）で練習する" '+
         'style="'+(selected ? "background:"+set.color
                              : "box-shadow:inset 0 0 0 2px "+set.color)+'">'+
-        set.targetScore+'<span class="level-btn-sub">'+sub+"</span></button>";
+        set.targetScore+"</button>";
     }).join("")+
     '<button type="button" class="level-btn selectable'+(info.isAll ? " selected" : "")+
       '" data-act="practice-scope" data-scope="all"'+
       ' aria-pressed="'+info.isAll+'" '+
       'aria-label="All（全レベル）で練習する" '+
       'style="'+(info.isAll ? "background:linear-gradient(135deg,var(--btn-1),var(--btn-2))"
-                        : "box-shadow:inset 0 0 0 2px var(--accent)")+'">All'+
-      '<span class="level-btn-sub">全レベル</span></button>'+
+                        : "box-shadow:inset 0 0 0 2px var(--accent)")+'">All</button>'+
     "</div>";
 }
 
@@ -2828,7 +2841,7 @@ function renderHome(){
       '<div class="fill" style="width:'+(info.scopePer.ratio * 100)+
       "%;background:"+scopeColor+'"></div></div>';
 
-  /* 今日のおすすめ：単語と文章の真ん中に丸いシンプルボタンだけを置く。
+  /* 今日のおすすめ：単語と文章の真ん中に◆形のシンプルボタンだけを置く。
      記録から選んだ練習がそのまま始まる（解説や理由の一行は出さない） */
   var rec = todayRecommendation(info);
   var recommendCircle = '<button type="button" class="recommend-circle" data-act="recommend" '+
@@ -2874,21 +2887,39 @@ function renderHome(){
       (1.94 + 0.62 * totalDigits) * 1.1;
     return Math.min(1, basisRem / w).toFixed(3);
   }
-  var numScaleStyle = "--num-scale:" + numScale(3, 9.7) +
-    ";--num-scale-sm:" + numScale(2.55, 7.9);
+  var numScaleStyle = "--num-scale:" + numScale(3, 8.2) +
+    ";--num-scale-sm:" + numScale(2.55, 7.3);
 
-  /* ミニアトリエは進捗カードの中、数字の右に少し横長で小さめに。
-     Levelが上がるごとに家具が増えていく。
-     Levelバッジはお部屋を隠さないよう、アトリエの下に小さく出す */
+  /* Levelバッジは数字とアトリエの間に丸く置き、周りの円形バーで
+     次のLevelまでの進み具合（100問で1Level）が分かるようにする。
+     ミニアトリエはその右に少し横長で小さめに。Levelが上がるごとに家具が増える */
   var nextItemIn = 100 - (pt % 100);
+  var ringC = 2 * Math.PI * 32;
+  var ringProgress = (pt % 100) / 100;
+  var levelRingHtml = '<div class="level-ring" role="img" '+
+    'aria-label="Level '+pLevel+"。次のLevelまであと"+nextItemIn+'問" '+
+    'title="次のLevelまであと'+nextItemIn+'問">'+
+    '<svg viewBox="0 0 72 72" aria-hidden="true" focusable="false">'+
+      '<defs><linearGradient id="level-ring-grad" x1="0" y1="0" x2="1" y2="1">'+
+        '<stop offset="0" stop-color="#f2b84b"/>'+
+        '<stop offset="1" stop-color="#ff8fab"/></linearGradient></defs>'+
+      '<circle cx="36" cy="36" r="32" fill="var(--surface)" '+
+        'stroke="var(--border)" stroke-width="5"/>'+
+      (ringProgress > 0
+        ? '<circle cx="36" cy="36" r="32" fill="none" '+
+            'stroke="url(#level-ring-grad)" stroke-width="5" stroke-linecap="round" '+
+            'stroke-dasharray="'+ringC.toFixed(2)+'" '+
+            'stroke-dashoffset="'+(ringC * (1 - ringProgress)).toFixed(2)+'" '+
+            'transform="rotate(-90 36 36)"/>'
+        : "")+
+    "</svg>"+
+    '<div class="level-ring-text" aria-hidden="true">'+
+      '<span class="level-ring-label">'+icon("trophy")+"Level</span>"+
+      '<span class="level-ring-num">'+pLevel+"</span></div></div>";
   var ptHtml = '<div class="atelier-side">'+
     '<div class="atelier-room" role="img" aria-label="ミニアトリエ。Level '+pLevel+
       " のお部屋で、家具は"+atelierItemNames(pLevel).join("・")+'です">'+
-      miniAtelierSvg(pLevel, doorColorOf(p), 0, true)+"</div>"+
-    '<div class="atelier-meta">'+
-      '<span class="atelier-level-badge"><span style="color:var(--star);display:inline-flex">'+
-        icon("trophy","icon-sm")+"</span>Level "+pLevel+"</span>"+
-      '<span class="atelier-next">次の家具まであと'+nextItemIn+"問</span></div></div>";
+      miniAtelierSvg(pLevel, doorColorOf(p), 0, true)+"</div></div>";
 
   /* トップの名言は英語のみ。和訳と表示の切り替えは名言コレクションで */
   var quoteHtml = '<button type="button" class="frameless-quote home-quote" data-act="quotes" '+
@@ -3015,7 +3046,7 @@ function renderHome(){
         '<p class="mastered-num" style="'+numScaleStyle+'">'+
           '<span class="mastered-big">'+scopeMastered+"</span>"+
           '<span class="dim bold mastered-total">/ '+scopeTotal+" 語</span></p>"+
-      "</div>"+ptHtml+"</div>"+
+      "</div>"+levelRingHtml+ptHtml+"</div>"+
       levelBtns+
       '<div style="margin-top:.75rem">'+progressBar+"</div>"+
       levelHtml+
