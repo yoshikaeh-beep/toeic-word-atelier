@@ -748,7 +748,7 @@
     border-radius:1rem;background:var(--bg);padding:.65rem .9rem;font-size:.9rem;font-weight:700;text-align:left}
   .place-row.selected{box-shadow:inset 0 0 0 2px var(--row-color)}
   .place-row.unselected{opacity:.55}
-  /* レベル判定の階段（600→730→860→990）といまの条件 */
+  /* レベル判定の階段（600→730→860→990） */
   .place-ladder{display:flex;align-items:center;gap:.35rem;margin-top:1.1rem}
   .place-chip{flex:1;text-align:center;border-radius:999px;padding:.4rem .15rem;
     font-size:.82rem;font-weight:800;background:var(--surface);color:var(--dim);
@@ -757,11 +757,6 @@
   .place-chip.current,.place-chip.determined{background:var(--chip-color);color:#fff;
     box-shadow:inset 0 0 0 2px rgba(255,255,255,.65),var(--shadow)}
   .place-arrow{color:var(--dim);font-weight:800;font-size:.8rem;flex-shrink:0}
-  .place-status{margin-top:.85rem;display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;
-    font-size:.8rem;font-weight:700;color:var(--dim);line-height:1.6}
-  .place-dots{display:inline-flex;gap:.28rem;align-items:center}
-  .place-dot{width:.55rem;height:.55rem;border-radius:999px;background:var(--border)}
-  .place-dot.on{background:var(--chip-color)}
   .check-box{display:flex;width:1.3rem;height:1.3rem;align-items:center;justify-content:center;
     border-radius:.4rem;border:2px solid var(--dim);color:#fff;flex-shrink:0}
   .check-box.on{border-color:transparent;background:var(--row-color)}
@@ -3566,8 +3561,20 @@ function genreOfWord(word){
 function jaCore(ja){
   return String(ja || "").replace(/（[^）]*）/g, "").replace(/[・，、\/〜\s]/g, "");
 }
-function glossStem(ja){
-  return jaCore(glossHead(ja)).replace(/(のある|がある|的な|的に|する|な|に|の|い)$/, "");
+function glossParts(ja){
+  return String(ja || "").split(/[・，、\/]/).map(function(part){
+    return part.replace(/（[^）]*）/g, "").replace(/^[〜をにがは]+/, "").trim();
+  }).filter(function(part){ return part.length > 0; });
+}
+function glossStem(part){
+  var stem = jaCore(part);
+  var suffix = /(のある|がある|的な|的に|している|ている|てある|させる|される|られた|する|てる|でる|れる|られる|した|れた|な|に|の|い|う|く|ぐ|す|つ|ぬ|ぶ|む|る)$/;
+  while(stem.length > 1 && suffix.test(stem)){
+    var next = stem.replace(suffix, "");
+    if(next.length === 0 || next === stem) break;
+    stem = next;
+  }
+  return stem;
 }
 function sharedKanjiCount(a, b){
   var seen = {}, count = 0, i, ch;
@@ -3579,19 +3586,192 @@ function sharedKanjiCount(a, b){
   }
   return count;
 }
-function jaTooSimilar(a, b){
-  var sa = glossStem(a), sb = glossStem(b);
-  if(sa.length >= 2 && sb.length >= 2 &&
-     (sa.indexOf(sb) !== -1 || sb.indexOf(sa) !== -1)) return true;
-  var ca = jaCore(a), cb = jaCore(b);
-  if(ca.length < 3 || cb.length < 3) return false;
-  var grams = {}, total = 0, hit = 0, i, g;
-  for(i = 0; i + 1 < ca.length; i++){ grams[ca.slice(i, i + 2)] = true; total++; }
-  for(i = 0; i + 1 < cb.length; i++){
-    g = cb.slice(i, i + 2);
-    if(grams[g]){ hit++; delete grams[g]; }
+/* 意味がほぼ同じで、どちらも正解に見えてしまう組み合わせは選択肢に出さない。
+   例：build「建てる」と construct「建設する」は、日本語の字面が違っても同義語。
+   英語の同義語グループと、日本語の言い換えグループの両方で外す。 */
+var SYNONYM_GROUPS = [
+  "build construct erect assemble", "enormous massive vast immense",
+  "rapid swift", "begin initiate launch",
+  "finish complete conclude end terminate cease halt",
+  "assist aid", "demand insist", "obtain acquire gain",
+  "provide offer", "advise counsel", "choose elect opt",
+  "decide determine", "create manufacture", "change alter vary",
+  "adjust coordinate", "revise amend modify mend",
+  "expand extend enlarge spread",
+  "enhance boost strengthen reinforce",
+  "decrease decline diminish drop reduction",
+  "significant crucial critical", "complex complicated",
+  "cheap inexpensive", "valuable precious",
+  "outstanding remarkable exceptional distinguished superb",
+  "sturdy durable", "fragile delicate vulnerable",
+  "careful prudent attentive", "accurate precise exact",
+  "appropriate suitable", "adequate sufficient ample abundant enough",
+  "clear evident apparent explicit distinct definite",
+  "feasible viable",
+  "necessary essential indispensable", "mandatory compulsory",
+  "available accessible", "available vacant",
+  "profitable lucrative", "identical equal equivalent comparable",
+  "different diverse distinct", "specific particular",
+  "common usual typical", "agreeable comfortable cozy",
+  "awful terrible", "unfavorable negative",
+  "complete absolute utter", "empty vacant blank",
+  "former preceding",
+  "immediately instantly promptly", "swiftly rapidly",
+  "seldom scarcely", "approximately around",
+  "precisely exactly", "definitely absolutely undoubtedly",
+  "especially particularly specifically", "primarily largely",
+  "considerably significantly", "eventually ultimately",
+  "previously formerly", "also furthermore",
+  "agree consent", "approve authorize allow", "admit acknowledge",
+  "confirm verify", "oppose object protest", "refuse reject decline",
+  "forbid prohibit ban", "restrict limit confine",
+  "propose recommend", "encourage inspire motivate",
+  "describe illustrate", "discuss debate", "declare proclaim",
+  "communicate convey", "discover detect",
+  "investigate examine inspect survey", "search explore",
+  "evaluate assess", "supervise oversee", "administer control",
+  "resolve settle", "restore renovate refurbish",
+  "maintain preserve conserve retain", "contain include",
+  "comprise compose constitute",
+  "incorporate integrate merge unite", "connect link",
+  "attach affix", "remove eliminate delete", "cancel withdraw",
+  "postpone delay reschedule", "cease halt suspend interrupt",
+  "transfer relocate", "depart leave", "retire resign quit",
+  "abandon desert", "arrive reach",
+  "carry transport haul convey", "bring fetch", "rent lease",
+  "employ recruit", "appoint assign allocate allot",
+  "substitute alternate", "cost charge fee fare price",
+  "salary wage", "income revenue earnings", "profit gain benefit",
+  "injury wound", "endeavor strive struggle",
+  "occupation profession career", "company corporation enterprise",
+  "building structure", "equipment device apparatus",
+  "cargo freight", "shipment parcel", "document paperwork",
+  "evidence proof", "aim objective", "scheme project",
+  "schedule agenda", "area region district territory",
+  "situation circumstance", "condition state status",
+  "customer client consumer", "meeting conference convention",
+  "appointment engagement booking", "travel excursion",
+  "refund reimbursement rebate", "stock inventory",
+  "merchandise product commodity",
+  "characteristic trait attribute", "element component factor",
+  "ability capacity competence skill", "talent aptitude",
+  "cure remedy treatment", "beverage drink", "car automobile",
+  "avenue boulevard", "computer laptop",
+  "achievement accomplishment", "triumph victory", "fault defect",
+  "chance opportunity", "reason cause", "basis foundation",
+  "result consequence outcome", "effect influence consequence",
+  "method means approach", "period duration term", "era age period",
+  "tax duty tariff", "manager administrator", "director supervisor",
+  "department section", "crew squad", "federation coalition",
+  "alliance partnership", "amount quantity",
+  "percentage proportion ratio", "rule regulation",
+  "standard criterion criteria", "agreement contract",
+  "agreement consensus consent", "deal transaction",
+  "approval permission", "demand claim", "suggestion advice counsel",
+  "direction command", "question inquiry", "solution resolution",
+  "explanation description", "diagram chart graph",
+  "conversation dialogue", "discussion debate argument",
+  "dispute conflict", "expansion extension",
+  "improvement enhancement"
+];
+var SYNONYM_OF = {};
+SYNONYM_GROUPS.forEach(function(group, index){
+  group.split(" ").forEach(function(en){
+    if(!SYNONYM_OF[en]) SYNONYM_OF[en] = [];
+    SYNONYM_OF[en].push(index);
+  });
+});
+function sameSynonym(a, b){
+  var ga = SYNONYM_OF[String(a.en || "").toLowerCase()];
+  var gb = SYNONYM_OF[String(b.en || "").toLowerCase()];
+  if(!ga || !gb) return false;
+  return ga.some(function(index){ return gb.indexOf(index) !== -1; });
+}
+var JA_SYNONYM_GROUPS = [
+  ["購入", "買"], ["販売", "売"], ["開始", "始め"], ["終了", "完了", "終え"],
+  ["援助", "支援", "助け"], ["提供", "供給", "与え"], ["決定", "決め"],
+  ["増加", "上昇", "増え"], ["困難", "難し"], ["簡単", "容易", "易し"],
+  ["心配", "不安"], ["重要", "大切"], ["明確", "明らか", "明瞭"],
+  ["十分", "足り"], ["適切", "適当"], ["便利", "役に立"],
+  ["類似", "よく似"], ["普通", "通常"], ["優秀", "素晴らし"],
+  ["すぐ", "直ち", "即座"], ["ほとんど", "ほぼ"],
+  ["同意", "賛成"], ["反対", "異議"], ["許可", "認可"],
+  ["要求", "求め"], ["提案", "勧め"], ["説明", "解説"],
+  ["議論", "討論", "話し合"], ["確認", "点検", "確かめ"],
+  ["準備", "用意"], ["設立", "創設", "創立"],
+  ["維持", "保持", "保存"], ["削除", "除去", "消"],
+  ["取り消", "撤回", "取消"], ["停止", "中止", "中断"],
+  ["届け", "配達", "配送"], ["仕事", "業務", "作業"],
+  ["会社", "企業"], ["機器", "装置", "器具"], ["書類", "文書"],
+  ["問題", "課題"], ["目的", "目標"], ["場所", "位置"],
+  ["状況", "情勢"], ["地域", "地区", "地方"], ["顧客", "消費者"],
+  ["従業員", "職員", "スタッフ"], ["会議", "集会"], ["約束", "予約"],
+  ["価格", "料金"], ["収入", "所得", "収益"], ["給料", "賃金"],
+  ["割引", "値引き"], ["無料", "無償"], ["製品", "商品"],
+  ["能力", "技能"], ["教育", "研修", "訓練"], ["病気", "疾患"],
+  ["医者", "医師"], ["家", "住宅", "住居"], ["電車", "列車"],
+  ["飛行機", "航空機"], ["道", "通り"], ["学生", "生徒"],
+  ["先生", "教師", "講師"]
+];
+function jaSynonymStem(stem, entry){
+  return stem === entry ||
+    (entry.length >= 2 && stem.indexOf(entry) !== -1) ||
+    (stem.length >= 2 && entry.indexOf(stem) !== -1);
+}
+/* 意味の分解・語幹・言い換えグループは単語ごとに使い回す（出題を重くしないため） */
+var GLOSS_CACHE = {}, JA_GROUP_CACHE = {};
+function jaGroupsOfStem(stem){
+  if(!(stem in JA_GROUP_CACHE)){
+    var indexes = [];
+    JA_SYNONYM_GROUPS.forEach(function(group, index){
+      if(group.some(function(entry){ return jaSynonymStem(stem, entry); })){
+        indexes.push(index);
+      }
+    });
+    JA_GROUP_CACHE[stem] = indexes;
   }
-  return hit / Math.max(total, cb.length - 1) >= 0.55;
+  return JA_GROUP_CACHE[stem];
+}
+function glossInfo(ja){
+  if(!GLOSS_CACHE[ja]){
+    GLOSS_CACHE[ja] = glossParts(ja).map(function(part){
+      var stem = glossStem(part);
+      return { part:part, stem:stem, groups:jaGroupsOfStem(stem) };
+    });
+  }
+  return GLOSS_CACHE[ja];
+}
+function jaTooSimilar(a, b){
+  var partsA = glossInfo(a), partsB = glossInfo(b);
+  for(var i = 0; i < partsA.length; i++){
+    for(var j = 0; j < partsB.length; j++){
+      var pa = partsA[i].part, pb = partsB[j].part;
+      if(pa === pb) return true;
+      var sa = partsA[i].stem, sb = partsB[j].stem;
+      if(sa === sb) return true;
+      /* 建てる（建）と建設する（建設）のように、語幹が相手に含まれる場合も同義とみなす。
+         1文字の語幹は漢字のときだけ（ひらがな1文字は偶然一致しやすいため） */
+      if(sa.length >= 2 && sb.indexOf(sa) !== -1) return true;
+      if(sb.length >= 2 && sa.indexOf(sb) !== -1) return true;
+      if(sa.length === 1 && /[一-龯々]/.test(sa) && sb.indexOf(sa) !== -1) return true;
+      if(sb.length === 1 && /[一-龯々]/.test(sb) && sa.indexOf(sb) !== -1) return true;
+      var groupsA = partsA[i].groups, groupsB = partsB[j].groups;
+      if(groupsA.some(function(index){ return groupsB.indexOf(index) !== -1; })) return true;
+      if(pa.length >= 3 && pb.length >= 3){
+        var grams = {}, total = 0, hit = 0, k, gram;
+        for(k = 0; k + 1 < pa.length; k++){ grams[pa.slice(k, k + 2)] = true; total++; }
+        for(k = 0; k + 1 < pb.length; k++){
+          gram = pb.slice(k, k + 2);
+          if(grams[gram]){ hit++; delete grams[gram]; }
+        }
+        if(hit / Math.max(total, pb.length - 1) >= 0.55) return true;
+      }
+    }
+  }
+  return false;
+}
+function tooSimilarWord(a, b){
+  return sameWordFamily(a, b) || sameSynonym(a, b) || jaTooSimilar(a.ja, b.ja);
 }
 function sameWordFamily(a, b){
   var ea = String(a.en || "").toLowerCase(), eb = String(b.en || "").toLowerCase();
@@ -3603,8 +3783,7 @@ function sameWordFamily(a, b){
 function makeOptions(word){
   var set = SET_OF_WORD[word.id];
   var pool = (set ? set.words : ALL_WORDS).filter(function(w){
-    return w.id !== word.id && w.ja !== word.ja &&
-      !sameWordFamily(word, w) && !jaTooSimilar(word.ja, w.ja);
+    return w.id !== word.id && w.ja !== word.ja && !tooSimilarWord(word, w);
   });
   var pos = posOfWord(word), genre = genreOfWord(word);
   var headLen = glossHead(word.ja).length;
@@ -3619,7 +3798,9 @@ function makeOptions(word){
   var seen = {}, distractors = [];
   for(var i = 0; i < scored.length && distractors.length < 3; i++){
     var w = scored[i].word;
-    if(!seen[w.ja]){ seen[w.ja] = true; distractors.push(w); }
+    /* 誤答どうしが同義語になる組み合わせも避ける */
+    var clash = distractors.some(function(d){ return tooSimilarWord(d, w); });
+    if(!seen[w.ja] && !clash){ seen[w.ja] = true; distractors.push(w); }
   }
   /* 回答後の見直し用に、各選択肢の英単語も一緒に持たせる */
   var pairs = shuffle([word].concat(distractors));
@@ -4959,7 +5140,7 @@ function fillDistractors(word, correctForm, sentenceEn){
   function candidates(poolPos, sameGenreOk){
     return shuffle((FILL_POOLS[poolPos] || []).map(function(en){ return WORD_BY_EN[en]; })
       .filter(function(w){
-        return w && w.id !== word.id &&
+        return w && w.id !== word.id && !tooSimilarWord(word, w) &&
           w.en.toLowerCase() !== correctForm.toLowerCase() &&
           !sentenceWords[w.en.toLowerCase()] &&
           w.en.toLowerCase().slice(0, 4) !== word.en.toLowerCase().slice(0, 4) &&
@@ -4971,6 +5152,7 @@ function fillDistractors(word, correctForm, sentenceEn){
     for(var i = 0; i < list.length && count > 0; i++){
       var en = list[i].en;
       if(seen[en.toLowerCase()]) continue;
+      if(picked.some(function(p){ return tooSimilarWord(WORD_BY_EN[p.toLowerCase()], list[i]); })) continue;
       seen[en.toLowerCase()] = true;
       picked.push(en);
       count--;
@@ -5319,21 +5501,50 @@ function sentenceHeroHtml(q, color, picked){
 }
 
 /* ===== レベル判定 =====
-   600点レベルから始めて、間違えずに4問連続正解したら次のレベルへ。
-   間違えたレベルは最大10問まで出題し、8問正解できたら次のレベルへ進む。
-   3問間違えた時点で8問正解には届かないので、その場でそのレベルに確定する。
+   600点レベルから始めて、各ランクで4問連続正解したら次のレベルへ進む。
+   ミスは同じランクで2回までOK（3回目のミスでそのレベルに確定）。
+   ミスで連続正解はリセットされるので、最長でも
+   3正解→ミス→3正解→ミス→4連続正解（または3回目のミス）の12問で決まる。
+   ルールやミス・連続正解の回数は画面に表示せず、裏でだけ数える。
    （結果画面は数字を出さず、クリアしたレベルは「Clear!」だけを表示する） */
-var PLACE_STREAK = 4, PLACE_MAX = 10, PLACE_PASS = 8;
-var PLACE_MISS_LIMIT = PLACE_MAX - PLACE_PASS + 1; /* 3問間違えたら確定 */
+var PLACE_STREAK = 4, PLACE_MISS_OK = 2, PLACE_MAX = 12;
 function placeQuestion(s){
   var word = s.pools[s.levelIndex][s.levelAsked];
   return { word:word, setIndex:s.levelIndex, options:makeOptions(word) };
 }
+/* スキップで「おぼえた！」になった単語かどうか。
+   正解した単語は correct が増えるので、一度も正解していないのに
+   おぼえた扱いになっている単語は、レベル判定のスキップ分だけ。
+   戻ってやり直すときは、この分だけ「おぼえた！」を外し、
+   今まで正解した単語は「おぼえた！」のまま残す */
+function isSkipOnlyMastered(row){
+  return !!row && row.level >= MASTERED_LEVEL && !(row.correct > 0);
+}
+/* fromIndex 以降のセットにある、スキップ分だけの単語の数。
+   excludeIds（今回の判定で正解した単語）は「正解した」として残すので除く */
+function skipOnlyCount(fromIndex, excludeIds){
+  var p = me(); if(!p) return 0;
+  var exclude = {};
+  (excludeIds || []).forEach(function(id){ exclude[id] = true; });
+  var n = 0;
+  WORD_SETS.forEach(function(set, i){
+    if(i < fromIndex) return;
+    set.words.forEach(function(w){
+      if(!exclude[w.id] && isSkipOnlyMastered(p.data.progress[w.id])) n++;
+    });
+  });
+  return n;
+}
 function startPlacement(){
   placeSession = {
     pools:WORD_SETS.map(function(set){ return shuffle(set.words).slice(0, PLACE_MAX); }),
-    levelIndex:0, levelAsked:0, levelCorrect:0, streak:0, missed:false,
-    question:null, picked:null, gaveUp:false, firstMiss:false, pending:null,
+    levelIndex:0, levelAsked:0, levelCorrect:0, levelMissed:0, streak:0,
+    /* 判定を受け直して今より下の判定になっても、今のレベルのまま
+       始める選択肢も残せるよう、今のレベルを覚えておく */
+    currentIndex:currentLevelIndex(),
+    question:null, picked:null, gaveUp:false, pending:null,
+    /* 今回の判定で正解した単語。戻ってやり直すときも「おぼえた！」のまま残す */
+    correctIds:[],
     history:[], done:false, judgedIndex:null, startIndex:null
   };
   placeSession.question = placeQuestion(placeSession);
@@ -5353,44 +5564,18 @@ function placeLadderHtml(s){
         set.targetScore+mark+"</span>";
     }).join("")+"</div>";
 }
+/* レベル判定のルールは表示しない。進み具合は階段（600→730→860→990）だけで示し、
+   クリアしたときだけ「Clear! ✨」を出す */
 function placeStatusHtml(s){
-  if(s.done) return "";
-  var set = WORD_SETS[s.levelIndex];
-  var goal = s.levelIndex + 1 < WORD_SETS.length ? "次のレベルへ" : "クリア";
-  if(!s.missed){
-    var dots = "";
-    for(var i = 0; i < PLACE_STREAK; i++){
-      dots += '<span class="place-dot'+(i < s.streak ? " on" : "")+'" aria-hidden="true"></span>';
-    }
-    return '<p class="place-status" style="--chip-color:'+set.color+'">'+
-      "<span>"+set.targetScore+"点レベル ・ "+PLACE_STREAK+"問連続正解で"+goal+"✨</span>"+
-      '<span class="place-dots" role="img" aria-label="'+s.streak+'問連続正解中">'+dots+"</span></p>";
-  }
-  return '<p class="place-status"><span>'+set.targetScore+"点レベル ・ "+
-    PLACE_PASS+"問正解で"+goal+"（いま"+s.levelCorrect+"問正解）</span></p>";
+  return "";
 }
 function placeNoteHtml(s){
-  var isLast = s.levelIndex + 1 >= WORD_SETS.length;
-  var next = isLast ? null : WORD_SETS[s.levelIndex + 1];
-  var note = "";
-  if(s.pending === "clear-streak"){
-    note = isLast ? PLACE_STREAK+"問連続正解で Clear! ✨"
-                  : PLACE_STREAK+"問連続正解で Clear! ✨ 次は"+next.targetScore+"点レベルへ進もう";
-  }else if(s.pending === "clear-eight"){
-    note = isLast ? PLACE_PASS+"問正解で Clear! ✨"
-                  : PLACE_PASS+"問正解で Clear! ✨ 次は"+next.targetScore+"点レベルへ進もう";
-  }else if(s.pending === "determined"){
-    note = PLACE_MISS_LIMIT+"問間違えたので、判定はここで決まったよ✨";
-  }else if(s.firstMiss){
-    note = "ここからは"+PLACE_PASS+"問正解できたら"+
-      (isLast ? "クリアだよ！" : "次のレベルへ進めるよ！")+
-      "（"+PLACE_MISS_LIMIT+"問間違えたらそのレベルに確定だよ）";
-  }
+  var note = s.pending === "clear" ? "Clear! ✨" : "";
   return note ? '<p class="small bold" style="margin-top:.45rem;color:var(--accent)">'+note+"</p>" : "";
 }
 function placeNextLabel(s){
   if(s.pending === "determined") return "判定結果を見る";
-  if(s.pending === "clear-streak" || s.pending === "clear-eight"){
+  if(s.pending === "clear"){
     return s.levelIndex + 1 < WORD_SETS.length
       ? WORD_SETS[s.levelIndex + 1].targetScore+"点レベルの問題へ" : "判定結果を見る";
   }
@@ -5407,12 +5592,22 @@ function renderPlacement(){
     var judgedIndex = (s.judgedIndex === null || s.judgedIndex === undefined)
       ? s.levelIndex : s.judgedIndex;
     var judged = WORD_SETS[judgedIndex];
-    /* スタートできるのは判定レベルまで。選んだレベルより下のセットだけスキップし、
+    /* スタートできるのは判定レベルまで。ただし判定を受け直して今のレベルより
+       下の判定になったときは、今のレベルまで選べる（今のまま始めることも、
+       下のセットに戻ってやり直すこともできる。初期選択は判定レベル）。
+       下のセットに戻るときは、選んだセット以上のスキップ分だけ
+       「おぼえた！」を外し、今まで正解した単語はそのまま残す。
+       選んだレベルより下のセットだけスキップし、
        990点セット自体はスキップしない（最高でも990点セットからスタート）。 */
-    var maxStart = judgedIndex;
+    var currentIndex = Math.max(s.currentIndex || 0, currentLevelIndex());
+    var keptHigher = judgedIndex < currentIndex;
+    var maxStart = Math.max(judgedIndex, currentIndex);
     var startIndex = (s.startIndex === null || s.startIndex === undefined)
-      ? maxStart : Math.min(Math.max(0, s.startIndex), maxStart);
+      ? judgedIndex
+      : Math.min(Math.max(0, s.startIndex), maxStart);
     var startSet = WORD_SETS[startIndex];
+    var rollback = startIndex < currentIndex;
+    var rollbackCount = rollback ? skipOnlyCount(startIndex, s.correctIds) : 0;
     var skipSets = WORD_SETS.slice(0, startIndex);
     var skipCount = skipSets.reduce(function(n, set){ return n + set.words.length; }, 0);
     var rows = s.history.map(function(h){
@@ -5429,8 +5624,18 @@ function renderPlacement(){
     var startOptions = WORD_SETS.slice(0, maxStart + 1).map(function(set, i){
       var selected = i === startIndex;
       var below = WORD_SETS.slice(0, i);
-      var sub = below.length === 0 ? "スキップなし・最初から"
-        : below.map(function(b){ return b.targetScore+"点"; }).join("・")+"セットをスキップ";
+      var sub;
+      if(i < currentIndex){
+        var rc = skipOnlyCount(i, s.correctIds);
+        sub = rc > 0
+          ? "スキップ分"+rc.toLocaleString("ja-JP")+"語だけ戻す"
+          : "ここからやり直す（正解した単語はそのまま）";
+      }else if(keptHigher && i === currentIndex){
+        sub = "今のレベルのまま始める（記録はそのまま）";
+      }else{
+        sub = below.length === 0 ? "スキップなし・最初から"
+          : below.map(function(b){ return b.targetScore+"点"; }).join("・")+"セットをスキップ";
+      }
       return '<li><button type="button" class="place-row'+(selected ? " selected" : "")+
         '" data-act="place-start" data-index="'+i+'" aria-pressed="'+selected+
         '" aria-label="開始レベルを選ぶ: '+set.targetScore+"点セットから始める"+
@@ -5450,24 +5655,44 @@ function renderPlacement(){
       '<h2 style="font-size:1.5rem;margin-top:.7rem">判定結果</h2>'+
       '<p class="bold" style="margin-top:.5rem">あなたは<span style="margin:0 .3rem;font-size:1.25rem;'+
         "font-weight:800;color:"+judged.color+'">'+judged.targetScore+"点レベル</span>と判定！</p>"+
+      (keptHigher
+        ? '<p class="small bold" style="margin-top:.45rem;color:var(--accent)">'+
+          (rollback
+            ? startSet.targetScore+"点セットに戻って始めるよ✨"
+            : "今の"+WORD_SETS[currentIndex].targetScore+"点レベルのまま始めるよ✨")+
+          "</p>"
+        : "")+
       '<ul style="list-style:none;margin:.8rem 0 0;padding:0;display:flex;flex-direction:column;gap:.4rem">'+rows+"</ul>"+
-      '<p class="small bold dim" style="margin-top:.7rem;line-height:1.75;text-align:left">'+
-      "間違えずに"+PLACE_STREAK+"問連続正解したら次のレベルへ。間違えたレベルは、"+
-      PLACE_PASS+"問正解できたら次へ、"+PLACE_MISS_LIMIT+"問間違えたらそのレベルに確定します（最大"+PLACE_MAX+"問）。</p>"+
       '<h3 style="margin-top:1.3rem;text-align:left">どこから始める？</h3>'+
       '<p class="small bold dim" style="margin-top:.35rem;line-height:1.75;text-align:left">'+
-      (maxStart > 0
-        ? "スタートするレベルを選んでね。選んだレベルより下のセットは「おぼえた！」にしてスキップします。"+
-          "990点セット自体はスキップされません。"
-        : "600点セットから始めて、少しずつ進んでいこう。")+
-      "選んだレベルが「自分のレベル」になって、トップで自分のレベル以下のセットかAll（全レベル）を選んで練習できるよ。"+
-      "全部おぼえたら次のレベルへ進めるよ。</p>"+
+      (keptHigher
+        ? "下のセットを選ぶと、そこへ戻ってやり直せるよ。"+
+          "スキップで「おぼえた！」になっていた単語だけ戻して、"+
+          "今まで正解した単語は「おぼえた！」のまま残るよ。"+
+          "選んだセットより下はスキップのまま。今のレベルのまま始めることもできるよ。"
+        : maxStart > 0
+          ? "スタートするレベルを選んでね。選んだレベルより下のセットは「おぼえた！」にしてスキップします。"+
+            "990点セット自体はスキップされません。"+
+            "選んだレベルが「自分のレベル」になって、トップで自分のレベル以下のセットかAll（全レベル）を選んで練習できるよ。"+
+            "全部おぼえたら次のレベルへ進めるよ。"+
+            (rollback
+              ? "今のレベルより下を選ぶと、スキップで「おぼえた！」になっていた単語だけ戻して、"+
+                "今まで正解した単語はそのまま残るよ。"
+              : "")
+          : "600点セットから始めて、少しずつ進んでいこう。")+
+      "</p>"+
       '<ul style="list-style:none;margin:.7rem 0 0;padding:0;display:flex;flex-direction:column;gap:.4rem">'+
         startOptions+"</ul>"+
       '<button type="button" class="btn" data-act="place-confirm" '+
         'style="margin-top:1rem;background:var(--btn-1)">'+icon("sparkles")+
-        startSet.targetScore+"点セットから始める"+
-        (skipCount > 0 ? "（"+skipCount.toLocaleString("ja-JP")+"語をスキップ）" : "")+
+        (rollback
+          ? startSet.targetScore+"点セットに戻って始める"+
+            (rollbackCount > 0
+              ? "（スキップ分"+rollbackCount.toLocaleString("ja-JP")+"語を戻す）" : "")
+          : keptHigher && startIndex === currentIndex
+            ? startSet.targetScore+"点セットのまま始める"
+            : startSet.targetScore+"点セットから始める"+
+              (skipCount > 0 ? "（"+skipCount.toLocaleString("ja-JP")+"語をスキップ）" : ""))+
         "</button>"+
     "</div>";
   }else if(q){
@@ -5499,27 +5724,20 @@ function renderPlacement(){
     });
   }
 }
-/* 回答を記録して、このレベルの行く先（次へ／確定／続行）を決める */
+/* 回答を記録して、このレベルの行く先（次へ／確定／続行）を決める。
+   ミスと連続正解の回数は裏でだけ数え、画面には出さない */
 function answerPlacement(correct){
   var s = placeSession; if(!s) return;
   s.levelAsked++;
-  s.firstMiss = false;
   if(correct){
     s.levelCorrect++;
     s.streak++;
   }else{
-    if(!s.missed) s.firstMiss = true;
-    s.missed = true;
+    s.levelMissed++;
     s.streak = 0;
   }
-  var wrong = s.levelAsked - s.levelCorrect;
-  if(correct && !s.missed && s.streak >= PLACE_STREAK) s.pending = "clear-streak";
-  /* 3問間違えたら8問正解には届かないので、残りを出題せずその場で確定する。
-     逆に8問正解に届いた時点でもクリアが決まるので、そこで止める。 */
-  else if(s.missed && wrong >= PLACE_MISS_LIMIT) s.pending = "determined";
-  else if(s.missed && s.levelCorrect >= PLACE_PASS) s.pending = "clear-eight";
-  else if(s.missed && s.levelAsked >= PLACE_MAX)
-    s.pending = s.levelCorrect >= PLACE_PASS ? "clear-eight" : "determined";
+  if(s.streak >= PLACE_STREAK) s.pending = "clear";
+  else if(s.levelMissed > PLACE_MISS_OK) s.pending = "determined";
   else s.pending = "continue";
   renderPlacement();
 }
@@ -5527,7 +5745,11 @@ function pickPlacement(option){
   var s = placeSession; if(!s || s.picked !== null || !s.question) return;
   s.picked = option;
   s.gaveUp = false;
-  answerPlacement(option === s.question.word.ja);
+  var correct = option === s.question.word.ja;
+  if(correct && s.correctIds.indexOf(s.question.word.id) === -1){
+    s.correctIds.push(s.question.word.id);
+  }
+  answerPlacement(correct);
 }
 /* レベル判定でも「わからない😭」で正解を見られる（間違いとして数える） */
 function giveUpPlacement(){
@@ -5548,25 +5770,69 @@ function nextPlacement(){
       s.levelIndex++;
       s.levelAsked = 0;
       s.levelCorrect = 0;
+      s.levelMissed = 0;
       s.streak = 0;
-      s.missed = false;
     }
   }
   s.picked = null;
   s.gaveUp = false;
-  s.firstMiss = false;
   s.pending = null;
   s.question = s.done ? null : placeQuestion(s);
   renderPlacement(); scrollTop();
 }
 function confirmPlacementStart(){
   var s = placeSession; if(!s) return;
-  var maxStart = (s.judgedIndex === null || s.judgedIndex === undefined)
+  var judgedIndex = (s.judgedIndex === null || s.judgedIndex === undefined)
     ? s.levelIndex : s.judgedIndex;
+  /* 選んだ開始セットがそのまま自分のレベルになる。
+     判定が今より下で、今のレベルを選べば今のまま始まるし、
+     下のセットを選べばそこへ戻ってやり直せる */
+  var currentIndex = Math.max(s.currentIndex || 0, currentLevelIndex());
+  var maxStart = Math.max(judgedIndex, currentIndex);
   var startIndex = (s.startIndex === null || s.startIndex === undefined)
-    ? maxStart : Math.min(Math.max(0, s.startIndex), maxStart);
+    ? judgedIndex
+    : Math.min(Math.max(0, s.startIndex), maxStart);
+  var finalIndex = startIndex;
   var p = me(); if(!p) return;
   var now = new Date().toISOString();
+  /* 今のレベルより下へ戻るときは、選んだセット以上のスキップ分だけ
+     「おぼえた！」を外す。今まで正解した単語は「おぼえた！」のまま残し、
+     間違えた記録やチェックも消さない（間違えたことのある単語は
+     記録を残して未習に戻し、スキップだけの単語は記録ごと消す） */
+  if(startIndex < currentIndex){
+    /* 今回の判定で正解した単語も「正解した」として残す */
+    var correctIds = {};
+    (s.correctIds || []).forEach(function(id){ correctIds[id] = true; });
+    WORD_SETS.forEach(function(set, i){
+      if(i < startIndex) return;
+      set.words.forEach(function(w){
+        if(!correctIds[w.id]) return;
+        var row = p.data.progress[w.id];
+        if(!row){
+          p.data.progress[w.id] = { level:1, correct:1, wrong:0, masteredAt:now };
+        }else{
+          row.correct = (row.correct || 0) + 1;
+          if(row.level < 1) row.level = 1;
+          if(!row.masteredAt) row.masteredAt = now;
+        }
+      });
+    });
+    WORD_SETS.forEach(function(set, i){
+      if(i < startIndex) return;
+      set.words.forEach(function(w){
+        var row = p.data.progress[w.id];
+        if(!isSkipOnlyMastered(row)) return;
+        if((row.wrong || 0) > 0){
+          row.level = 0;
+          row.masteredAt = null;
+        }else{
+          delete p.data.progress[w.id];
+        }
+      });
+    });
+  }
+  /* 選んだセットより下はスキップ分として「おぼえた！」を足すだけ。
+     既存の記録は消したり下げたりしない */
   WORD_SETS.forEach(function(set, i){
     if(i >= startIndex) return; /* 開始レベル以上のセット（990含む）はスキップしない */
     set.words.forEach(function(w){
@@ -5579,11 +5845,15 @@ function confirmPlacementStart(){
       }
     });
   });
-  p.data.startLevel = WORD_SETS[startIndex].id;
-  /* 前回届いたステージ（判定レベル）のスコアを、トップの
-     レベル判定バッヂ用に残す（開始レベルを下に選んでも判定の分） */
-  p.data.lastPlacementScore = WORD_SETS[maxStart].targetScore;
-  p.data.practiceScope = "level"; /* 判定で決めた開始レベルが初期選択 */
+  p.data.startLevel = WORD_SETS[finalIndex].id;
+  /* トップのレベル判定バッヂは、判定と開始レベルのうち高い方。
+     戻ってやり直すときは判定のスコアまで下がるし、
+     今のレベルのまま始めるときは今のレベルのまま残る */
+  p.data.lastPlacementScore = Math.max(
+    WORD_SETS[judgedIndex].targetScore,
+    WORD_SETS[finalIndex].targetScore);
+  /* 練習の初期選択は選んだ開始セット（＝自分のレベル） */
+  p.data.practiceScope = "level";
   saveDB();
   placeSession = null;
   homeState.advancedTo = null;
