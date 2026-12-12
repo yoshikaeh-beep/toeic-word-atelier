@@ -7511,12 +7511,13 @@ function renderCalendar(){
 
 /* ===== コレクション（All／名言／映画セリフ） =====
    タイトルはどのタブでも共通で「名言コレクション」。
-   Allタブでは名言と映画セリフを両方まとめて見る。
+   開いたときはデフォルトでAllタブが選ばれていて、
+   名言と映画セリフを両方まとめて見る。
    Level Upのたびに、名言か映画セリフのどちらか1つが
    ランダムで貰える。名言はトップ表示を選べる。 */
 function renderQuotes(tab){
   var p = me(); if(!p) return;
-  var activeTab = (tab === "movie" || tab === "all") ? tab : "quote";
+  var activeTab = (tab === "movie" || tab === "quote") ? tab : "all";
   var isMovie = activeTab === "movie";
   var isAll = activeTab === "all";
   var pt = myPt();
