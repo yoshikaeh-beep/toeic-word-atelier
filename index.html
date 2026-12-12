@@ -82,6 +82,18 @@
     box-shadow:var(--shadow-lg),inset 0 0 0 2px rgba(110,110,130,.22);transform-origin:left center}
   .door-panel.opening{animation:door-open .9s cubic-bezier(.34,1.2,.64,1) forwards}
   @keyframes door-open{0%{transform:rotateY(0)}100%{transform:rotateY(-72deg)}}
+  /* 外に出るときは逆に、開いたドアが閉まる動き（最後に小さく跳ねて止まる） */
+  .door-panel.closing{animation:door-close .95s cubic-bezier(.45,0,.25,1) both}
+  @keyframes door-close{0%{transform:rotateY(-72deg)}65%{transform:rotateY(2deg)}
+    82%{transform:rotateY(-1.5deg)}100%{transform:rotateY(0)}}
+  /* お部屋に入るとき：ドアが開くにつれて、中の黄色い光が漏れて明るくなる */
+  .door-wrap{position:relative}
+  .door-glow{position:absolute;left:0;right:0;top:0;height:calc(100% - .85rem);
+    border-radius:999px 999px 1rem 1rem;opacity:.35;
+    background:radial-gradient(ellipse at 50% 38%,#fffbe8 0%,#ffedb8 55%,#ffe3a1 100%);
+    box-shadow:0 0 3.5rem 1.2rem rgba(255,220,140,.55);
+    animation:door-enter-glow .9s ease-out both}
+  @keyframes door-enter-glow{0%{opacity:.15}100%{opacity:1}}
   .door-inner{position:absolute;left:.75rem;right:.75rem;top:2rem;bottom:3.5rem;
     border:4px solid rgba(255,255,255,.4);border-radius:999px 999px .75rem .75rem}
   .door-inner2{position:absolute;left:.75rem;right:.75rem;bottom:.75rem;height:2rem;
@@ -107,11 +119,26 @@
      ミニアトリエは進捗カードの中、数字の右に少し横長で小さめに置く。
      タイトルはドアページと同じ文字組みで中くらいの大きさ。
      名言を上に置くぶん、まわりの余白は詰めて全体が下に押されないようにする */
-  /* タイトルは押せない見出し（外に出るのはドアのアイコンから） */
+  /* タイトルを押すと画面いっぱいにキラキラする（外に出るのはドアのアイコンから）。
+     Levelが高いほどキラキラの数・大きさ・色数が増える */
   .home-title{display:block;width:100%;margin:.8rem 0 0;padding:.15rem .5rem 0;
     font-size:1rem;font-weight:400}
   .home-title .door-title-toeic{font-size:.72rem;letter-spacing:.38em;padding-left:.38em}
   .home-title .door-title-main{margin-top:.2rem;font-size:clamp(1.7rem,7.5vw,2.1rem)}
+  .title-sparkle-btn{display:block;width:100%;border-radius:1rem;
+    -webkit-tap-highlight-color:transparent}
+  .title-sparkle-btn:active{transform:scale(.98)}
+  .title-sparkle-btn:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+  .title-sparkle-layer{position:fixed;inset:0;z-index:70;pointer-events:none;overflow:hidden}
+  .title-sparkle-star{position:absolute;display:inline-flex;opacity:0;
+    filter:drop-shadow(0 3px 6px rgba(90,70,140,.35));
+    animation:title-sparkle 1.8s ease-out both}
+  .title-sparkle-star .icon{width:var(--sparkle-size,1.4rem);height:var(--sparkle-size,1.4rem)}
+  @keyframes title-sparkle{0%{opacity:0;transform:translateY(14px) scale(.3) rotate(-30deg)}
+    25%{opacity:1}
+    55%{opacity:1;transform:translateY(-10px) scale(1.25) rotate(12deg)}
+    100%{opacity:0;transform:translateY(-42px) scale(.9) rotate(28deg)}}
+  @keyframes title-sparkle-fade{0%,100%{opacity:0}30%,70%{opacity:1}}
   /* 「○○'s Room」の行は進捗カードの枠の外に、名前とメッセージだけ置く */
   .home-head{display:flex;align-items:center;gap:.65rem;min-width:0;
     margin-top:1.05rem;padding:0 .3rem}
@@ -312,12 +339,14 @@
 
   /* ドアのページ（その日最初に開いたとき） */
   .door-page-door{display:block;margin:1.4rem auto 0}
+  /* 開いている間は押せないけれど、ドアと中の光は薄くしない */
+  .door-page-door:disabled{opacity:1}
   .door-wrap.large{width:9.5rem}
   .door-wrap.large .door-panel{height:13.5rem}
   .door-panel.knocking{animation:knock-wobble .45s ease-in-out}
   @keyframes knock-wobble{0%{transform:rotateY(0)}30%{transform:rotateY(-7deg)}60%{transform:rotateY(3deg)}100%{transform:rotateY(0)}}
-  /* ホームのドアを押して外に出るとき：大きなドアが画面中央に
-     ふわっと出てきて、光が漏れながら開いてからドア画面になる */
+  /* ホームのドアを押して外に出るとき：開いた大きなドアが画面中央に
+     ふわっと出てきて、光が細くなりながら閉まってからドア画面になる */
   .door-exit-overlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;
     justify-content:center;padding:1.25rem;
     background:linear-gradient(180deg,var(--bg) 0%,var(--surface-alt) 55%,var(--bg) 100%);
@@ -328,17 +357,17 @@
   .door-exit-stage{position:relative;animation:door-exit-appear .5s cubic-bezier(.34,1.4,.64,1) both}
   @keyframes door-exit-appear{from{opacity:0;transform:translateY(1.5rem) scale(.55)}
     to{opacity:1;transform:translateY(0) scale(1)}}
-  /* ドアの向こうの光。開くにつれて明るくなる */
+  /* ドアの向こうの光。閉まるにつれて細く暗くなる */
   .door-exit-stage::before{content:"";position:absolute;left:0;right:0;top:0;
     height:calc(100% - .85rem);border-radius:999px 999px 1rem 1rem;
     background:radial-gradient(ellipse at 50% 38%,#fffbe8 0%,#ffedb8 55%,#ffe3a1 100%);
     box-shadow:0 0 3.5rem 1.2rem rgba(255,220,140,.55);
     animation:door-exit-glow 1.5s ease-out both}
-  @keyframes door-exit-glow{0%,35%{opacity:.25}100%{opacity:1}}
+  @keyframes door-exit-glow{0%,35%{opacity:1}100%{opacity:.12}}
   .door-exit-overlay .door-wrap.large{width:min(12rem,58vw)}
   .door-exit-overlay .door-wrap.large .door-panel{height:auto;aspect-ratio:5/7}
-  /* 出てくる動きが終わってから開き始める */
-  .door-exit-overlay .door-panel.opening{animation:door-open .95s cubic-bezier(.34,1.2,.64,1) .55s both}
+  /* 出てくる動きが終わってから閉まり始める */
+  .door-exit-overlay .door-panel.closing{animation:door-close .95s cubic-bezier(.45,0,.25,1) .55s both}
   .knock-dots{display:flex;justify-content:center;gap:.55rem;margin-top:1rem}
   .knock-dot{width:.85rem;height:.85rem;border-radius:999px;border:2px solid var(--dim);background:transparent}
   .door-color-row{display:flex;flex-wrap:wrap;justify-content:center;gap:.55rem;margin-top:.6rem}
@@ -387,6 +416,23 @@
      小さなピルにして枠の右上に重ねる */
   .feedback-quiz{position:relative;margin-top:1.6rem}
   .feedback-result{display:flex;align-items:center;gap:.6rem;padding-right:7.2rem}
+  /* 回答後は選択肢のあった場所にフィードバックを出し、4つの選択肢を
+     「英単語＝意味」で並べて見直せるようにする（正解は緑、選んだ誤答は赤）。
+     次へボタンが選択肢のすぐ下に来るので、スクロールせずに進める */
+  .option-review{list-style:none;margin:.85rem 0 0;padding:0;display:flex;
+    flex-direction:column;gap:.45rem}
+  .review-row{display:flex;align-items:center;gap:.45rem;border-radius:.85rem;
+    background:var(--surface-alt);padding:.55rem .8rem;font-size:.95rem;line-height:1.55}
+  .review-row.correct{background:var(--ok-bg);color:var(--ok-text);
+    box-shadow:inset 0 0 0 2px var(--ok)}
+  .review-row.wrong{background:var(--ng-bg);color:var(--ng-text);
+    box-shadow:inset 0 0 0 2px var(--danger)}
+  .review-en{font-weight:800;overflow-wrap:anywhere}
+  .review-eq{color:var(--dim);font-weight:700;flex-shrink:0}
+  .review-row.correct .review-eq,.review-row.wrong .review-eq{color:inherit;opacity:.7}
+  .review-ja{flex:1;min-width:0;font-weight:700;color:var(--dim);overflow-wrap:anywhere}
+  .review-row.correct .review-ja,.review-row.wrong .review-ja{color:inherit}
+  .review-row .icon{margin-left:auto}
   .feedback-emoji{flex-shrink:0;font-size:2.4rem;line-height:1.1;
     filter:drop-shadow(0 4px 7px rgba(60,40,90,.22))}
   .flag-btn-small{position:absolute;top:-1.1rem;right:.9rem;width:auto;z-index:2;
@@ -593,9 +639,10 @@
   .link-btn{font-size:.8rem;font-weight:700;color:var(--dim);text-decoration:underline;text-underline-offset:3px;
     padding:.6rem 1rem}
   @media (prefers-reduced-motion: reduce){
-    .door-panel.opening,.door-panel.knocking,.pop-in,.result-sparkle-inner,.atelier-new,
-    .door-exit-overlay,.door-exit-stage,.door-exit-stage::before{animation:none}
+    .door-panel.opening,.door-panel.closing,.door-panel.knocking,.pop-in,.result-sparkle-inner,.atelier-new,
+    .door-exit-overlay,.door-exit-stage,.door-exit-stage::before,.door-glow{animation:none}
     .burst-star{display:none}
+  .title-sparkle-star{animation-name:title-sparkle-fade}
     body,.card{transition:none}
     .flip-inner,.progress-fill,.rainbow .fill{transition:none}
   }
@@ -1387,6 +1434,41 @@ function myPt(){
   return (p && typeof p.data.pt === "number" && p.data.pt > 0) ? Math.floor(p.data.pt) : 0;
 }
 function ptLevel(pt){ return Math.floor(pt / 100) + 1; }
+/* タイトルを押すと画面いっぱいにキラキラが舞う。
+   Levelが高いほど、数・大きさ・色数（黄色→虹色）が増えていく */
+var titleSparkleTimer = null;
+function sparkleTitle(){
+  var level = ptLevel(myPt());
+  var reduceMotion = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var count = reduceMotion ? 10 : Math.min(10 + level * 6, 120);
+  var colorCount = Math.min(2 + level, SPARKLE_COLORS.length);
+  var sizeBase = 1 + Math.min(level, 16) * 0.055;
+  var old = document.getElementById("title-sparkle-layer");
+  if(old && old.parentNode) old.parentNode.removeChild(old);
+  var layer = document.createElement("div");
+  layer.id = "title-sparkle-layer";
+  layer.className = "title-sparkle-layer";
+  layer.setAttribute("aria-hidden", "true");
+  var offset = Math.floor(Math.random() * colorCount);
+  var html = "";
+  for(var i = 0; i < count; i++){
+    var size = (sizeBase * (0.65 + Math.random() * 0.9)).toFixed(2);
+    html += '<span class="title-sparkle-star" style="left:'+
+      (Math.random() * 96).toFixed(1)+"%;top:"+(Math.random() * 92).toFixed(1)+
+      "%;--sparkle-size:"+size+"rem;animation-delay:"+
+      Math.round(Math.random() * 550)+"ms;animation-duration:"+
+      (1500 + Math.round(Math.random() * 900))+'ms">'+
+      sparkleIcon(SPARKLE_COLORS[(i + offset) % colorCount], "icon-lg")+"</span>";
+  }
+  layer.innerHTML = html;
+  document.body.appendChild(layer);
+  if(titleSparkleTimer) window.clearTimeout(titleSparkleTimer);
+  titleSparkleTimer = window.setTimeout(function(){
+    if(layer.parentNode) layer.parentNode.removeChild(layer);
+    titleSparkleTimer = null;
+  }, 3200);
+}
 function displayedQuoteIndex(){
   var owned = normalOwned();
   if(owned.length === 0) return 0;
@@ -1732,8 +1814,12 @@ function showLevelUp(level, reward){
    その日2回目以降は表示せず、直接ホームへ（日付は朝7時切り替え）。
    ホームの名言表示（自分で選んだ名言・英語のみ）は今まで通り別にある。 */
 function doorVisual(color, opening, knocking, large){
-  return '<div class="door-wrap'+(large ? " large" : "")+'"><div class="door-panel'+
-    (opening ? " opening" : knocking ? " knocking" : "")+
+  /* opening: true で開く動き（お部屋に入るとき。中が黄色く光る）、
+     "closing" で閉まる動き（外に出るとき） */
+  return '<div class="door-wrap'+(large ? " large" : "")+'">'+
+    (opening === true ? '<span class="door-glow" aria-hidden="true"></span>' : "")+
+    '<div class="door-panel'+
+    (opening === "closing" ? " closing" : opening ? " opening" : knocking ? " knocking" : "")+
     '" style="background:linear-gradient(160deg,'+color+' 0%,'+color+'cc 55%,'+color+'99 100%)">'+
     '<div class="door-inner"></div><div class="door-inner2"></div>'+
     '<div class="door-knob" style="color:var(--title)">'+icon("key","icon-sm")+"</div></div>"+
@@ -1859,12 +1945,13 @@ function renderDoorPage(){
   }).join("");
   app.innerHTML = '<main class="door-page">'+
     '<div class="door-page-head">'+
-      '<p class="door-page-title" aria-label="TOEIC Word Atelier">'+
+      '<button type="button" class="door-page-title title-sparkle-btn" data-act="title-sparkle" '+
+        'aria-label="TOEIC Word Atelier（押すとキラキラするよ）">'+
         '<span class="door-title-toeic" aria-hidden="true">'+
           '<span class="sparkle">'+icon("sparkles","icon-sm")+"</span>TOEIC"+
           '<span class="sparkle">'+icon("sparkles","icon-sm")+"</span></span>"+
         '<span class="door-title-main" aria-hidden="true">Word Atelier</span>'+
-        '<span class="door-title-rule" aria-hidden="true"></span></p>'+
+        '<span class="door-title-rule" aria-hidden="true"></span></button>'+
     "</div>"+
     '<div class="door-stage">'+
       '<p class="door-knock-hint" aria-live="polite">'+hint+"</p>"+
@@ -1897,8 +1984,8 @@ function knockDoor(){
     renderDoorPage();
   }
 }
-/* ホームのドアを押して外に出る：大きなドアが画面中央に出てきて開く
-   アニメーションを見せてから、ドア画面（外）になる。
+/* ホームのドアを押して外に出る：開いた大きなドアが画面中央に出てきて
+   閉まるアニメーションを見せてから、ドア画面（外）になる。
    ドア画面の名言は毎回ランダムに引き直し、3回ノックでホームに戻る。 */
 var exitingDoor = false;
 function exitToDoorPage(){
@@ -1919,9 +2006,9 @@ function exitToDoorPage(){
   overlay.className = "door-exit-overlay";
   overlay.setAttribute("aria-hidden", "true");
   overlay.innerHTML = '<div class="door-exit-stage">'+
-    doorVisual(p ? doorColorOf(p) : "#8ecfff", true, false, true)+"</div>";
+    doorVisual(p ? doorColorOf(p) : "#8ecfff", "closing", false, true)+"</div>";
   document.body.appendChild(overlay);
-  /* ドアが出てきて（.55秒）開ききったら（.95秒）、
+  /* ドアが出てきて（.55秒）閉まりきったら（.95秒）、
      ドア画面を下に用意してオーバーレイをふわっと消す */
   window.setTimeout(function(){
     renderDoorPage(); scrollTop();
@@ -2837,7 +2924,7 @@ function renderHome(){
   /* お部屋の名前の行は進捗カードの枠の外、タイトルの下に置く */
   var roomHeadHtml = '<div class="home-head">'+
     '<button type="button" class="avatar-door" data-act="door-page" '+
-      'aria-label="ドアを開けて外に出る" title="外に出る" '+
+      'aria-label="ドアを閉めて外に出る" title="外に出る" '+
       'style="background:'+doorColorOf(p)+'">'+
       '<span class="avatar-door-inner" aria-hidden="true"></span>'+
       '<span class="avatar-door-inner2" aria-hidden="true"></span>'+
@@ -2866,13 +2953,15 @@ function renderHome(){
      名前はカードの枠の外、アトリエはカードの中の数字の右に少し横長で小さめに置く */
   app.innerHTML = "<main>"+
     quoteHtml +
-    '<h1 class="home-title" aria-label="TOEIC Word Atelier">'+
+    '<h1 class="home-title">'+
+      '<button type="button" class="title-sparkle-btn" data-act="title-sparkle" '+
+        'aria-label="TOEIC Word Atelier（押すとキラキラするよ）">'+
       '<span class="door-page-title" aria-hidden="true">'+
         '<span class="door-title-toeic">'+
           '<span class="sparkle">'+icon("sparkles","icon-sm")+"</span>TOEIC"+
           '<span class="sparkle">'+icon("sparkles","icon-sm")+"</span></span>"+
         '<span class="door-title-main">Word Atelier</span>'+
-        '</span>'+
+        '</span></button>'+
     "</h1>"+
     roomHeadHtml +
     editingHtml +
@@ -2999,17 +3088,103 @@ function flagButton(wordId, small){
     '" aria-pressed="'+on+'">'+bookmarkIcon(on, on ? "#ffffff" : FLAG_COLOR)+
     (on ? "チェック済み（チェック・間違いリスト入り）" : "正解でも自信がなかったらチェック")+"</button>";
 }
+/* 4択の誤答は「品詞をそろえる＋意味の近い単語」で間違えやすくする。
+   単語データに品詞はないので、日本語の意味の形（〜な／〜する／〜に…）から
+   品詞を推定する。意味の近さは、イメージフラッシュカードの絵文字カテゴリ
+   （同じ場面・ジャンル）と、意味に共通する漢字で測る。
+   ただし正解とほぼ同じ意味の語（同義語・同じ語幹の派生語）は、
+   どちらも正解になってしまうので候補から外す。 */
+var POS_CACHE = {}, GENRE_CACHE = {};
+function glossHead(ja){
+  return String(ja || "").split(/[・，、\/]/)[0].replace(/（[^）]*）/g, "").trim();
+}
+function posOfWord(word){
+  if(POS_CACHE[word.id]) return POS_CACHE[word.id];
+  var en = String(word.en || "").toLowerCase();
+  var head = glossHead(word.ja);
+  var pos = "n";
+  if(/(のある|がある|の強い|の多い|の少ない)$/.test(head)) pos = "a";
+  else if(/的に$/.test(head)) pos = "d";
+  else if(/(的な|な)$/.test(head)) pos = "a";
+  else if(/(できる|やすい|にくい|がたい)$/.test(head)) pos = "a";
+  else if(/(する|させる|される)$/.test(head)) pos = "v";
+  else if(/(した|れた|られた|ている|てある)$/.test(head)) pos = "a";
+  else if(/い$/.test(head)) pos = "a";
+  else if(/(て|た|だ)$/.test(head)) pos = "a";
+  else if(/(に|で)$/.test(head)) pos = "d";
+  else if(/の$/.test(head)) pos = "a";
+  else if(/[るうくぐすつぬぶむ]$/.test(head)) pos = "v";
+  else if(/ly$/.test(en) && /[ぁ-ん]/.test(head)) pos = "d";
+  POS_CACHE[word.id] = pos;
+  return pos;
+}
+function genreOfWord(word){
+  if(!(word.id in GENRE_CACHE)) GENRE_CACHE[word.id] = wordEmoji(word);
+  return GENRE_CACHE[word.id];
+}
+function jaCore(ja){
+  return String(ja || "").replace(/（[^）]*）/g, "").replace(/[・，、\/〜\s]/g, "");
+}
+function glossStem(ja){
+  return jaCore(glossHead(ja)).replace(/(のある|がある|的な|的に|する|な|に|の|い)$/, "");
+}
+function sharedKanjiCount(a, b){
+  var seen = {}, count = 0, i, ch;
+  for(i = 0; i < a.length; i++){
+    ch = a.charAt(i);
+    if(/[一-龯々]/.test(ch) && !seen[ch] && b.indexOf(ch) !== -1){
+      seen[ch] = true; count++;
+    }
+  }
+  return count;
+}
+function jaTooSimilar(a, b){
+  var sa = glossStem(a), sb = glossStem(b);
+  if(sa.length >= 2 && sb.length >= 2 &&
+     (sa.indexOf(sb) !== -1 || sb.indexOf(sa) !== -1)) return true;
+  var ca = jaCore(a), cb = jaCore(b);
+  if(ca.length < 3 || cb.length < 3) return false;
+  var grams = {}, total = 0, hit = 0, i, g;
+  for(i = 0; i + 1 < ca.length; i++){ grams[ca.slice(i, i + 2)] = true; total++; }
+  for(i = 0; i + 1 < cb.length; i++){
+    g = cb.slice(i, i + 2);
+    if(grams[g]){ hit++; delete grams[g]; }
+  }
+  return hit / Math.max(total, cb.length - 1) >= 0.55;
+}
+function sameWordFamily(a, b){
+  var ea = String(a.en || "").toLowerCase(), eb = String(b.en || "").toLowerCase();
+  if(ea === eb) return true;
+  var n = Math.min(ea.length, eb.length), i = 0;
+  while(i < n && ea.charAt(i) === eb.charAt(i)) i++;
+  return i >= 5 || (i === n && n >= 4);
+}
 function makeOptions(word){
   var set = SET_OF_WORD[word.id];
   var pool = (set ? set.words : ALL_WORDS).filter(function(w){
-    return w.id !== word.id && w.ja !== word.ja;
+    return w.id !== word.id && w.ja !== word.ja &&
+      !sameWordFamily(word, w) && !jaTooSimilar(word.ja, w.ja);
   });
+  var pos = posOfWord(word), genre = genreOfWord(word);
+  var headLen = glossHead(word.ja).length;
+  var scored = pool.map(function(w){
+    var score = Math.random() * 22;
+    if(posOfWord(w) === pos) score += 100;
+    if(genre !== "✨" && genreOfWord(w) === genre) score += 42;
+    score += Math.min(sharedKanjiCount(word.ja, w.ja), 2) * 7;
+    score -= Math.abs(glossHead(w.ja).length - headLen) * 1.2;
+    return { word:w, score:score };
+  }).sort(function(a, b){ return b.score - a.score; });
   var seen = {}, distractors = [];
-  var shuffled = shuffle(pool);
-  for(var i=0;i<shuffled.length && distractors.length<3;i++){
-    if(!seen[shuffled[i].ja]){ seen[shuffled[i].ja] = true; distractors.push(shuffled[i].ja); }
+  for(var i = 0; i < scored.length && distractors.length < 3; i++){
+    var w = scored[i].word;
+    if(!seen[w.ja]){ seen[w.ja] = true; distractors.push(w); }
   }
-  return shuffle([word.ja].concat(distractors));
+  /* 回答後の見直し用に、各選択肢の英単語も一緒に持たせる */
+  var pairs = shuffle([word].concat(distractors));
+  var options = pairs.map(function(w){ return w.ja; });
+  options.optionWords = pairs;
+  return options;
 }
 function pickByLevel(deck, count){
   var sorted = deck.slice().sort(function(a, b){
@@ -3710,6 +3885,36 @@ function optionsHtml(q, picked){
       (picked !== null && isPicked && !isAnswer ? icon("x") : "")+"</button>";
   }).join("")+"</div>";
 }
+/* 回答後の見直し：4つの選択肢を「英単語＝意味」で並べる。
+   正解は緑、選んだ誤答は赤で示し、他の選択肢の英単語も一緒に覚えられる。
+   和訳クイズは選択肢が文章なので並べない（ポイントの単語だけ解説に出す） */
+function optionReviewHtml(q, picked, mode){
+  if(mode === "translate") return "";
+  var rows = q.options.map(function(option, i){
+    var isAnswer = option === answerOf(q);
+    var isPicked = option === picked;
+    var cls = isAnswer ? " correct" : isPicked ? " wrong" : "";
+    var en = option, ja = "";
+    if(mode === "form"){
+      var forms = familyForms(q.family).filter(function(f){ return f.form === option; });
+      ja = forms.length ? forms[0].pos : "";
+    }else{
+      var ow = q.options.optionWords && q.options.optionWords[i];
+      if(mode === "fill"){
+        en = option + (isAnswer && q.word.en !== option ? "（" + q.word.en + "）" : "");
+        ja = ow ? ow.ja : isAnswer ? q.word.ja : "";
+      }else{
+        en = ow ? ow.en : q.word.en;
+        ja = option;
+      }
+    }
+    return '<li class="review-row'+cls+'"><span class="review-en">'+esc(en)+"</span>"+
+      (ja ? '<span class="review-eq" aria-hidden="true">＝</span>'+
+            '<span class="review-ja">'+esc(ja)+"</span>" : "")+
+      (isAnswer ? icon("check") : isPicked ? icon("x") : "")+"</li>";
+  }).join("");
+  return '<ul class="option-review" aria-label="選択肢の英単語と意味">'+rows+"</ul>";
+}
 /* 選択肢の下の「わからない😭」ボタン。あてずっぽうで選ばずに
    正解と解説を見られるようにする（回答前だけ表示） */
 function giveUpHtml(act){
@@ -3785,39 +3990,31 @@ function renderQuiz(){
       '<div class="quiz-hero" style="background:linear-gradient(150deg,'+color+","+color+'bb)">'+
         '<p style="font-size:.78rem;font-weight:700;color:rgba(255,255,255,.85)">この単語の意味は？</p>'+
         '<p class="word-big" style="margin-top:.3rem">'+esc(q.word.en)+"</p></div>";
+    /* 英単語＝意味は見直しリストに出るので、解説は例文・和訳・ポイントだけに絞る */
     var explainHtml;
     if(s.mode === "fill"){
       explainHtml = '<p class="natural-note">この文では “'+esc(q.answer)+'” が一番自然だよ。</p>'+
-        '<p class="small bold" style="margin-top:.45rem;line-height:1.7">'+
-          esc(q.word.en)+" ＝ "+esc(q.word.ja)+"</p>"+
-        '<p class="small dim" style="line-height:1.7">'+esc(q.sentenceJa)+"</p>";
+        '<p class="small dim" style="margin-top:.45rem;line-height:1.7">'+esc(q.sentenceJa)+"</p>";
     }else if(s.mode === "form"){
-      explainHtml = '<p class="small bold" style="margin-top:.45rem;line-height:1.7">'+esc(q.note)+"</p>"+
-        '<div class="family-forms">'+familyForms(q.family).map(function(f){
-          return '<span class="family-form'+(f.form === q.answer ? " correct" : "")+'">'+
-            '<span class="pos">'+esc(f.pos)+"</span>"+esc(f.form)+"</span>";
-        }).join("")+"</div>"+
-        '<p class="small bold" style="margin-top:.65rem;line-height:1.7">'+
-          esc(q.word.en)+" ＝ "+esc(q.word.ja)+"</p>"+
+      explainHtml = '<p class="small bold" style="margin-top:.65rem;line-height:1.7">'+esc(q.note)+"</p>"+
         '<p class="small dim" style="line-height:1.7">'+esc(q.sentenceJa)+"</p>";
     }else if(s.mode === "translate"){
       explainHtml = '<p class="small bold" style="margin-top:.45rem;line-height:1.7">'+
           "ポイントの単語："+esc(q.word.en)+" ＝ "+esc(q.word.ja)+"</p>";
     }else if(s.mode === "sentence"){
-      explainHtml = '<p class="small bold" style="margin-top:.45rem;line-height:1.7">'+
-          esc(q.word.en)+" ＝ "+esc(q.word.ja)+"</p>"+
-        '<p class="small dim" style="line-height:1.7">'+esc(q.sentenceJa)+"</p>";
+      explainHtml = '<p class="small dim" style="margin-top:.65rem;line-height:1.7">'+esc(q.sentenceJa)+"</p>";
     }else{
-      explainHtml = '<p class="small bold" style="margin-top:.45rem;line-height:1.7">'+esc(q.word.exampleEn)+"</p>"+
+      explainHtml = '<p class="small bold" style="margin-top:.65rem;line-height:1.7">'+esc(q.word.exampleEn)+"</p>"+
         '<p class="small dim" style="line-height:1.7">'+esc(q.word.exampleJa)+"</p>";
     }
+    /* 回答後は選択肢を消して、同じ場所に正解・見直し・次へボタンを出す。
+       下までスクロールしなくても、選択肢を押した指の近くで次へ進める */
     body = '<div style="position:relative">'+
       sparkleBurstHtml(s)+
       heroHtml+
-      optionsHtml(q, s.picked)+
-      (s.picked === null ? giveUpHtml("quiz-giveup") : "")+
-      (s.picked !== null ?
-        '<div class="pop-in feedback feedback-quiz">'+flagButton(q.word.id, true)+
+      (s.picked === null
+        ? optionsHtml(q, s.picked)+giveUpHtml("quiz-giveup")
+        : '<div class="pop-in feedback feedback-quiz">'+flagButton(q.word.id, true)+
           '<p class="bold feedback-result">'+
             '<span class="feedback-emoji" aria-hidden="true">'+wordEmoji(q.word)+"</span>"+
             (s.picked === answerOf(q)
@@ -3825,10 +4022,10 @@ function renderQuiz(){
               : s.gaveUp
                 ? '<span style="color:var(--ng-text)">大丈夫！正解は「'+esc(answerOf(q))+"」だよ</span>"
                 : '<span style="color:var(--ng-text)">❌ 正解は「'+esc(answerOf(q))+"」</span>")+"</p>"+
+          optionReviewHtml(q, s.picked, s.mode)+
           explainHtml+
           '<button type="button" class="btn" data-act="quiz-next" style="margin-top:.8rem;background:'+color+'">'+
-            (s.index + 1 >= s.questions.length ? "結果を見る" : "次の問題へ")+"</button></div>"
-        : "")+
+            (s.index + 1 >= s.questions.length ? "結果を見る" : "次の問題へ")+"</button></div>")+
     "</div>";
   }
   app.innerHTML = "<main>"+screenHead(deckTitle(s.setId, s.mode === "word" ? "quiz" : s.mode), color, s.index, s.questions.length)+body+"</main>";
@@ -4481,8 +4678,14 @@ function startFill(setId){
     var word = WORD_BY_ID[item[0]];
     var m = item[2].match(/\*([^*]+)\*/);
     var answer = m ? m[1] : word.en;
-    return { word:word, answer:answer,
-             options:shuffle([answer].concat(fillDistractors(word, answer, item[2]))),
+    var pairs = shuffle([{ form:answer, word:word }].concat(
+      fillDistractors(word, answer, item[2]).map(function(form){
+        return { form:form, word:WORD_BY_EN[form.toLowerCase()] || null };
+      })));
+    var options = pairs.map(function(p){ return p.form; });
+    /* 回答後の見直し用に、各選択肢の単語（意味）も一緒に持たせる */
+    options.optionWords = pairs.map(function(p){ return p.word; });
+    return { word:word, answer:answer, options:options,
              scene:item[1], sentenceEn:item[2], sentenceJa:item[3] };
   });
   quizSession = { setId:setId, mode:"fill", questions:questions, index:0,
@@ -4768,19 +4971,20 @@ function renderPlacement(){
       '<div class="quiz-hero" style="margin-top:.7rem;background:linear-gradient(150deg,'+color+","+color+'bb)">'+
         '<p style="font-size:.78rem;font-weight:700;color:rgba(255,255,255,.85)">この単語の意味は？</p>'+
         '<p class="word-big" style="margin-top:.3rem">'+esc(q.word.en)+"</p></div>"+
-      '<div data-place-options>'+optionsHtml(q, s.picked)+"</div>"+
-      (s.picked === null ? giveUpHtml("place-giveup") : "")+
-      (s.picked !== null ?
-        '<div class="pop-in feedback"><p class="bold">'+
+      /* 回答後は選択肢のあった場所に正解・見直し・次へボタンを出す（単語クイズと同じ） */
+      (s.picked === null
+        ? '<div data-place-options>'+optionsHtml(q, s.picked)+"</div>"+
+          giveUpHtml("place-giveup")
+        : '<div class="pop-in feedback"><p class="bold">'+
           (s.picked === q.word.ja
             ? '<span style="color:var(--ok-text)">⭕ 正解！</span>'
             : s.gaveUp
               ? '<span style="color:var(--ng-text)">大丈夫！正解は「'+esc(q.word.ja)+"」だよ</span>"
               : '<span style="color:var(--ng-text)">❌ 正解は「'+esc(q.word.ja)+"」</span>")+"</p>"+
+          optionReviewHtml(q, s.picked, "word")+
           placeNoteHtml(s)+
           '<button type="button" class="btn" data-act="place-next" style="margin-top:.8rem;background:'+color+'">'+
-            placeNextLabel(s)+"</button></div>"
-        : "");
+            placeNextLabel(s)+"</button></div>");
   }else body = "";
   app.innerHTML = "<main>"+head+body+"</main>";
   /* 判定クイズの選択肢は専用アクションに付け替える */
@@ -5185,8 +5389,9 @@ app.addEventListener("click", function(ev){
   var act = btn.getAttribute("data-act");
   switch(act){
     case "knock": knockDoor(); break;
+    case "title-sparkle": sparkleTitle(); break;
     case "door-page":
-      /* ホームのドアを押すと、大きなドアが開くアニメーションのあと
+      /* ホームのドアを押すと、大きなドアが閉まるアニメーションのあと
          外（ドアページ）に出られる */
       exitToDoorPage(); break;
     case "setup-start": finishSetup(); break;
