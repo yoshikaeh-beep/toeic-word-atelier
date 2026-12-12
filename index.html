@@ -189,18 +189,19 @@
     font-size:1.08rem;font-weight:800;line-height:1.25;white-space:nowrap}
   /* 丸いLevelバッジ：数字とアトリエの間に置き、周りの円形バーで
      次のLevelまでの進み具合が分かる。アトリエの左端に少しだけ重ねる */
-  .level-ring{position:relative;flex:0 0 4.35rem;width:4.35rem;height:4.35rem;
-    margin:0 -.85rem 0 -.35rem;z-index:2}
+  .level-ring{position:relative;flex:0 0 3.4rem;width:3.4rem;height:3.4rem;
+    margin:0 -.65rem 0 -.25rem;z-index:2}
   .level-ring>svg{display:block;width:100%;height:100%}
   .level-ring-text{position:absolute;inset:0;display:flex;flex-direction:column;
-    align-items:center;justify-content:center;gap:.05rem;text-align:center;line-height:1.1}
-  .level-ring-label{display:inline-flex;align-items:center;gap:.14rem;
-    font-size:.58rem;font-weight:800;color:var(--dim);letter-spacing:.02em}
-  .level-ring-label .icon{width:.72rem;height:.72rem;color:var(--star)}
-  .level-ring-num{font-size:1.3rem;font-weight:800;color:var(--title);line-height:1}
+    align-items:center;justify-content:center;gap:.02rem;text-align:center;line-height:1.1}
+  .level-ring-label{display:inline-flex;align-items:center;gap:.12rem;
+    font-size:.5rem;font-weight:800;color:var(--dim);letter-spacing:.02em}
+  .level-ring-label .icon{width:.6rem;height:.6rem;color:var(--star)}
+  .level-ring-num{font-size:1.05rem;font-weight:800;color:var(--title);line-height:1}
   @media(max-width:400px){
-    .level-ring{flex-basis:3.9rem;width:3.9rem;height:3.9rem;margin-right:-.7rem}
-    .level-ring-num{font-size:1.15rem}
+    .level-ring{flex-basis:3.05rem;width:3.05rem;height:3.05rem;margin-right:-.5rem}
+    .level-ring-label{font-size:.47rem}
+    .level-ring-num{font-size:.95rem}
   }
   /* ミニアトリエ：進捗カードの中、Levelバッジの右に置く。
      右寄せで少し小さく横長に。グレーの枠は無しで、壁は薄い
@@ -220,10 +221,11 @@
   .rainbow-labels{display:flex;margin-top:.35rem;font-size:.7rem;font-weight:700;color:var(--dim)}
   .rainbow-labels span{flex:1;text-align:right}
   /* 練習範囲ボタン（自分のレベル以下とAllが選べる。上のレベルは進むまで選べない） */
-  .level-btns{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem;margin-top:.85rem}
-  .level-btn{border-radius:999px;padding:.5rem .15rem;font-size:.95rem;font-weight:800;
-    background:var(--bg);color:var(--dim);box-shadow:inset 0 0 0 2px var(--border);
-    min-height:2.5rem;line-height:1.2}
+  .level-btns{display:grid;grid-template-columns:repeat(5,1fr);gap:.35rem;
+    margin:.65rem auto 0;max-width:24rem}
+  .level-btn{border-radius:999px;padding:.32rem .1rem;font-size:.82rem;font-weight:800;
+    background:var(--bg);color:var(--dim);box-shadow:inset 0 0 0 1.5px var(--border);
+    min-height:2rem;line-height:1.2}
   .level-btn.selectable{color:var(--text)}
   .level-btn.selected{color:#fff;box-shadow:var(--shadow)}
   .level-btn:disabled{opacity:.38;cursor:default}
