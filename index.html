@@ -109,8 +109,11 @@
   .home-title{display:block;width:100%;margin-top:.8rem;padding:.15rem .5rem 0}
   .home-title .door-title-toeic{font-size:.72rem;letter-spacing:.38em;padding-left:.38em}
   .home-title .door-title-main{margin-top:.2rem;font-size:clamp(1.7rem,7.5vw,2.1rem)}
+  /* 「○○'s Room」の行も、進捗カードと同じ白い枠に入れる */
   .home-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem;
-    margin-top:1.05rem}
+    margin-top:1.05rem;background:var(--surface);border-radius:1.5rem;
+    padding:.85rem 1.1rem;box-shadow:var(--shadow);
+    transition:background .45s ease,box-shadow .45s ease}
   /* ドアのアイコンを押すとプロフィール変更（名前・ドアの色）が開く */
   .avatar-door{position:relative;width:2.2rem;height:3rem;flex-shrink:0;
     border-radius:999px 999px .6rem .6rem;
@@ -2081,7 +2084,7 @@ function drawShareImageInner(done, roomImg, roomLevel){
 
     var cardH = 42 + 42 + 14 + 164 + 32 + 98 + 24 + 52 +
       (levelMsg ? 64 : 0) + 42;
-    var H = 48 + 6 + 30 + quoteH + 40 + 38 + 6 + 94 + 24 + 104 + 40 +
+    var H = 48 + 6 + 30 + quoteH + 40 + 38 + 6 + 94 + 24 + 160 + 36 +
       cardH + 52;
 
     var scale = 2;
@@ -2197,26 +2200,29 @@ function drawShareImageInner(done, roomImg, roomLevel){
     text("Word Atelier", W / 2, y + 47, font(700, 78, true), C.title, "center");
     y += 94 + 24;
 
-    /* ドアのアイコン・名前・日付の記録 */
+    /* ドアのアイコン・名前・日付の記録（ホームと同じく白い枠の中） */
     shadowOn();
-    fillRR(PAD, y, 76, 104, [38, 38, 18, 18], doorColorOf(p));
+    fillRR(PAD, y, CW, 160, 48, C.surface);
+    shadowOff();
+    shadowOn();
+    fillRR(PAD + 36, y + 28, 76, 104, [38, 38, 18, 18], doorColorOf(p));
     shadowOff();
     ctx.strokeStyle = "rgba(255,255,255,.42)"; ctx.lineWidth = 6;
-    rr(PAD + 12, y + 24, 52, 48, [26, 26, 14, 14]); ctx.stroke();
-    rr(PAD + 12, y + 74, 52, 16, 10); ctx.stroke();
+    rr(PAD + 48, y + 52, 52, 48, [26, 26, 14, 14]); ctx.stroke();
+    rr(PAD + 48, y + 102, 52, 16, 10); ctx.stroke();
     ctx.beginPath();
-    ctx.arc(PAD + 56, y + 54, 15, 0, Math.PI * 2);
+    ctx.arc(PAD + 92, y + 82, 15, 0, Math.PI * 2);
     ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.fill();
-    drawIcon("key", PAD + 56, y + 54, 16, C.title);
+    drawIcon("key", PAD + 92, y + 82, 16, C.title);
     var roomName = p.name + "'s Room";
     ctx.font = font(800, 37);
     while(roomName.length > 2 &&
-          ctx.measureText(roomName).width > CW - 102){
+          ctx.measureText(roomName).width > CW - 174){
       roomName = roomName.slice(0, -2) + "…";
     }
-    text(roomName, PAD + 102, y + 34, font(800, 37), C.text);
-    text(shareDateLabel(), PAD + 102, y + 76, font(700, 28), C.dim);
-    y += 104 + 40;
+    text(roomName, PAD + 138, y + 62, font(800, 37), C.text);
+    text(shareDateLabel(), PAD + 138, y + 104, font(700, 28), C.dim);
+    y += 160 + 36;
 
     /* 覚えた単語のカード */
     shadowOn();
@@ -2799,7 +2805,7 @@ function renderHome(){
             '<button type="button" class="btn" data-act="name-save" style="background:var(--btn-1)">保存する</button>'+
           "</div></section>"
       : "")+
-    '<section class="card" style="margin-top:1.2rem">'+
+    '<section class="card" style="margin-top:.9rem">'+
       '<p class="small bold dim" style="display:flex;align-items:center;gap:.4rem">'+
         '<span style="color:var(--accent);display:inline-flex">'+icon("sparkles","icon-sm")+
         "</span>覚えた単語</p>"+
