@@ -201,7 +201,7 @@
      「Lv.」と数字はメダルの中に上下に置く
      （色は applyTheme が --level-* に入れる） */
   .level-badge{flex:0 0 2.9rem;min-width:0;position:relative;
-    aspect-ratio:1}
+    aspect-ratio:1;transform:translateY(-.45rem)}
   .level-ring{position:absolute;inset:0;width:100%;height:100%;
     transform:rotate(-90deg)}
   .level-ring circle{fill:none;stroke-width:7}
@@ -260,8 +260,7 @@
   @keyframes atelier-pop{0%{transform:scale(.2);opacity:0}
     60%{transform:scale(1.18);opacity:1}100%{transform:scale(1);opacity:1}}
   .rainbow{display:flex;height:1.5rem;border-radius:999px;overflow:hidden;background:var(--border)}
-  .rainbow>div{position:relative;height:100%}
-  .rainbow .fill{height:100%;transition:width .7s ease}
+  .rainbow .fill{height:100%;flex-shrink:0;transition:width .7s ease}
   .rainbow-labels{display:flex;margin-top:.35rem;font-size:.7rem;font-weight:700;color:var(--dim)}
   .rainbow-labels span{flex:1;text-align:right}
   /* 練習範囲ボタン（自分のレベル以下とAllが選べる。上のレベルは進むまで選べない） */
@@ -396,8 +395,12 @@
   .menu-btn.share-btn{width:auto;
     justify-content:center;padding:.55rem 1.15rem;border-radius:999px;font-size:.85rem}
   .menu-btn.share-btn .menu-icon .icon{width:1.05rem;height:1.05rem}
+  /* バッヂは色を付けず、白いボタンの面に埋め込んだような
+     薄いグレー（背景色）＋内側の影で、目立たせない */
   .menu-badge{margin-left:auto;flex-shrink:0;border-radius:999px;padding:.1em .45em;
-    font-size:.76em;font-weight:800;color:#fff;white-space:nowrap;line-height:1.3}
+    font-size:.76em;font-weight:800;color:var(--dim);background:var(--bg);
+    box-shadow:inset 0 1px 3px rgba(90,90,110,.18);
+    white-space:nowrap;line-height:1.3}
   .two-btns{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin-top:.85rem}
   .two-btns .btn{padding:.7rem .5rem;font-size:.95rem}
 
@@ -3477,6 +3480,9 @@ function finishSetup(){
   p.doorColor = setupState.color;
   if(!p.data.atelierDesigns) p.data.atelierDesigns = {};
   p.data.atelierDesigns["1"] = setupState.chairDesign;
+  /* お部屋ができたら初回扱いを終える（同じセッションで編集カードから
+     バックアップを開いても、保存カードが出てお部屋にもどれるように） */
+  IS_FIRST_LAUNCH = false;
   saveDB();
   applyTheme(p.doorColor);
   setupState.active = false;
@@ -4061,7 +4067,7 @@ function drawShareImageInner(done, roomImg, roomLevel){
     var roomX = ix + iw - roomW, roomY = cy + Math.round((160 - roomH) / 2);
     if(roomImg) ctx.drawImage(roomImg, roomX, roomY, roomW, roomH);
     var levelColors = levelMedalColors(dark);
-    var medalCx = roomX - 16 - levelMedalW / 2, medalCy = cy + 80;
+    var medalCx = roomX - 16 - levelMedalW / 2, medalCy = cy + 66;
     var ringR = levelMedalW / 2 - 4;
     var levelProgress = (myPt() % 100) / 100;
     /* 周りのリングバー：薄い虹色で、上から時計回りにピンクから
@@ -4164,10 +4170,13 @@ function drawShareImageInner(done, roomImg, roomLevel){
     ctx.fillStyle = C.border;
     ctx.fillRect(ix, cy, iw, 52);
     if(info.isAll){
+      /* ホームと同じく、区切りなしで色をつないだ1本のバー */
+      var barX = ix;
       WORD_SETS.forEach(function(set, i){
+        var segW = TOTAL_WORDS ? iw * per[i].mastered / TOTAL_WORDS : 0;
         ctx.fillStyle = set.color;
-        ctx.fillRect(ix + iw * i / WORD_SETS.length, cy,
-                     iw / WORD_SETS.length * per[i].ratio, 52);
+        ctx.fillRect(barX, cy, segW, 52);
+        barX += segW;
       });
     }else{
       ctx.fillStyle = info.color;
@@ -4499,11 +4508,14 @@ function renderHome(){
 
   var levelBtns = levelBtnsHtml(info);
 
-  /* Allのバーはセットごとの可愛い虹色（ピンク・ゴールド・ミント・ラベンダー） */
+  /* Allのバーはセットごとの可愛い虹色（ピンク・ゴールド・ミント・ラベンダー）。
+     セットごとの区切り（仕切り線・隙間）は入れず、覚えた語数の分だけ
+     色をぴったりつないで1本のバーにする */
   var allBar = '<div class="rainbow" role="img" aria-label="全'+TOTAL_WORDS+"語のうち "+mastered+' 語おぼえました">'+
     WORD_SETS.map(function(set, i){
-      return '<div style="width:'+(100 / WORD_SETS.length)+'%"><div class="fill" style="width:'+
-        (per[i].ratio * 100)+"%;background:"+set.color+'"></div></div>';
+      return '<div class="fill" style="width:'+
+        (TOTAL_WORDS ? per[i].mastered / TOTAL_WORDS * 100 : 0)+
+        "%;background:"+set.color+'"></div>';
     }).join("")+"</div>";
 
   /* バーと語数は、選んだ範囲の中での進み具合 */
@@ -4640,7 +4652,7 @@ function renderHome(){
       'aria-label="カレンダーを見る。今日で'+learningDays+'日目">'+
       '<span class="menu-main"><span class="menu-icon" style="color:#e8a93d">'+icon("calendar")+
       '</span><span class="menu-label">カレンダー</span></span>'+
-      '<span class="menu-badge" style="background:#e8a93d">'+learningDays+"日目</span>"+
+      '<span class="menu-badge">'+learningDays+"日目</span>"+
       "</button>"+
     '<button type="button" class="menu-btn" data-act="book" data-filter="checkwrong" '+
       'aria-label="チェック・間違えた単語を見る'+
@@ -4648,7 +4660,7 @@ function renderHome(){
       '<span class="menu-main"><span class="menu-icon" style="color:'+FLAG_COLOR+'">'+icon("bookmark")+
       '</span><span class="menu-label">チェック・間違い</span></span>'+
       (checkWrongCount > 0 ?
-        '<span class="menu-badge" style="background:'+FLAG_COLOR+'">'+checkWrongCount+"語</span>" : "")+
+        '<span class="menu-badge">'+checkWrongCount+"語</span>" : "")+
       "</button>"+
     '<button type="button" class="menu-btn" data-act="placement" '+
       'aria-label="レベル判定をする'+
@@ -4656,27 +4668,22 @@ function renderHome(){
       '<span class="menu-main"><span class="menu-icon" style="color:#9380dd">'+icon("target")+
       '</span><span class="menu-label">レベル判定</span></span>'+
       (placeBadgeSet
-        ? '<span class="menu-badge" style="background:'+placeBadgeSet.color+'">'+
+        ? '<span class="menu-badge">'+
           placeBadgeSet.targetScore+"</span>"
-        : '<span class="menu-badge" style="background:#dd7ba3">おすすめ</span>')+
+        : '<span class="menu-badge">おすすめ</span>')+
       "</button>"+
     '<button type="button" class="menu-btn" data-act="quotes" '+
       'aria-label="名言コレクションを見る。名言と映画セリフを合わせて'+
         ownedQuotes+'個持っています">'+
       '<span class="menu-main"><span class="menu-icon" style="color:var(--star)">'+icon("sparkles")+
       '</span><span class="menu-label">名言コレクション</span></span>'+
-      '<span class="menu-badge" style="background:#f2b84b">'+ownedQuotes+"</span>"+
+      '<span class="menu-badge">'+ownedQuotes+"</span>"+
       "</button>"+
     '<div class="menu-pills">'+
     '<button type="button" class="menu-btn share-btn" data-act="share-progress" '+
       'aria-label="進捗を画像で共有する">'+
       '<span class="menu-main"><span class="menu-icon" style="color:#35b5a0">'+icon("share")+
       '</span><span class="menu-label">共有</span></span>'+
-      "</button>"+
-    '<button type="button" class="menu-btn share-btn" data-act="backup" '+
-      'aria-label="記録のバックアップを保存・復元する">'+
-      '<span class="menu-main"><span class="menu-icon" style="color:#7aa8c7">'+icon("backup")+
-      '</span><span class="menu-label">バックアップ</span></span>'+
       "</button></div>"+
     "</nav>";
 
@@ -4732,7 +4739,7 @@ function renderHome(){
     '<div class="home-head-text"><p class="home-room-name">'+esc(p.name)+"'s Room</p>"+
     '<p class="home-room-msg">'+esc(warmMessage())+'</p></div>'+
     '<button type="button" class="edit-profile-btn" data-act="edit-name" '+
-      'aria-label="名前とドアの色を変える" title="名前とドアの色を変える" '+
+      'aria-label="名前とドアの色を変える・バックアップ" title="名前とドアの色を変える・バックアップ" '+
       'aria-expanded="'+homeState.editingName+'">'+icon("pencil")+"</button></div>";
   var editingHtml = homeState.editingName
     ? '<section class="pop-in card" style="margin-top:1rem">'+
@@ -4743,6 +4750,11 @@ function renderHome(){
         '<p class="field-label">ドアの色・お部屋の配色</p>'+doorColorRow(doorColorOf(p))+
         '<p class="small dim bold center" style="margin-top:.6rem;line-height:1.7">'+
           "色を選ぶと、お部屋全体の配色もその色に変わるよ。</p>"+
+        /* バックアップはトップに置かず、この編集カードの中に置く */
+        '<button type="button" class="btn btn-outline" data-act="backup" '+
+          'aria-label="記録のバックアップを保存・復元する" style="margin-top:.9rem">'+
+          '<span style="color:#7aa8c7;display:inline-flex">'+icon("backup","icon-sm")+
+          "</span>バックアップ</button>"+
         '<div class="two-btns">'+
           '<button type="button" class="btn btn-outline" data-act="name-cancel">やめておく</button>'+
           '<button type="button" class="btn" data-act="name-save" style="background:var(--btn-1)">保存する</button>'+
@@ -6033,7 +6045,7 @@ function renderQuiz(){
           : "おつかれさま！イメージフラッシュカードで復習すると定着するよ")+"</p>"+
       '<div class="two-btns" style="margin-top:1.25rem">'+
         '<button type="button" class="btn btn-outline" data-act="quiz-retry" style="border-color:'+color+
-          ";color:"+color+'">'+icon("rotate","icon-sm")+"もう一度</button>"+
+          ';color:'+color+'">つづける→</button>'+
         '<button type="button" class="btn" data-act="home" style="background:'+color+'">お部屋にもどる</button>'+
       "</div></div>";
   }else{
@@ -7985,10 +7997,13 @@ app.addEventListener("click", function(ev){
     case "share-image-again": shareStoredImage(); break;
     case "share-close":
       homeState.shareText = null; clearShareImage(); renderHome(); break;
-    case "backup":
+    case "backup": {
+      var backupNameEl = document.getElementById("edit-name");
+      if(backupNameEl) homeState.editName = backupNameEl.value;
       backupState = { msg:null, error:null, pending:null, restored:false,
                       input:"", fileUrl:backupState.fileUrl };
       renderBackup(); scrollTop(); break;
+    }
     case "backup-copy": copyBackup(); break;
     case "backup-check": checkBackupInput(); break;
     case "backup-cancel": backupState.pending = null; renderBackup(); break;
