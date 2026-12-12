@@ -218,8 +218,17 @@
      桁数が増えてもアトリエの大きさは変わらない。
      Levelが上がるごとに家具が増える */
   .atelier-side{flex:1 1 0;min-width:0;text-align:right}
-  .atelier-room{position:relative;width:100%;max-width:13.5rem;margin-left:auto}
+  .atelier-room{display:block;position:relative;width:100%;max-width:13.5rem;margin-left:auto}
   .atelier-room svg,.cert-room svg{display:block;width:100%;height:auto}
+  /* アトリエを押すと家具デザインを選べる。まだ選んでいない家具がある間だけ
+     小さな案内を下に出す（全部選んだら消える） */
+  .atelier-room-btn{display:block;width:100%;text-align:right;border-radius:1rem;
+    -webkit-tap-highlight-color:transparent}
+  .atelier-room-btn:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+  .atelier-design-pill{display:inline-flex;align-items:center;gap:.3rem;margin-top:.45rem;
+    border-radius:999px;background:var(--accent-soft);color:var(--title);
+    padding:.28rem .75rem;font-size:.72rem;font-weight:800;line-height:1.3;
+    box-shadow:var(--shadow)}
   .atelier-new{transform-box:fill-box;transform-origin:center;
     animation:atelier-pop .8s cubic-bezier(.34,1.56,.64,1) .15s both}
   @keyframes atelier-pop{0%{transform:scale(.2);opacity:0}
@@ -384,6 +393,38 @@
   /* レベルアップしたときのバックアップのお誘い */
   .levelup-backup{margin-top:1.1rem;border:2px dashed var(--border);border-radius:1.25rem;
     padding:1rem;background:var(--surface-alt)}
+  /* 家具デザインえらび（Level Up・初回設定・アトリエを押したとき）。
+     3つのデザインを並べて、選んだものに枠とチェックがつく */
+  .design-picker{margin-top:1.1rem;border:2px dashed var(--border);border-radius:1.25rem;
+    padding:1rem;background:var(--surface-alt)}
+  .design-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem;margin-top:.75rem}
+  .design-option{position:relative;display:flex;flex-direction:column;gap:.4rem;min-width:0;
+    padding:.5rem .35rem .55rem;border-radius:1.1rem;background:var(--surface);
+    box-shadow:var(--shadow);border:3px solid transparent}
+  .design-option.selected{border-color:var(--accent)}
+  .design-option:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .design-preview{display:block;border-radius:.8rem;overflow:hidden;
+    background:color-mix(in srgb,var(--accent-soft) 55%,var(--surface))}
+  .design-preview svg{display:block;width:100%;height:4.8rem}
+  .design-name{font-size:.74rem;font-weight:800;line-height:1.35;text-align:center}
+  .design-check{position:absolute;top:.35rem;right:.35rem;width:1.35rem;height:1.35rem;
+    border-radius:999px;background:var(--accent);color:#fff;display:none;
+    align-items:center;justify-content:center;font-size:.8rem;font-weight:800;line-height:1}
+  .design-option.selected .design-check{display:flex}
+  /* 家具デザインの一覧（アトリエを押したとき） */
+  .atelier-studio-card{max-width:26rem;text-align:left}
+  .studio-room{width:min(17rem,100%);margin:.9rem auto 0}
+  .studio-room svg{display:block;width:100%;height:auto}
+  .studio-item{margin-top:1.2rem}
+  .studio-item-head{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+  .studio-pending{border-radius:999px;background:var(--accent-soft);color:var(--title);
+    padding:.16rem .6rem;font-size:.7rem;font-weight:800;line-height:1.3}
+  .studio-locked{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.7rem}
+  .studio-locked span{border-radius:999px;background:var(--bg);color:var(--dim);
+    padding:.32rem .75rem;font-size:.75rem;font-weight:800;line-height:1.3}
+  /* 名言コレクションの「トップに表示する」は小さなボタンで右寄せ */
+  .quote-display-btn{width:auto;margin:.8rem 0 0 auto;padding:.42rem .95rem;
+    font-size:.82rem;min-height:2.25rem}
   /* 賞状（Level Up・点数レベル進級のお祝い）。紙はクリーム色で固定 */
   .cert-paper{position:relative;margin-top:1rem;border-radius:1rem;padding:1.25rem 1.1rem 1.05rem;
     background:linear-gradient(180deg,#fffdf4,#fff6df);color:#5c4b38;
@@ -741,10 +782,13 @@
   .collection-group-title{display:flex;align-items:center;gap:.45rem;
     font-size:.98rem;font-weight:800;margin:1.35rem 0 .7rem}
   .collection-panel .collection-group-title:first-child{margin-top:.15rem}
-  .collection-panel{background:var(--surface);border-radius:1.5rem;
+  /* 名言リストの枠は四角い縁にする（タブ・パネル・各名言とも角を丸めない） */
+  .collection-tabs .book-tab{border-radius:0}
+  .collection-panel{background:var(--surface);border-radius:0;
     box-shadow:var(--shadow);padding:1rem 1rem 1.15rem}
   .collection-panel .quote-item{margin-top:0;background:var(--surface-alt);
-    border:1px solid var(--border);box-shadow:none}
+    border:1px solid var(--border);border-radius:0;box-shadow:none}
+  .collection-panel .quote-locked{border-radius:0}
   .collection-panel .quote-item + .quote-item{margin-top:.85rem}
   .collection-panel .quote-locked:first-child{margin-top:0}
   .movie-title{display:flex;align-items:center;gap:.4rem;font-size:.85rem;font-weight:800}
@@ -1102,7 +1146,8 @@ function emptyProfileData(){
   return { progress:{}, flagged:[], autoFlagged:[], quizzes:[], startLevel:null, pt:0, quoteIndex:null,
            lastPlacementScore:null,
            normalQuotes:[0], movieQuotes:[], quoteRewardRandom:true, autoFlagWrong:true,
-           practiceScope:"level", modeLog:{}, startDay:effectiveDayKey(),
+           practiceScope:"level", modeLog:{}, atelierDesigns:{},
+           startDay:effectiveDayKey(),
            daily:{ day:effectiveDayKey(), count:0 } };
 }
 function loadDB(){
@@ -1194,6 +1239,22 @@ function loadDB(){
          Array.isArray(p.data.modeLog)){
         p.data.modeLog = {};
         db.repaired = true;
+      }
+      /* atelierDesigns（家具デザインの選択。家具のLevel→0〜2、"sparkle"は
+         キラキラの色）は追加項目。無い・知らない値は今までのデザインのまま */
+      if(!p.data.atelierDesigns || typeof p.data.atelierDesigns !== "object" ||
+         Array.isArray(p.data.atelierDesigns)){
+        p.data.atelierDesigns = {};
+        db.repaired = true;
+      }else{
+        Object.keys(p.data.atelierDesigns).forEach(function(key){
+          var v = p.data.atelierDesigns[key];
+          var keyOk = key === "sparkle" || /^(?:[1-9]|1[0-4])$/.test(key);
+          if(!keyOk || (v !== 0 && v !== 1 && v !== 2)){
+            delete p.data.atelierDesigns[key];
+            db.repaired = true;
+          }
+        });
       }
       /* startDay（始めた日。「〇日目」表示用）は追加項目。
          無い既存の記録は、残っている一番古い記録の日を
@@ -1365,7 +1426,7 @@ function warmMessage(){
 /* ドアのページの状態（ノック回数・開いている途中・その日の名言） */
 var doorPageState = { knocks:0, opening:false, quoteIndex:0 };
 /* 初回設定（名前・ドアの色）の状態 */
-var setupState = { active:false, name:"", color:"#8ecfff" };
+var setupState = { active:false, name:"", color:"#8ecfff", chairDesign:0 };
 /* 単語／文章のカテゴリ画面（練習画面の戻り先になる。ホームに戻ると消える） */
 var lastCategory = null;
 var cardSession = null, quizSession = null, placeSession = null;
@@ -1820,10 +1881,11 @@ function selectQuote(idx, tab){
 }
 
 /* ===== ミニアトリエと賞状 =====
-   トップの進捗カードの枠の外に置くお部屋。Level 1 は真っ白な部屋に小さなイス1個で、
+   トップの進捗カードの中に置くお部屋。Level 1 は真っ白な部屋にイス1個で、
    Levelが上がるごとに机→額縁→観葉植物…と家具が1つずつ増えていく。
-   家具の色はドアの色に合わせる。Level Up と点数レベル進級のときは
-   名前入りの賞状でお祝いする。 */
+   家具は増えたときに3つのデザインから選べて（最初のイスは初回設定で）、
+   あとからアトリエを押して変えられる。家具の色はドアの色に合わせる。
+   Level Up と点数レベル進級のときは名前入りの賞状でお祝いする。 */
 function atelierFlower(cx, cy, petal){
   return '<circle cx="'+cx+'" cy="'+cy+'" r="6" fill="'+petal+'"/>'+
     '<circle cx="'+cx+'" cy="'+cy+'" r="2.4" fill="#ffc93c"/>';
@@ -1837,120 +1899,456 @@ function atelierSparkle(cx, cy, r, color){
     'Z" fill="'+color+'"/>';
 }
 /* 家具リスト（level = そのLevelで増える。z = 重なり順）。
-   できる限りシンプルな、平たい形だけのデザインにする */
+   家具ごとにデザインが3つあって、増えたとき（Level Up）に選べる。
+   最初のイスは初回設定で選べて、あとからアトリエを押して変えられる。
+   選んだデザインは atelierDesigns（家具のLevel→0〜2）に保存され、
+   選んでいない家具は今までのデザイン（0番）のまま。
+   机とイスはど真ん中ではなく右に寄せる（dx。机の上のランプとお花、
+   下のラグも一緒に寄せる）。できる限りシンプルな、平たい形だけのデザイン */
+function atelierHeart(cx, cy, s, color){
+  return '<path d="M'+cx+" "+(cy + s * .85)+" C"+(cx - s * 1.15)+" "+(cy + s * .1)+
+    " "+(cx - s * .72)+" "+(cy - s * .85)+" "+cx+" "+(cy - s * .25)+
+    " C"+(cx + s * .72)+" "+(cy - s * .85)+" "+(cx + s * 1.15)+" "+(cy + s * .1)+
+    " "+cx+" "+(cy + s * .85)+'Z" fill="'+color+'"/>';
+}
 var ATELIER_ITEMS = [
-  { level:1, name:"小さなイス", z:5, svg:function(c){ return ''+
-    '<rect x="147" y="150" width="6" height="24" rx="3" fill="#c9a173"/>'+
-    '<rect x="167" y="150" width="6" height="24" rx="3" fill="#c9a173"/>'+
-    '<rect x="141" y="105" width="38" height="43" rx="11" fill="'+c+'"/>'+
-    '<rect x="137" y="146" width="46" height="10" rx="5" fill="'+c+'"/>'; } },
-  { level:2, name:"机", z:3, svg:function(c){ return ''+
-    '<rect x="113" y="114" width="7" height="44" rx="3" fill="#c9a173"/>'+
-    '<rect x="200" y="114" width="7" height="44" rx="3" fill="#c9a173"/>'+
-    '<rect x="104" y="104" width="112" height="10" rx="4" fill="#e3c298"/>'; } },
-  { level:3, name:"額縁", z:1, svg:function(c){ return ''+
-    '<rect x="168" y="22" width="56" height="42" rx="4" fill="#d9b45b"/>'+
-    '<rect x="174" y="28" width="44" height="30" fill="#fff8e6"/>'+
-    '<circle cx="196" cy="43" r="7" fill="#ffc93c"/>'; } },
-  { level:4, name:"観葉植物", z:3, svg:function(c){ return ''+
-    '<ellipse cx="286" cy="102" rx="8" ry="15" fill="#5fb894"/>'+
-    '<ellipse cx="310" cy="102" rx="8" ry="15" fill="#5fb894"/>'+
-    '<ellipse cx="298" cy="84" rx="9" ry="18" fill="#4da87e"/>'+
-    '<polygon points="287,130 309,130 305,158 291,158" fill="#e58b6b"/>'; } },
-  { level:5, name:"ラグ", z:2, svg:function(c){ return ''+
-    '<ellipse cx="160" cy="174" rx="92" ry="12" fill="'+c+'" opacity=".32"/>'; } },
-  { level:6, name:"ランプ", z:4, svg:function(c){ return ''+
-    '<rect x="120.5" y="86" width="3" height="16" fill="#8b93a1"/>'+
-    '<rect x="112" y="100" width="20" height="4" rx="2" fill="#8b93a1"/>'+
-    '<polygon points="109,88 135,88 128,70 116,70" fill="#ffc93c"/>'; } },
-  { level:7, name:"本棚", z:2, svg:function(c){ return ''+
-    '<rect x="236" y="62" width="50" height="98" rx="4" fill="#c9a173"/>'+
-    '<rect x="241" y="67" width="40" height="88" fill="#f7ead6"/>'+
-    '<rect x="241" y="95" width="40" height="4" fill="#c9a173"/>'+
-    '<rect x="241" y="125" width="40" height="4" fill="#c9a173"/>'+
-    '<rect x="246" y="76" width="7" height="19" rx="2" fill="#ff8fab"/>'+
-    '<rect x="255" y="76" width="7" height="19" rx="2" fill="#6ec6ff"/>'+
-    '<rect x="264" y="76" width="7" height="19" rx="2" fill="#7bd88f"/>'+
-    '<rect x="246" y="106" width="7" height="19" rx="2" fill="#ffc93c"/>'+
-    '<rect x="255" y="106" width="7" height="19" rx="2" fill="#b79ced"/>'+
-    '<rect x="264" y="106" width="7" height="19" rx="2" fill="'+c+'"/>'+
-    '<rect x="249" y="136" width="24" height="19" rx="2" fill="'+c+'" opacity=".7"/>'; } },
-  { level:8, name:"窓", z:1, svg:function(c){ return ''+
-    '<path d="M32 96 L32 46 Q32 20 59 20 Q86 20 86 46 L86 96 Z" fill="#cfeaff"/>'+
-    '<rect x="57" y="22" width="4" height="74" fill="#ffffff"/>'+
-    '<rect x="32" y="58" width="54" height="4" fill="#ffffff"/>'+
-    '<path d="M32 96 L32 46 Q32 20 59 20 Q86 20 86 46 L86 96 Z" fill="none" '+
-      'stroke="#d9c8a8" stroke-width="5"/>'; } },
-  { level:9, name:"時計", z:1, svg:function(c){ return ''+
-    '<circle cx="262" cy="34" r="16" fill="#ffffff" stroke="#d9b45b" stroke-width="4"/>'+
-    '<line x1="262" y1="34" x2="262" y2="25" stroke="#5a4a3a" stroke-width="2.5" stroke-linecap="round"/>'+
-    '<line x1="262" y1="34" x2="269" y2="38" stroke="#5a4a3a" stroke-width="2.5" stroke-linecap="round"/>'; } },
-  { level:10, name:"お花", z:4, svg:function(c){ return ''+
-    '<line x1="196" y1="92" x2="196" y2="76" stroke="#4da87e" stroke-width="2.5" stroke-linecap="round"/>'+
-    atelierFlower(196, 70, "#ff8fab")+
-    '<polygon points="190,104 202,104 200,90 192,90" fill="#6ec6ff"/>'; } },
-  { level:11, name:"ガーランド", z:6, svg:function(c){
-    var cols = ["#ff8fab", "#ffd166", "#6ec6ff"];
-    var pts = [[42,18],[82,25],[122,29],[160,30],[198,29],[238,25],[278,18]];
-    var s = '<path d="M8 9 Q160 42 312 9" fill="none" stroke="#c9a173" stroke-width="2"/>';
-    pts.forEach(function(p, i){
-      s += '<polygon points="'+(p[0] - 9)+","+p[1]+" "+(p[0] + 9)+","+p[1]+" "+
-        p[0]+","+(p[1] + 15)+'" fill="'+cols[i % cols.length]+'"/>';
-    });
-    return s; } },
-  { level:12, name:"ねこ", z:5, svg:function(c){ return ''+
-    '<path d="M103 168 Q116 164 114 153" fill="none" stroke="#c9ccd4" '+
-      'stroke-width="5" stroke-linecap="round"/>'+
-    '<ellipse cx="82" cy="167" rx="23" ry="10" fill="#dfe1e8"/>'+
-    '<polygon points="55,153 57,143 64,150" fill="#dfe1e8"/>'+
-    '<polygon points="66,150 72,142 74,153" fill="#dfe1e8"/>'+
-    '<circle cx="64" cy="160" r="11" fill="#e8eaf0"/>'+
-    '<path d="M57 160 Q59.5 162.5 62 160 M67 160 Q69.5 162.5 72 160" fill="none" '+
-      'stroke="#8b93a1" stroke-width="1.8" stroke-linecap="round"/>'; } },
-  { level:13, name:"シャンデリア", z:7, svg:function(c){ return ''+
-    '<rect x="158.5" y="0" width="3" height="16" fill="#d9b45b"/>'+
-    '<ellipse cx="160" cy="32" rx="30" ry="7" fill="none" stroke="#d9b45b" stroke-width="3"/>'+
-    '<circle cx="134" cy="27" r="4" fill="#ffd93c"/>'+
-    '<circle cx="160" cy="23" r="4" fill="#ffd93c"/>'+
-    '<circle cx="186" cy="27" r="4" fill="#ffd93c"/>'; } },
-  { level:14, name:"虹", z:1, svg:function(c){ return ''+
-    '<path d="M96 66 A32 32 0 0 1 160 66" fill="none" stroke="#ff8fab" stroke-width="7"/>'+
-    '<path d="M104 66 A24 24 0 0 1 152 66" fill="none" stroke="#ffc93c" stroke-width="7"/>'+
-    '<path d="M112 66 A16 16 0 0 1 144 66" fill="none" stroke="#6ec6ff" stroke-width="7"/>'; } }
+  { level:1, name:"イス", z:5, dx:28, crop:[110,82,100,102], variants:[
+    { name:"小さなイス", svg:function(c){ return ''+
+      '<rect x="147" y="150" width="6" height="24" rx="3" fill="#c9a173"/>'+
+      '<rect x="167" y="150" width="6" height="24" rx="3" fill="#c9a173"/>'+
+      '<rect x="141" y="105" width="38" height="43" rx="11" fill="'+c+'"/>'+
+      '<rect x="137" y="146" width="46" height="10" rx="5" fill="'+c+'"/>'; } },
+    { name:"ふかふかソファ", svg:function(c){ return ''+
+      '<rect x="130" y="156" width="6" height="18" rx="3" fill="#c9a173"/>'+
+      '<rect x="184" y="156" width="6" height="18" rx="3" fill="#c9a173"/>'+
+      '<rect x="124" y="100" width="72" height="50" rx="16" fill="'+c+'"/>'+
+      '<rect x="132" y="108" width="26" height="34" rx="10" fill="#ffffff" opacity=".28"/>'+
+      '<rect x="162" y="108" width="26" height="34" rx="10" fill="#ffffff" opacity=".28"/>'+
+      '<rect x="118" y="122" width="18" height="38" rx="9" fill="'+c+'"/>'+
+      '<rect x="184" y="122" width="18" height="38" rx="9" fill="'+c+'"/>'+
+      '<rect x="130" y="140" width="60" height="18" rx="9" fill="#ffffff" opacity=".38"/>'+
+      atelierHeart(160, 128, 9, "#ff8fab"); } },
+    { name:"おしゃれチェア", svg:function(c){ return ''+
+      '<rect x="140" y="96" width="6" height="78" rx="3" fill="#c9a173"/>'+
+      '<rect x="174" y="96" width="6" height="78" rx="3" fill="#c9a173"/>'+
+      '<rect x="136" y="92" width="48" height="11" rx="5.5" fill="#c9a173"/>'+
+      '<rect x="152" y="103" width="4" height="35" rx="2" fill="#e3c298"/>'+
+      '<rect x="160" y="103" width="4" height="35" rx="2" fill="#e3c298"/>'+
+      '<rect x="168" y="103" width="4" height="35" rx="2" fill="#e3c298"/>'+
+      '<rect x="134" y="140" width="52" height="10" rx="5" fill="#c9a173"/>'+
+      '<rect x="138" y="130" width="44" height="13" rx="6.5" fill="'+c+'"/>'; } }
+  ] },
+  { level:2, name:"机", z:3, dx:28, crop:[94,90,132,76], variants:[
+    { name:"シンプルな机", svg:function(c){ return ''+
+      '<rect x="113" y="114" width="7" height="44" rx="3" fill="#c9a173"/>'+
+      '<rect x="200" y="114" width="7" height="44" rx="3" fill="#c9a173"/>'+
+      '<rect x="104" y="104" width="112" height="10" rx="4" fill="#e3c298"/>'; } },
+    { name:"まるいテーブル", svg:function(c){ return ''+
+      '<rect x="154" y="112" width="12" height="38" rx="5" fill="#c9a173"/>'+
+      '<ellipse cx="160" cy="154" rx="30" ry="6" fill="#c9a173"/>'+
+      '<ellipse cx="160" cy="108" rx="58" ry="10" fill="#e3c298"/>'+
+      '<path d="M116 106 Q160 128 204 106 L204 113 Q160 135 116 113 Z" '+
+        'fill="'+c+'" opacity=".55"/>'; } },
+    { name:"おしゃれデスク", svg:function(c){ return ''+
+      '<line x1="114" y1="112" x2="108" y2="158" stroke="#8b93a1" stroke-width="4" stroke-linecap="round"/>'+
+      '<line x1="206" y1="112" x2="212" y2="158" stroke="#8b93a1" stroke-width="4" stroke-linecap="round"/>'+
+      '<rect x="102" y="102" width="116" height="10" rx="5" fill="'+c+'"/>'+
+      '<rect x="172" y="112" width="38" height="24" rx="5" fill="#ffffff" opacity=".6"/>'+
+      '<circle cx="191" cy="124" r="3.5" fill="#d9b45b"/>'+
+      '<rect x="110" y="112" width="34" height="6" rx="3" fill="#e3c298"/>'; } }
+  ] },
+  { level:3, name:"額縁", z:1, crop:[158,12,76,62], variants:[
+    { name:"おひさまの絵", svg:function(c){ return ''+
+      '<rect x="168" y="22" width="56" height="42" rx="4" fill="#d9b45b"/>'+
+      '<rect x="174" y="28" width="44" height="30" fill="#fff8e6"/>'+
+      '<circle cx="196" cy="43" r="7" fill="#ffc93c"/>'; } },
+    { name:"虹の絵", svg:function(c){ return ''+
+      '<rect x="168" y="22" width="56" height="42" rx="4" fill="'+c+'"/>'+
+      '<rect x="174" y="28" width="44" height="30" fill="#ffffff"/>'+
+      '<path d="M180 54 A16 16 0 0 1 212 54" fill="none" stroke="#ff8fab" stroke-width="5"/>'+
+      '<path d="M186 54 A10 10 0 0 1 206 54" fill="none" stroke="#ffc93c" stroke-width="5"/>'+
+      '<path d="M191 54 A5 5 0 0 1 201 54" fill="none" stroke="#6ec6ff" stroke-width="5"/>'+
+      '<ellipse cx="181" cy="55" rx="7" ry="4" fill="#eef4fb"/>'+
+      '<ellipse cx="211" cy="55" rx="7" ry="4" fill="#eef4fb"/>'; } },
+    { name:"まるい額縁", svg:function(c){ return ''+
+      '<circle cx="196" cy="43" r="24" fill="#d9b45b"/>'+
+      '<circle cx="196" cy="43" r="18" fill="#fff8e6"/>'+
+      '<line x1="196" y1="58" x2="196" y2="46" stroke="#4da87e" stroke-width="2.5" stroke-linecap="round"/>'+
+      '<ellipse cx="189" cy="52" rx="5" ry="3" fill="#5fb894"/>'+
+      atelierFlower(196, 40, "#ff8fab"); } }
+  ] },
+  { level:4, name:"観葉植物", z:3, crop:[264,46,68,124], variants:[
+    { name:"葉っぱの鉢植え", svg:function(c){ return ''+
+      '<ellipse cx="286" cy="102" rx="8" ry="15" fill="#5fb894"/>'+
+      '<ellipse cx="310" cy="102" rx="8" ry="15" fill="#5fb894"/>'+
+      '<ellipse cx="298" cy="84" rx="9" ry="18" fill="#4da87e"/>'+
+      '<polygon points="287,130 309,130 305,158 291,158" fill="#e58b6b"/>'; } },
+    { name:"モンステラ", svg:function(c){ return ''+
+      '<line x1="298" y1="130" x2="284" y2="96" stroke="#4da87e" stroke-width="3" stroke-linecap="round"/>'+
+      '<line x1="298" y1="130" x2="312" y2="96" stroke="#4da87e" stroke-width="3" stroke-linecap="round"/>'+
+      '<ellipse cx="282" cy="84" rx="11" ry="22" fill="#4da87e" transform="rotate(-22 282 84)"/>'+
+      '<ellipse cx="314" cy="84" rx="11" ry="22" fill="#5fb894" transform="rotate(22 314 84)"/>'+
+      '<ellipse cx="298" cy="72" rx="12" ry="24" fill="#3f9c76"/>'+
+      '<rect x="284" y="126" width="28" height="8" rx="3" fill="'+c+'"/>'+
+      '<polygon points="286,134 310,134 306,158 290,158" fill="'+c+'" opacity=".75"/>'; } },
+    { name:"サボテン", svg:function(c){ return ''+
+      '<rect x="276" y="94" width="11" height="26" rx="5.5" fill="#5fb894"/>'+
+      '<rect x="276" y="112" width="16" height="10" rx="5" fill="#5fb894"/>'+
+      '<rect x="309" y="86" width="11" height="30" rx="5.5" fill="#5fb894"/>'+
+      '<rect x="304" y="106" width="16" height="10" rx="5" fill="#5fb894"/>'+
+      '<rect x="290" y="68" width="17" height="64" rx="8.5" fill="#4da87e"/>'+
+      '<circle cx="296" cy="84" r="1.6" fill="#ffffff" opacity=".8"/>'+
+      '<circle cx="302" cy="100" r="1.6" fill="#ffffff" opacity=".8"/>'+
+      '<circle cx="296" cy="116" r="1.6" fill="#ffffff" opacity=".8"/>'+
+      atelierFlower(298, 62, "#ff8fab")+
+      '<rect x="284" y="128" width="28" height="8" rx="3" fill="#e58b6b"/>'+
+      '<polygon points="286,136 310,136 306,158 290,158" fill="#e58b6b" opacity=".8"/>'; } }
+  ] },
+  { level:5, name:"ラグ", z:2, dx:16, crop:[50,144,220,46], variants:[
+    { name:"ふんわりラグ", svg:function(c){ return ''+
+      '<ellipse cx="160" cy="174" rx="92" ry="12" fill="'+c+'" opacity=".32"/>'; } },
+    { name:"まるいラグ", svg:function(c){ return ''+
+      '<ellipse cx="160" cy="174" rx="62" ry="13" fill="'+c+'" opacity=".38"/>'+
+      '<ellipse cx="160" cy="174" rx="42" ry="9" fill="#ffffff" opacity=".5"/>'+
+      '<ellipse cx="160" cy="174" rx="22" ry="5" fill="'+c+'" opacity=".45"/>'; } },
+    { name:"虹のラグ", svg:function(c){ return ''+
+      '<ellipse cx="160" cy="174" rx="92" ry="12" fill="#ff8fab" opacity=".42"/>'+
+      '<ellipse cx="160" cy="174" rx="70" ry="9.5" fill="#ffd166" opacity=".55"/>'+
+      '<ellipse cx="160" cy="174" rx="48" ry="7" fill="#6ec6ff" opacity=".5"/>'; } }
+  ] },
+  { level:6, name:"ランプ", z:4, dx:28, crop:[96,54,52,58], variants:[
+    { name:"シンプルなランプ", svg:function(c){ return ''+
+      '<rect x="120.5" y="86" width="3" height="16" fill="#8b93a1"/>'+
+      '<rect x="112" y="100" width="20" height="4" rx="2" fill="#8b93a1"/>'+
+      '<polygon points="109,88 135,88 128,70 116,70" fill="#ffc93c"/>'; } },
+    { name:"まるいランプ", svg:function(c){ return ''+
+      '<rect x="119" y="92" width="6" height="10" fill="#8b93a1"/>'+
+      '<rect x="112" y="100" width="20" height="4" rx="2" fill="#8b93a1"/>'+
+      '<circle cx="122" cy="79" r="15" fill="#ffe9a8"/>'+
+      '<circle cx="117" cy="74" r="4" fill="#ffffff" opacity=".85"/>'; } },
+    { name:"お花ランプ", svg:function(c){ return ''+
+      '<line x1="122" y1="86" x2="122" y2="100" stroke="#4da87e" stroke-width="3" stroke-linecap="round"/>'+
+      '<ellipse cx="122" cy="102" rx="11" ry="3.5" fill="#4da87e"/>'+
+      '<circle cx="122" cy="64" r="7" fill="#ff8fab"/>'+
+      '<circle cx="111" cy="72" r="7" fill="#ff8fab"/>'+
+      '<circle cx="133" cy="72" r="7" fill="#ff8fab"/>'+
+      '<circle cx="115" cy="82" r="7" fill="#ffb7d5"/>'+
+      '<circle cx="129" cy="82" r="7" fill="#ffb7d5"/>'+
+      '<circle cx="122" cy="74" r="6" fill="#ffc93c"/>'; } }
+  ] },
+  { level:7, name:"本棚", z:2, crop:[226,48,70,122], variants:[
+    { name:"木の本棚", svg:function(c){ return ''+
+      '<rect x="236" y="62" width="50" height="98" rx="4" fill="#c9a173"/>'+
+      '<rect x="241" y="67" width="40" height="88" fill="#f7ead6"/>'+
+      '<rect x="241" y="95" width="40" height="4" fill="#c9a173"/>'+
+      '<rect x="241" y="125" width="40" height="4" fill="#c9a173"/>'+
+      '<rect x="246" y="76" width="7" height="19" rx="2" fill="#ff8fab"/>'+
+      '<rect x="255" y="76" width="7" height="19" rx="2" fill="#6ec6ff"/>'+
+      '<rect x="264" y="76" width="7" height="19" rx="2" fill="#7bd88f"/>'+
+      '<rect x="246" y="106" width="7" height="19" rx="2" fill="#ffc93c"/>'+
+      '<rect x="255" y="106" width="7" height="19" rx="2" fill="#b79ced"/>'+
+      '<rect x="264" y="106" width="7" height="19" rx="2" fill="'+c+'"/>'+
+      '<rect x="249" y="136" width="24" height="19" rx="2" fill="'+c+'" opacity=".7"/>'; } },
+    { name:"アーチ本棚", svg:function(c){ return ''+
+      '<path d="M236 160 L236 86 Q236 58 261 58 Q286 58 286 86 L286 160 Z" fill="'+c+'"/>'+
+      '<path d="M241 155 L241 88 Q241 64 261 64 Q281 64 281 88 L281 155 Z" fill="#fff8e6"/>'+
+      '<rect x="241" y="100" width="40" height="4" fill="'+c+'"/>'+
+      '<rect x="241" y="128" width="40" height="4" fill="'+c+'"/>'+
+      '<rect x="247" y="80" width="7" height="20" rx="2" fill="#ff8fab"/>'+
+      '<rect x="256" y="80" width="7" height="20" rx="2" fill="#6ec6ff"/>'+
+      '<rect x="265" y="80" width="7" height="20" rx="2" fill="#ffc93c"/>'+
+      '<rect x="247" y="108" width="7" height="20" rx="2" fill="#7bd88f"/>'+
+      '<rect x="256" y="108" width="7" height="20" rx="2" fill="#b79ced"/>'+
+      '<rect x="250" y="136" width="22" height="19" rx="2" fill="#ff8fab" opacity=".65"/>'; } },
+    { name:"カラフル本棚", svg:function(c){ return ''+
+      '<rect x="236" y="62" width="50" height="98" rx="4" fill="#f2f0ea"/>'+
+      '<rect x="241" y="67" width="40" height="88" fill="#ffffff"/>'+
+      '<rect x="241" y="95" width="40" height="4" fill="'+c+'"/>'+
+      '<rect x="241" y="125" width="40" height="4" fill="'+c+'"/>'+
+      '<polygon points="246,95 253,95 257,76 250,76" fill="#ff8fab"/>'+
+      '<rect x="259" y="76" width="7" height="19" rx="2" fill="#6ec6ff"/>'+
+      '<rect x="268" y="76" width="7" height="19" rx="2" fill="#ffc93c"/>'+
+      '<rect x="246" y="106" width="7" height="19" rx="2" fill="#b79ced"/>'+
+      '<polygon points="256,125 263,125 267,106 260,106" fill="#7bd88f"/>'+
+      '<ellipse cx="273" cy="112" rx="5" ry="8" fill="#5fb894"/>'+
+      '<polygon points="268,125 278,125 276,116 270,116" fill="#e58b6b"/>'+
+      '<rect x="246" y="136" width="13" height="19" rx="2" fill="#6ec6ff" opacity=".7"/>'+
+      '<rect x="262" y="136" width="13" height="19" rx="2" fill="#ffd166" opacity=".8"/>'; } }
+  ] },
+  { level:8, name:"窓", z:1, crop:[20,8,78,100], variants:[
+    { name:"アーチ窓", svg:function(c){ return ''+
+      '<path d="M32 96 L32 46 Q32 20 59 20 Q86 20 86 46 L86 96 Z" fill="#cfeaff"/>'+
+      '<rect x="57" y="22" width="4" height="74" fill="#ffffff"/>'+
+      '<rect x="32" y="58" width="54" height="4" fill="#ffffff"/>'+
+      '<path d="M32 96 L32 46 Q32 20 59 20 Q86 20 86 46 L86 96 Z" fill="none" '+
+        'stroke="#d9c8a8" stroke-width="5"/>'; } },
+    { name:"まるい窓", svg:function(c){ return ''+
+      '<circle cx="59" cy="56" r="34" fill="#cfeaff"/>'+
+      '<circle cx="45" cy="43" r="7" fill="#ffc93c"/>'+
+      '<ellipse cx="68" cy="68" rx="12" ry="6" fill="#ffffff"/>'+
+      '<rect x="57" y="24" width="4" height="64" fill="#ffffff"/>'+
+      '<rect x="27" y="54" width="64" height="4" fill="#ffffff"/>'+
+      '<circle cx="59" cy="56" r="34" fill="none" stroke="#d9c8a8" stroke-width="6"/>'; } },
+    { name:"カーテンの窓", svg:function(c){ return ''+
+      '<rect x="30" y="26" width="58" height="70" rx="6" fill="#cfeaff"/>'+
+      '<circle cx="59" cy="44" r="8" fill="#ffc93c"/>'+
+      '<ellipse cx="59" cy="78" rx="16" ry="7" fill="#ffffff"/>'+
+      '<rect x="30" y="26" width="58" height="70" rx="6" fill="none" '+
+        'stroke="#d9c8a8" stroke-width="5"/>'+
+      '<path d="M28 24 L46 24 Q40 60 46 98 L28 98 Z" fill="'+c+'" opacity=".85"/>'+
+      '<path d="M90 24 L72 24 Q78 60 72 98 L90 98 Z" fill="'+c+'" opacity=".85"/>'+
+      '<line x1="24" y1="20" x2="94" y2="20" stroke="#d9b45b" stroke-width="4" stroke-linecap="round"/>'+
+      '<circle cx="24" cy="20" r="4" fill="#d9b45b"/>'+
+      '<circle cx="94" cy="20" r="4" fill="#d9b45b"/>'; } }
+  ] },
+  { level:9, name:"時計", z:1, crop:[236,6,52,56], variants:[
+    { name:"まるい時計", svg:function(c){ return ''+
+      '<circle cx="262" cy="34" r="16" fill="#ffffff" stroke="#d9b45b" stroke-width="4"/>'+
+      '<line x1="262" y1="34" x2="262" y2="25" stroke="#5a4a3a" stroke-width="2.5" stroke-linecap="round"/>'+
+      '<line x1="262" y1="34" x2="269" y2="38" stroke="#5a4a3a" stroke-width="2.5" stroke-linecap="round"/>'; } },
+    { name:"ねこ時計", svg:function(c){ return ''+
+      '<polygon points="250,24 251,12 260,19" fill="'+c+'"/>'+
+      '<polygon points="274,24 273,12 264,19" fill="'+c+'"/>'+
+      '<circle cx="262" cy="35" r="16" fill="#ffffff" stroke="'+c+'" stroke-width="4"/>'+
+      '<line x1="244" y1="36" x2="250" y2="37" stroke="#8b93a1" stroke-width="1.8" stroke-linecap="round"/>'+
+      '<line x1="280" y1="36" x2="274" y2="37" stroke="#8b93a1" stroke-width="1.8" stroke-linecap="round"/>'+
+      '<line x1="262" y1="35" x2="262" y2="26" stroke="#5a4a3a" stroke-width="2.5" stroke-linecap="round"/>'+
+      '<line x1="262" y1="35" x2="269" y2="39" stroke="#5a4a3a" stroke-width="2.5" stroke-linecap="round"/>'; } },
+    { name:"お花時計", svg:function(c){
+      var petals = "";
+      for(var i = 0; i < 8; i++){
+        var a = i * Math.PI / 4;
+        petals += '<circle cx="'+(262 + Math.cos(a) * 17).toFixed(1)+
+          '" cy="'+(34 + Math.sin(a) * 17).toFixed(1)+'" r="7" fill="'+
+          (i % 2 ? c : "#ff8fab")+'"/>';
+      }
+      return petals+
+      '<circle cx="262" cy="34" r="14" fill="#ffffff"/>'+
+      '<line x1="262" y1="34" x2="262" y2="26" stroke="#5a4a3a" stroke-width="2.5" stroke-linecap="round"/>'+
+      '<line x1="262" y1="34" x2="268" y2="38" stroke="#5a4a3a" stroke-width="2.5" stroke-linecap="round"/>'; } }
+  ] },
+  { level:10, name:"お花", z:4, dx:28, crop:[174,46,44,66], variants:[
+    { name:"ピンクのお花", svg:function(c){ return ''+
+      '<line x1="196" y1="92" x2="196" y2="76" stroke="#4da87e" stroke-width="2.5" stroke-linecap="round"/>'+
+      atelierFlower(196, 70, "#ff8fab")+
+      '<polygon points="190,104 202,104 200,90 192,90" fill="#6ec6ff"/>'; } },
+    { name:"チューリップ", svg:function(c){ return ''+
+      '<line x1="196" y1="92" x2="196" y2="76" stroke="#4da87e" stroke-width="2.5" stroke-linecap="round"/>'+
+      '<ellipse cx="188" cy="84" rx="4" ry="8" fill="#5fb894" transform="rotate(-24 188 84)"/>'+
+      '<path d="M185 56 Q185 76 196 77 Q207 76 207 56 L201 64 L196 54 L191 64 Z" fill="#ff8fab"/>'+
+      '<polygon points="190,104 202,104 200,90 192,90" fill="'+c+'"/>'; } },
+    { name:"花束", svg:function(c){ return ''+
+      '<line x1="196" y1="92" x2="186" y2="68" stroke="#4da87e" stroke-width="2.5" stroke-linecap="round"/>'+
+      '<line x1="196" y1="92" x2="196" y2="62" stroke="#4da87e" stroke-width="2.5" stroke-linecap="round"/>'+
+      '<line x1="196" y1="92" x2="206" y2="68" stroke="#4da87e" stroke-width="2.5" stroke-linecap="round"/>'+
+      atelierFlower(186, 64, "#ff8fab")+
+      atelierFlower(206, 64, "#6ec6ff")+
+      atelierFlower(196, 56, "#ffd166")+
+      '<polygon points="189,104 203,104 201,90 191,90" fill="#b79ced"/>'; } }
+  ] },
+  { level:11, name:"ガーランド", z:6, crop:[58,-4,204,58], variants:[
+    { name:"さんかくガーランド", svg:function(c){
+      var cols = ["#ff8fab", "#ffd166", "#6ec6ff"];
+      var pts = [[42,18],[82,25],[122,29],[160,30],[198,29],[238,25],[278,18]];
+      var s = '<path d="M8 9 Q160 42 312 9" fill="none" stroke="#c9a173" stroke-width="2"/>';
+      pts.forEach(function(p, i){
+        s += '<polygon points="'+(p[0] - 9)+","+p[1]+" "+(p[0] + 9)+","+p[1]+" "+
+          p[0]+","+(p[1] + 15)+'" fill="'+cols[i % cols.length]+'"/>';
+      });
+      return s; } },
+    { name:"まるガーランド", svg:function(c){
+      var cols = ["#ff8fab", "#ffd166", "#6ec6ff", c];
+      var pts = [[42,18],[82,25],[122,29],[160,30],[198,29],[238,25],[278,18]];
+      var s = '<path d="M8 9 Q160 42 312 9" fill="none" stroke="#c9a173" stroke-width="2"/>';
+      pts.forEach(function(p, i){
+        s += '<circle cx="'+p[0]+'" cy="'+(p[1] + 9)+'" r="9" fill="'+cols[i % cols.length]+'"/>'+
+          '<circle cx="'+(p[0] - 3)+'" cy="'+(p[1] + 6)+'" r="2.5" fill="#ffffff" opacity=".7"/>';
+      });
+      return s; } },
+    { name:"星ガーランド", svg:function(c){
+      var cols = ["#ffc93c", "#ff8fab", "#6ec6ff"];
+      var pts = [[42,18],[82,25],[122,29],[160,30],[198,29],[238,25],[278,18]];
+      var s = '<path d="M8 9 Q160 42 312 9" fill="none" stroke="#c9a173" stroke-width="2"/>';
+      pts.forEach(function(p, i){
+        s += atelierSparkle(p[0], p[1] + 10, 11, cols[i % cols.length]);
+      });
+      return s; } }
+  ] },
+  { level:12, name:"ねこ", z:5, crop:[34,114,96,70], variants:[
+    { name:"ねむるねこ", svg:function(c){ return ''+
+      '<path d="M103 168 Q116 164 114 153" fill="none" stroke="#c9ccd4" '+
+        'stroke-width="5" stroke-linecap="round"/>'+
+      '<ellipse cx="82" cy="167" rx="23" ry="10" fill="#dfe1e8"/>'+
+      '<polygon points="55,153 57,143 64,150" fill="#dfe1e8"/>'+
+      '<polygon points="66,150 72,142 74,153" fill="#dfe1e8"/>'+
+      '<circle cx="64" cy="160" r="11" fill="#e8eaf0"/>'+
+      '<path d="M57 160 Q59.5 162.5 62 160 M67 160 Q69.5 162.5 72 160" fill="none" '+
+        'stroke="#8b93a1" stroke-width="1.8" stroke-linecap="round"/>'; } },
+    { name:"ちゃとらねこ", svg:function(c){ return ''+
+      '<path d="M103 168 Q116 164 114 153" fill="none" stroke="#e09a5a" '+
+        'stroke-width="5" stroke-linecap="round"/>'+
+      '<ellipse cx="82" cy="167" rx="23" ry="10" fill="#f2b17a"/>'+
+      '<path d="M84 158 L86 166 M94 159 L95 167" stroke="#d98a4b" stroke-width="2.5" stroke-linecap="round"/>'+
+      '<polygon points="55,153 57,143 64,150" fill="#f2b17a"/>'+
+      '<polygon points="66,150 72,142 74,153" fill="#f2b17a"/>'+
+      '<circle cx="64" cy="160" r="11" fill="#f7c491"/>'+
+      '<path d="M60 150 L61 155 M67 150 L67 155" stroke="#d98a4b" stroke-width="2" stroke-linecap="round"/>'+
+      '<path d="M57 160 Q59.5 162.5 62 160 M67 160 Q69.5 162.5 72 160" fill="none" '+
+        'stroke="#8a5a33" stroke-width="1.8" stroke-linecap="round"/>'; } },
+    { name:"くろねこ", svg:function(c){ return ''+
+      '<path d="M100 170 Q116 168 112 156" fill="none" stroke="#4c4c54" '+
+        'stroke-width="5" stroke-linecap="round"/>'+
+      '<ellipse cx="82" cy="158" rx="18" ry="17" fill="#4c4c54"/>'+
+      '<ellipse cx="82" cy="163" rx="8" ry="10" fill="#ffffff" opacity=".9"/>'+
+      '<polygon points="70,132 72,120 80,128" fill="#4c4c54"/>'+
+      '<polygon points="94,132 92,120 84,128" fill="#4c4c54"/>'+
+      '<circle cx="82" cy="138" r="14" fill="#55555f"/>'+
+      '<circle cx="77" cy="137" r="2.2" fill="#ffc93c"/>'+
+      '<circle cx="87" cy="137" r="2.2" fill="#ffc93c"/>'+
+      '<path d="M80 143 Q82 145 84 143" fill="none" stroke="#ffb7d5" '+
+        'stroke-width="1.8" stroke-linecap="round"/>'; } }
+  ] },
+  { level:13, name:"シャンデリア", z:7, crop:[112,-6,96,54], variants:[
+    { name:"まるいシャンデリア", svg:function(c){ return ''+
+      '<rect x="158.5" y="0" width="3" height="16" fill="#d9b45b"/>'+
+      '<ellipse cx="160" cy="32" rx="30" ry="7" fill="none" stroke="#d9b45b" stroke-width="3"/>'+
+      '<circle cx="134" cy="27" r="4" fill="#ffd93c"/>'+
+      '<circle cx="160" cy="23" r="4" fill="#ffd93c"/>'+
+      '<circle cx="186" cy="27" r="4" fill="#ffd93c"/>'; } },
+    { name:"クリスタル", svg:function(c){
+      var drops = [[132,30,"#ffb7d5"],[146,38,"#a8dcff"],[160,42,c],[174,38,"#d6c2ff"],[188,30,"#ffe9a8"]];
+      var s = '<rect x="158.5" y="0" width="3" height="14" fill="#d9b45b"/>'+
+        '<circle cx="160" cy="17" r="5" fill="#ffd93c"/>';
+      drops.forEach(function(d){
+        s += '<line x1="160" y1="17" x2="'+d[0]+'" y2="'+(d[1] - 7)+
+          '" stroke="#d9b45b" stroke-width="2"/>'+
+          '<path d="M'+d[0]+" "+(d[1] - 8)+" Q"+(d[0] + 6)+" "+(d[1] + 2)+" "+d[0]+" "+(d[1] + 7)+
+          " Q"+(d[0] - 6)+" "+(d[1] + 2)+" "+d[0]+" "+(d[1] - 8)+'Z" fill="'+d[2]+'"/>';
+      });
+      return s; } },
+    { name:"星のシャンデリア", svg:function(c){ return ''+
+      '<rect x="158.5" y="0" width="3" height="14" fill="#d9b45b"/>'+
+      '<path d="M128 22 Q160 40 192 22" fill="none" stroke="#d9b45b" stroke-width="2.5"/>'+
+      atelierSparkle(132, 30, 9, "#ffc93c")+
+      atelierSparkle(160, 38, 11, "#ff8fab")+
+      atelierSparkle(188, 30, 9, "#6ec6ff")+
+      '<circle cx="146" cy="27" r="2.5" fill="#ffd93c"/>'+
+      '<circle cx="174" cy="27" r="2.5" fill="#ffd93c"/>'; } }
+  ] },
+  { level:14, name:"虹", z:1, crop:[84,20,88,54], variants:[
+    { name:"シンプルな虹", svg:function(c){ return ''+
+      '<path d="M96 66 A32 32 0 0 1 160 66" fill="none" stroke="#ff8fab" stroke-width="7"/>'+
+      '<path d="M104 66 A24 24 0 0 1 152 66" fill="none" stroke="#ffc93c" stroke-width="7"/>'+
+      '<path d="M112 66 A16 16 0 0 1 144 66" fill="none" stroke="#6ec6ff" stroke-width="7"/>'; } },
+    { name:"パステル虹", svg:function(c){ return ''+
+      '<path d="M94 66 A34 34 0 0 1 162 66" fill="none" stroke="#ffb7d5" stroke-width="6"/>'+
+      '<path d="M100 66 A28 28 0 0 1 156 66" fill="none" stroke="#ffd9a8" stroke-width="6"/>'+
+      '<path d="M106 66 A22 22 0 0 1 150 66" fill="none" stroke="#fff3a8" stroke-width="6"/>'+
+      '<path d="M112 66 A16 16 0 0 1 144 66" fill="none" stroke="#b5e7c8" stroke-width="6"/>'+
+      '<path d="M118 66 A10 10 0 0 1 138 66" fill="none" stroke="#a8dcff" stroke-width="6"/>'+
+      '<ellipse cx="96" cy="67" rx="11" ry="6" fill="#ffffff"/>'+
+      '<ellipse cx="160" cy="67" rx="11" ry="6" fill="#ffffff"/>'; } },
+    { name:"キラキラ虹", svg:function(c){ return ''+
+      '<path d="M96 66 A32 32 0 0 1 160 66" fill="none" stroke="#ff8fab" stroke-width="7"/>'+
+      '<path d="M104 66 A24 24 0 0 1 152 66" fill="none" stroke="#ffc93c" stroke-width="7"/>'+
+      '<path d="M112 66 A16 16 0 0 1 144 66" fill="none" stroke="#6ec6ff" stroke-width="7"/>'+
+      atelierSparkle(92, 38, 7, "#ffc93c")+
+      atelierSparkle(164, 38, 7, "#ff8fab")+
+      atelierSparkle(128, 24, 6, "#6ec6ff")+
+      atelierHeart(128, 60, 8, "#ff8fab"); } }
+  ] }
 ];
-function atelierItemName(level){
-  for(var i = 0; i < ATELIER_ITEMS.length; i++){
-    if(ATELIER_ITEMS[i].level === level) return ATELIER_ITEMS[i].name;
+/* Level 15 から増える星のキラキラも、色を3つから選べる */
+var ATELIER_SPARKLE_VARIANTS = [
+  { name:"虹いろキラキラ", colors:["#ffc93c", "#ff8fab", "#6ec6ff"] },
+  { name:"きんいろキラキラ", colors:["#ffc93c", "#ffd93c", "#ffb26b"] },
+  { name:"さくらいろキラキラ", colors:["#ff8fab", "#ffb7d5", "#ffd166"] }
+];
+function atelierDesigns(){
+  var p = me();
+  if(!p) return {};
+  if(!p.data.atelierDesigns || typeof p.data.atelierDesigns !== "object" ||
+     Array.isArray(p.data.atelierDesigns)) p.data.atelierDesigns = {};
+  return p.data.atelierDesigns;
+}
+function atelierDesignIndex(key){
+  var v = atelierDesigns()[key];
+  return (v === 0 || v === 1 || v === 2) ? v : 0;
+}
+function atelierDesignChosen(key){
+  return Object.prototype.hasOwnProperty.call(atelierDesigns(), key);
+}
+function setAtelierDesign(key, index){
+  if(key !== "sparkle" && !/^(?:[1-9]|1[0-4])$/.test(key)) return;
+  if(index !== 0 && index !== 1 && index !== 2) return;
+  atelierDesigns()[key] = index;
+  saveDB();
+}
+/* まだデザインを選んでいない家具（とキラキラ）のキー一覧 */
+function atelierPendingDesignKeys(level){
+  var keys = [];
+  ATELIER_ITEMS.forEach(function(it){
+    if(it.level <= level && !atelierDesignChosen(String(it.level))){
+      keys.push(String(it.level));
+    }
+  });
+  if(level > ATELIER_ITEMS.length && !atelierDesignChosen("sparkle")){
+    keys.push("sparkle");
   }
-  return "星のキラキラ";
+  return keys;
+}
+function atelierItemByLevel(level){
+  for(var i = 0; i < ATELIER_ITEMS.length; i++){
+    if(ATELIER_ITEMS[i].level === level) return ATELIER_ITEMS[i];
+  }
+  return null;
+}
+function atelierVariantName(key, index){
+  if(key === "sparkle") return ATELIER_SPARKLE_VARIANTS[index].name;
+  var it = atelierItemByLevel(Number(key));
+  return it ? it.variants[index].name : "";
+}
+function atelierItemName(level){
+  var it = atelierItemByLevel(level);
+  if(!it) return "星のキラキラ";
+  return it.variants[atelierDesignIndex(String(level))].name;
 }
 function atelierItemNames(level){
   var names = ATELIER_ITEMS.filter(function(it){ return it.level <= level; })
-    .map(function(it){ return it.name; });
+    .map(function(it){ return atelierItemName(it.level); });
   if(level > ATELIER_ITEMS.length) names.push("星のキラキラ");
   return names;
 }
 var atelierSvgSeq = 0;
 /* wide のときは左右に壁を少し広げて、お部屋を横長にする（ホーム用）。
-   高さは赤枠で示してもらったくらいまで詰めて、家具ごと縦に少しだけ縮める */
-function miniAtelierSvg(level, color, highlightLevel, wide){
+   高さは赤枠で示してもらったくらいまで詰めて、家具ごと縦に少しだけ縮める。
+   overrides（{家具のLevel:デザイン番号, sparkle:番号}）を渡すと、
+   保存せずにそのデザインで描く（プレビュー用） */
+function miniAtelierSvg(level, color, highlightLevel, wide, overrides){
   var vx = wide ? -16 : 0, vy = wide ? 6 : 0;
   var vw = wide ? 352 : 320, vh = wide ? 154 : 190;
   var sceneTransform = wide ? ' transform="translate(0 6) scale(1 0.865) translate(0 -6)"' : "";
   var c = normalizeDoorColor(color || "#8ecfff");
   var clipId = "atelier-clip-" + (++atelierSvgSeq);
+  function variantOf(key){
+    if(overrides && Object.prototype.hasOwnProperty.call(overrides, key)){
+      return overrides[key];
+    }
+    return atelierDesignIndex(key);
+  }
   var items = ATELIER_ITEMS.filter(function(it){ return it.level <= level; })
     .slice().sort(function(a, b){ return a.z - b.z; });
   var body = items.map(function(it){
-    return '<g'+(it.level === highlightLevel ? ' class="atelier-new"' : "")+">"+
-      it.svg(c) + "</g>";
+    var inner = '<g'+(it.level === highlightLevel ? ' class="atelier-new"' : "")+">"+
+      it.variants[variantOf(String(it.level))].svg(c) + "</g>";
+    return it.dx ? '<g transform="translate('+it.dx+' 0)">'+inner+"</g>" : inner;
   }).join("");
   /* Level 15 からは星のキラキラが1つずつ増える */
   var sparkles = "";
   if(level > ATELIER_ITEMS.length){
     var spots = [[20,120,7],[100,112,6],[228,94,7],[306,44,7],
                  [52,150,6],[272,172,6],[126,170,5],[198,14,6]];
-    var cols = ["#ffc93c", "#ff8fab", "#6ec6ff"];
+    var cols = ATELIER_SPARKLE_VARIANTS[variantOf("sparkle")].colors;
     var n = Math.min(level - ATELIER_ITEMS.length, spots.length);
     for(var i = 0; i < n; i++){
       sparkles += atelierSparkle(spots[i][0], spots[i][1], spots[i][2],
@@ -1973,6 +2371,171 @@ function miniAtelierSvg(level, color, highlightLevel, wide){
     '<rect x="-20" y="132" width="360" height="70" fill="'+c+'" opacity=".20"/>'+
     body + sparkles +
     "</g></g></svg>";
+}
+/* デザインえらびのプレビュー。家具だけを大きく見せる（キラキラはお部屋ごと） */
+function atelierDesignPreviewSvg(key, color, index){
+  var c = normalizeDoorColor(color || "#8ecfff");
+  if(key === "sparkle"){
+    return miniAtelierSvg(Math.max(ptLevel(myPt()), ATELIER_ITEMS.length + 3),
+                          c, 0, false, { sparkle:index });
+  }
+  var it = atelierItemByLevel(Number(key));
+  if(!it) return "";
+  var crop = it.crop;
+  var floor = crop[1] + crop[3] > 132
+    ? '<rect x="'+crop[0]+'" y="132" width="'+crop[2]+'" height="'+
+      (crop[1] + crop[3] - 132)+'" fill="'+c+'" opacity=".20"/>'
+    : "";
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+crop.join(" ")+
+    '" aria-hidden="true" focusable="false">'+
+    '<rect x="'+crop[0]+'" y="'+crop[1]+'" width="'+crop[2]+'" height="'+crop[3]+
+      '" fill="'+c+'" opacity=".10"/>'+floor+
+    it.variants[index].svg(c)+"</svg>";
+}
+/* 3つのデザインのボタン列。act を渡すと data-act も付ける（初回設定用） */
+function atelierDesignOptionsHtml(key, color, current, act){
+  var html = '<div class="design-grid" role="group" aria-label="デザインを選ぶ">';
+  for(var i = 0; i < 3; i++){
+    var name = atelierVariantName(key, i);
+    html += '<button type="button" class="design-option'+(i === current ? " selected" : "")+
+      '" data-design-key="'+key+'" data-design-index="'+i+'"'+
+      (act ? ' data-act="'+act+'"' : "")+
+      ' aria-pressed="'+(i === current)+'" aria-label="'+esc(name)+'にする">'+
+      '<span class="design-preview">'+atelierDesignPreviewSvg(key, color, i)+"</span>"+
+      '<span class="design-name">'+esc(name)+"</span>"+
+      '<span class="design-check" aria-hidden="true">✓</span></button>';
+  }
+  return html + "</div>";
+}
+/* Level Up のときのデザインえらび（新しい家具／キラキラの色） */
+function atelierDesignPickerHtml(level, color){
+  var isSparkle = level > ATELIER_ITEMS.length;
+  var key = isSparkle ? "sparkle" : String(level);
+  var it = isSparkle ? null : atelierItemByLevel(level);
+  var title = isSparkle ? "キラキラの色を選んでね🎨"
+                        : "「"+it.name+"」のデザインを選んでね🎨";
+  return '<div class="design-picker" data-design-picker="'+key+'">'+
+    '<p class="xbold">'+title+"</p>"+
+    '<p class="small bold dim" style="margin-top:.4rem;line-height:1.7">'+
+      "好きなデザインを押してね。あとからアトリエを押して変えられるよ。</p>"+
+    atelierDesignOptionsHtml(key, color, atelierDesignIndex(key))+
+  "</div>";
+}
+/* 選んだデザインに合わせて、ボタン列の選択表示を更新する */
+function refreshDesignPicker(root, key){
+  if(!root) return;
+  var picker = root.querySelector('[data-design-picker="'+key+'"]');
+  if(!picker) return;
+  var current = atelierDesignIndex(key);
+  picker.querySelectorAll("[data-design-index]").forEach(function(btn){
+    var on = Number(btn.getAttribute("data-design-index")) === current;
+    btn.classList.toggle("selected", on);
+    btn.setAttribute("aria-pressed", String(on));
+  });
+  var pending = picker.querySelector("[data-studio-pending]");
+  if(pending && atelierDesignChosen(key)) pending.remove();
+}
+/* 家具デザインの一覧。ホームのアトリエを押すと開く。
+   増えた家具は3つから選び直せて、まだの家具はLevelだけ見せる */
+function closeAtelierDesigns(){
+  var el = document.getElementById("atelier-overlay");
+  if(el && el.parentNode) el.parentNode.removeChild(el);
+}
+function showAtelierDesigns(){
+  var p = me(); if(!p) return;
+  closeAtelierDesigns();
+  closeLevelUp();
+  var color = doorColorOf(p);
+  var level = ptLevel(myPt());
+  var pending = atelierPendingDesignKeys(level);
+  var itemsHtml = ATELIER_ITEMS.filter(function(it){ return it.level <= level; })
+    .map(function(it){
+      var key = String(it.level);
+      return '<div class="studio-item" data-design-picker="'+key+'">'+
+        '<div class="studio-item-head"><p class="xbold">Lv.'+it.level+" "+it.name+"</p>"+
+        (atelierDesignChosen(key) ? ""
+          : '<span class="studio-pending" data-studio-pending>まだ選んでないよ</span>')+
+        "</div>"+
+        atelierDesignOptionsHtml(key, color, atelierDesignIndex(key))+
+      "</div>";
+    }).join("");
+  if(level > ATELIER_ITEMS.length){
+    itemsHtml += '<div class="studio-item" data-design-picker="sparkle">'+
+      '<div class="studio-item-head"><p class="xbold">Lv.'+(ATELIER_ITEMS.length + 1)+
+        "〜 星のキラキラ</p>"+
+      (atelierDesignChosen("sparkle") ? ""
+        : '<span class="studio-pending" data-studio-pending>まだ選んでないよ</span>')+
+      "</div>"+
+      atelierDesignOptionsHtml("sparkle", color, atelierDesignIndex("sparkle"))+
+    "</div>";
+  }
+  var locked = ATELIER_ITEMS.filter(function(it){ return it.level > level; });
+  var lockedHtml = locked.length
+    ? '<div class="studio-item"><p class="xbold">これから増える家具</p>'+
+      '<div class="studio-locked">'+locked.map(function(it){
+        return "<span>🔒 Lv."+it.level+"で増えるよ</span>";
+      }).join("")+"</div></div>"
+    : "";
+  var overlay = document.createElement("div");
+  overlay.id = "atelier-overlay";
+  overlay.className = "levelup-overlay";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", "家具デザインを選ぶ");
+  overlay.innerHTML = '<div class="pop-in levelup-card atelier-studio-card">'+
+    '<p class="levelup-title center">家具デザイン 🎨</p>'+
+    '<p class="small bold dim center" style="margin-top:.55rem;line-height:1.75">'+
+      "Level Upで増えた家具は、3つのデザインから選べるよ。<br>"+
+      "あとからいつでも変えられるよ。</p>"+
+    '<div class="studio-room" data-studio-room role="img" aria-label="ミニアトリエのお部屋">'+
+      miniAtelierSvg(level, color, 0)+"</div>"+
+    (pending.length
+      ? '<button type="button" class="btn btn-outline" data-studio="all-ok" '+
+        'style="margin-top:1rem">今のデザインで全部OK</button>'
+      : "")+
+    itemsHtml + lockedHtml +
+    '<button type="button" class="btn" data-studio="close" '+
+      'style="margin-top:1.4rem;background:var(--btn-1)">できた！</button>'+
+  "</div>";
+  document.body.appendChild(overlay);
+  function closeStudio(){
+    var y = window.scrollY;
+    closeAtelierDesigns();
+    renderHome();
+    window.scrollTo(0, y);
+  }
+  overlay.addEventListener("click", function(ev){
+    if(ev.target === overlay){ closeStudio(); return; }
+    var designBtn = ev.target.closest("[data-design-key]");
+    if(designBtn){
+      var key = designBtn.getAttribute("data-design-key");
+      setAtelierDesign(key, Number(designBtn.getAttribute("data-design-index")));
+      refreshDesignPicker(overlay, key);
+      var room = overlay.querySelector("[data-studio-room]");
+      if(room) room.innerHTML = miniAtelierSvg(level, color, 0);
+      if(atelierPendingDesignKeys(level).length === 0){
+        var allOk = overlay.querySelector("[data-studio='all-ok']");
+        if(allOk) allOk.remove();
+      }
+      return;
+    }
+    var btn = ev.target.closest("[data-studio]");
+    if(!btn) return;
+    var act = btn.getAttribute("data-studio");
+    if(act === "close"){
+      closeStudio();
+    }else if(act === "all-ok"){
+      atelierPendingDesignKeys(level).forEach(function(key){
+        setAtelierDesign(key, atelierDesignIndex(key));
+        refreshDesignPicker(overlay, key);
+      });
+      btn.remove();
+    }
+  });
+  var closeBtn = overlay.querySelector("[data-studio='close']");
+  if(closeBtn){
+    try{ closeBtn.focus({ preventScroll:true }); }catch(e){ closeBtn.focus(); }
+  }
 }
 /* 共有画像用に、お部屋のSVGを画像として読み込む */
 function loadAtelierImage(level, color, cb){
@@ -2354,7 +2917,8 @@ function showLevelUp(level, reward){
   overlay.innerHTML = '<div class="pop-in levelup-card">'+
     '<span style="color:var(--star);display:inline-flex">'+icon("party","icon-lg")+"</span>"+
     '<p class="levelup-title">Level Up! ✨</p>'+
-    certPaperHtml(certOpts)+
+    atelierDesignPickerHtml(level, doorColorOf(me()))+
+    '<div data-lu-cert>'+certPaperHtml(certOpts)+"</div>"+
     (hasQuote
       ? '<div class="quote-card" style="margin-top:1.1rem;cursor:default">'+
           '<p class="small xbold" style="opacity:.75">✨ 新しい名言をゲット！</p>'+
@@ -2391,6 +2955,22 @@ function showLevelUp(level, reward){
   document.body.appendChild(overlay);
   overlay.addEventListener("click", function(ev){
     if(ev.target === overlay){ closeLevelUp(); return; }
+    var designBtn = ev.target.closest("[data-design-key]");
+    if(designBtn){
+      /* デザインを選んだら、賞状のお部屋と本文・共有画像もそのデザインに */
+      var designKey = designBtn.getAttribute("data-design-key");
+      setAtelierDesign(designKey,
+        Number(designBtn.getAttribute("data-design-index")));
+      refreshDesignPicker(overlay, designKey);
+      if(level <= ATELIER_ITEMS.length){
+        certOpts.bodyLines[1] =
+          "アトリエに「"+atelierItemName(level)+"」が増えました✨";
+      }
+      var certBox = overlay.querySelector("[data-lu-cert]");
+      if(certBox) certBox.innerHTML = certPaperHtml(certOpts);
+      certShare = prepareCertificateShare(certOpts);
+      return;
+    }
     var btn = ev.target.closest("[data-lu]");
     if(!btn || btn.disabled) return;
     var act = btn.getAttribute("data-lu");
@@ -2456,7 +3036,7 @@ function renderSetup(){
         icon("sparkles","icon-sm")+"TOEIC Word Atelier</p>"+
       '<h1 style="font-size:1.6rem">はじめまして！</h1>'+
       '<p class="dim small" style="margin-top:.45rem;line-height:1.7">'+
-        "あなたのお部屋を作ろう。<br>名前とドアの色を選んでね。色に合わせて<br>お部屋全体の配色も変わるよ ✨</p>"+
+        "あなたのお部屋を作ろう。<br>名前とドアの色と、最初のイスを選んでね。<br>色に合わせてお部屋全体の配色も変わるよ ✨</p>"+
     "</div>"+
     '<div class="setup-door">'+doorVisual(setupState.color, false, false, true)+"</div>"+
     '<section class="card" style="margin-top:1.25rem">'+
@@ -2464,11 +3044,14 @@ function renderSetup(){
       '<input class="field" id="setup-name" type="text" maxlength="20" value="'+
         esc(setupState.name)+'" placeholder="例：さくら" autocomplete="off" />'+
       '<p class="field-label">ドアの色・お部屋の配色</p>'+doorColorRow(setupState.color)+
+      '<p class="field-label">最初のイスのデザイン</p>'+
+      atelierDesignOptionsHtml("1", setupState.color, setupState.chairDesign,
+                               "setup-design")+
       '<button type="button" class="btn" data-act="setup-start" '+
         'style="margin-top:1.25rem;background:linear-gradient(135deg,var(--btn-1),var(--btn-2))">'+
         icon("doorClosed")+"このドアで始める</button>"+
       '<p class="small dim bold center" style="margin-top:.75rem;line-height:1.7">'+
-        "名前と色は、あとから鉛筆ボタンで変えられるよ。</p>"+
+        "名前と色は鉛筆ボタン、イスはアトリエを押すと変えられるよ。</p>"+
     "</section>"+
     /* 記録が消えた直後・新しいブラウザでも、部屋を作らずに
        バックアップから復元できるようにする */
@@ -2486,6 +3069,8 @@ function finishSetup(){
   var name = nameEl ? nameEl.value.trim().slice(0, 20) : setupState.name.trim();
   p.name = name || "あなた";
   p.doorColor = setupState.color;
+  if(!p.data.atelierDesigns) p.data.atelierDesigns = {};
+  p.data.atelierDesigns["1"] = setupState.chairDesign;
   saveDB();
   applyTheme(p.doorColor);
   setupState.active = false;
@@ -3603,10 +4188,18 @@ function renderHome(){
     '<div class="level-ring-text" aria-hidden="true">'+
       '<span class="level-ring-label">Lv.</span>'+
       '<span class="level-ring-num">'+pLevel+"</span></div></div>";
+  var pendingDesigns = atelierPendingDesignKeys(pLevel).length;
   var ptHtml = '<div class="atelier-side">'+
-    '<div class="atelier-room" role="img" aria-label="ミニアトリエ。Level '+pLevel+
-      " のお部屋で、家具は"+atelierItemNames(pLevel).join("・")+'です">'+
-      miniAtelierSvg(pLevel, doorColorOf(p), 0, true)+"</div></div>";
+    '<button type="button" class="atelier-room-btn" data-act="atelier-designs" '+
+      'aria-label="ミニアトリエ。Level '+pLevel+" のお部屋で、家具は"+
+      atelierItemNames(pLevel).join("・")+
+      'です。押すと家具のデザインを選べます">'+
+      '<span class="atelier-room" aria-hidden="true">'+
+        miniAtelierSvg(pLevel, doorColorOf(p), 0, true)+"</span>"+
+      (pendingDesigns
+        ? '<span class="atelier-design-pill">🎨 家具デザインを選べるよ</span>'
+        : "")+
+    "</button></div>";
 
   /* トップの名言は英語のみ。和訳と表示の切り替えは名言コレクションで */
   var quoteHtml = '<button type="button" class="frameless-quote home-quote" data-act="quotes" '+
@@ -6603,13 +7196,13 @@ function renderQuotes(tab){
       '<p class="quote-author">— '+esc(q[2])+"</p>"+
       '<p class="quote-ja">'+esc(q[1])+"</p>"+
       (isDisp
-        ? '<button type="button" class="btn" disabled aria-pressed="true" '+
-            'style="margin-top:.9rem;background:linear-gradient(135deg,#f2b84b,#ff8fab)">'+
+        ? '<button type="button" class="btn quote-display-btn" disabled aria-pressed="true" '+
+            'style="background:linear-gradient(135deg,#f2b84b,#ff8fab)">'+
             icon("sparkles","icon-sm")+"トップに表示中 ✨</button>"
-        : '<button type="button" class="btn btn-outline" data-act="quote-select" data-index="'+i+
+        : '<button type="button" class="btn btn-outline quote-display-btn" data-act="quote-select" data-index="'+i+
             '" data-tab="'+activeTab+
             '" aria-pressed="false" aria-label="この名言をトップに表示する: '+esc(q[0])+
-            '" style="margin-top:.9rem">トップに表示する</button>')+
+            '">トップに表示する</button>')+
     "</section>";
   }
   function movieItem(idx){
@@ -6682,7 +7275,8 @@ function renderQuotes(tab){
       icon("arrowLeft")+'</button><h1 style="font-size:1.15rem;margin:0;display:flex;align-items:center;gap:.45rem">'+
       '<span style="color:var(--star);display:inline-flex">'+icon("sparkles")+"</span>"+
       "名言コレクション</h1></div>"+
-    '<section class="card" style="margin-top:1rem">'+
+    /* 上のLevelと解説は枠なしで置く */
+    '<section style="margin-top:1.1rem;padding:0 .25rem">'+
       '<p class="level-line" style="margin-top:0">'+
         '<span style="color:var(--star);display:inline-flex">'+icon("trophy","icon-sm")+"</span>"+
         "<span>Level "+level+"</span>"+
@@ -6936,6 +7530,14 @@ app.addEventListener("click", function(ev){
          外（ドアページ）に出られる */
       exitToDoorPage(); break;
     case "setup-start": finishSetup(); break;
+    case "setup-design": {
+      var setupName = document.getElementById("setup-name");
+      if(setupName) setupState.name = setupName.value;
+      setupState.chairDesign = Number(btn.getAttribute("data-design-index")) || 0;
+      renderSetup();
+      break;
+    }
+    case "atelier-designs": showAtelierDesigns(); break;
     case "setup": renderSetup(); scrollTop(); break;
     case "category": renderCategory(btn.getAttribute("data-cat")); scrollTop(); break;
     case "recommend": startRecommendation(); break;
