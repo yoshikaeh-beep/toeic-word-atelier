@@ -103,15 +103,15 @@
   .color-dot[aria-pressed="true"]{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--dim);transform:scale(1.1)}
 
   /* home */
-  /* ホームの並びは 名言→虹の線→タイトル→進捗カード。
+  /* ホームの並びは 名言→虹の線→タイトル→お部屋の名前→ミニアトリエ→進捗カード。
      タイトルはドアページと同じ文字組みで中くらいの大きさ。
      名言を上に置くぶん、まわりの余白は詰めて全体が下に押されないようにする */
   .home-title{display:block;width:100%;margin-top:.8rem;padding:.15rem .5rem 0}
   .home-title .door-title-toeic{font-size:.72rem;letter-spacing:.38em;padding-left:.38em}
   .home-title .door-title-main{margin-top:.2rem;font-size:clamp(1.7rem,7.5vw,2.1rem)}
-  /* 「○○'s Room」の行は、進捗カード左上の隙間（ミニアトリエの左）に入れる。
-     その下に「覚えた単語」を置いて、数字のすぐ上に来るようにする */
-  .home-head{display:flex;align-items:center;gap:.55rem;min-width:0}
+  /* 「○○'s Room」の行は進捗カードの枠の外。名前とメッセージがゆったり見えるようにする */
+  .home-head{display:flex;align-items:center;gap:.65rem;min-width:0;
+    margin-top:1.05rem;padding:0 .3rem}
   .home-room-name{font-size:.92rem;font-weight:800;line-height:1.25;letter-spacing:-.01em;overflow-wrap:anywhere}
   .home-room-msg{margin-top:.15rem;font-size:.72rem;line-height:1.45;color:var(--dim)}
   /* ドアのアイコンを押すとプロフィール変更（名前・ドアの色）が開く */
@@ -128,12 +128,9 @@
     width:.74rem;height:.74rem;border-radius:999px;background:rgba(255,255,255,.92);
     display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow)}
   .avatar-door-knob .icon{width:.42rem;height:.42rem}
-  .mastered-row{display:flex;align-items:stretch;justify-content:space-between;gap:.8rem}
-  /* 左側は お部屋の名前→覚えた単語→数字 の縦並び。
-     ラベルと数字は下に寄せて、ミニアトリエの下端とそろうようにする */
-  .mastered-left{display:flex;flex-direction:column;flex:1 1 auto;min-width:0}
-  .mastered-label{display:flex;align-items:center;gap:.4rem;margin-top:auto;
-    padding-top:.65rem;font-size:.85rem;font-weight:700;color:var(--dim)}
+  /* 進捗カードの中は「覚えた単語」→数字→レベルボタン→バーの縦並びだけ */
+  .mastered-label{display:flex;align-items:center;gap:.4rem;
+    font-size:.85rem;font-weight:700;color:var(--dim)}
   .mastered-num{line-height:1.1;white-space:nowrap}
   .mastered-big{font-size:3rem;font-weight:800;color:var(--text)}
   @media(max-width:400px){.mastered-big{font-size:2.55rem}}
@@ -141,9 +138,10 @@
     padding-bottom:.3rem;max-width:11rem}
   .level-side-main{display:flex;align-items:center;justify-content:flex-end;gap:.35rem;
     font-size:1.08rem;font-weight:800;line-height:1.25;white-space:nowrap}
-  /* ミニアトリエ：進捗カードの右側のお部屋。Levelが上がるごとに家具が増える */
-  .atelier-side{align-self:flex-start;margin-left:auto;text-align:right}
-  .atelier-room{position:relative;width:clamp(7.5rem,37vw,10.8rem);margin-left:auto}
+  /* ミニアトリエ：進捗カードの枠の外に、横長のイラストとして置く。
+     Levelが上がるごとに家具が増える */
+  .atelier-side{width:min(100%,21rem);margin:.95rem auto 0;text-align:right}
+  .atelier-room{position:relative;width:100%}
   .atelier-room svg,.cert-room svg{display:block;width:100%;height:auto}
   .atelier-level-badge{position:absolute;top:.35rem;right:.35rem;display:flex;align-items:center;
     gap:.28rem;background:rgba(255,255,255,.94);color:#4c4c54;border-radius:999px;
@@ -1316,7 +1314,7 @@ function selectQuote(idx){
 }
 
 /* ===== ミニアトリエと賞状 =====
-   トップの進捗カード右側のお部屋。Level 1 は真っ白な部屋に小さなイス1個で、
+   トップの進捗カードの枠の外に置くお部屋。Level 1 は真っ白な部屋に小さなイス1個で、
    Levelが上がるごとに机→額縁→観葉植物…と家具が1つずつ増えていく。
    家具の色はドアの色に合わせる。Level Up と点数レベル進級のときは
    名前入りの賞状でお祝いする。 */
@@ -2623,7 +2621,7 @@ function renderHome(){
       '👑 990点セットまで全部おぼえたよ！コンプリート！</p>';
   }
 
-  /* 進捗カードの右側はミニアトリエ。Levelが上がるごとに家具が増えていく */
+  /* ミニアトリエは進捗カードの枠の外に横長で。Levelが上がるごとに家具が増えていく */
   var nextItemIn = 100 - (pt % 100);
   var ptHtml = '<div class="atelier-side">'+
     '<div class="atelier-room" role="img" aria-label="ミニアトリエ。Level '+pLevel+
@@ -2706,8 +2704,7 @@ function renderHome(){
           '<button type="button" class="btn btn-outline" data-act="share-close" style="margin-top:.7rem">閉じる</button>'+
         "</section>"
       : "");
-  /* お部屋の名前の行は、進捗カード左上の隙間（ミニアトリエの左）に入れる。
-     「覚えた単語」はその下、数字のすぐ上に置く */
+  /* お部屋の名前の行は進捗カードの枠の外、タイトルの下に置く */
   var roomHeadHtml = '<div class="home-head">'+
     '<button type="button" class="avatar-door" data-act="edit-name" '+
       'aria-label="プロフィール変更（名前とドアの色）" title="プロフィール変更" '+
@@ -2732,7 +2729,8 @@ function renderHome(){
           '<button type="button" class="btn" data-act="name-save" style="background:var(--btn-1)">保存する</button>'+
         "</div></section>"
     : "";
-  /* 並び：名言→虹の線→タイトル→進捗カード（お部屋の名前はカードの中） */
+  /* 並び：名言→虹の線→タイトル→お部屋の名前→ミニアトリエ→進捗カード。
+     名前とアトリエはカードの枠の外に出し、カードは数字とレベルボタンだけにする */
   app.innerHTML = "<main>"+
     quoteHtml +
     '<button type="button" class="home-title" data-act="door-page" '+
@@ -2744,22 +2742,20 @@ function renderHome(){
         '<span class="door-title-main">Word Atelier</span>'+
         '</span>'+
     "</button>"+
-    '<section class="card" style="margin-top:1.05rem">'+
-      '<div class="mastered-row"><div class="mastered-left">'+
-        roomHeadHtml +
-        '<p class="mastered-label">'+
-          '<span style="color:var(--accent);display:inline-flex">'+icon("sparkles","icon-sm")+
-          "</span>覚えた単語</p>"+
-        '<p class="mastered-num">'+
-          '<span class="mastered-big">'+scopeMastered+"</span>"+
-          '<span class="dim bold" style="font-size:1.1rem;margin-left:.3rem">/ '+scopeTotal+" 語</span></p>"+
-      "</div>"+
-        ptHtml+"</div>"+
+    roomHeadHtml +
+    editingHtml +
+    ptHtml +
+    '<section class="card" style="margin-top:1rem">'+
+      '<p class="mastered-label">'+
+        '<span style="color:var(--accent);display:inline-flex">'+icon("sparkles","icon-sm")+
+        "</span>覚えた単語</p>"+
+      '<p class="mastered-num">'+
+        '<span class="mastered-big">'+scopeMastered+"</span>"+
+        '<span class="dim bold" style="font-size:1.1rem;margin-left:.3rem">/ '+scopeTotal+" 語</span></p>"+
       levelBtns+
       '<div style="margin-top:.75rem">'+progressBar+"</div>"+
       levelHtml+
     "</section>"+
-    editingHtml +
 
     bigBtns + menu + shareHtml + resetHtml +
   "</main>";
