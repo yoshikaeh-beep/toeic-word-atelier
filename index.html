@@ -4164,14 +4164,21 @@ function drawShareImageInner(done, roomImg, roomLevel){
     });
     cy += btnH + 24;
 
-    /* 進捗バー */
+    /* 進捗バー。未達成の部分はホームと同じく、そのバーの色の
+       薄いカラー（Allは4色の薄いカラーを段階の幅で並べる） */
     ctx.save();
     rr(ix, cy, iw, 52, 26); ctx.clip();
-    ctx.fillStyle = C.border;
-    ctx.fillRect(ix, cy, iw, 52);
     if(info.isAll){
-      /* ホームと同じく、段階ごとに4色。覚えた総数が次の段階の
-         境目に届くまでは次の色（仕切り線）は出さない */
+      /* 下地は4色の薄いカラー。その上に、段階ごとに4色の濃い色を
+         重ねる。覚えた総数が次の段階の境目に届くまでは次の濃い色
+         （仕切り線）は出さない */
+      var trackX = ix;
+      WORD_SETS.forEach(function(set){
+        var trackW = TOTAL_WORDS ? iw * set.words.length / TOTAL_WORDS : 0;
+        ctx.fillStyle = paleBarColor(set.color);
+        ctx.fillRect(trackX, cy, trackW + 1, 52);
+        trackX += trackW;
+      });
       var barX = ix;
       var shareSegs = allBarSegRatios(
         per.reduce(function(n, s){ return n + s.mastered; }, 0));
@@ -4184,6 +4191,8 @@ function drawShareImageInner(done, roomImg, roomLevel){
         barX += segW;
       });
     }else{
+      ctx.fillStyle = paleBarColor(info.color);
+      ctx.fillRect(ix, cy, iw, 52);
       ctx.fillStyle = info.color;
       ctx.fillRect(ix, cy, iw * info.scopePer.ratio, 52);
     }
@@ -4291,9 +4300,32 @@ function perSetProgress(){
              ratio:set.words.length ? mastered / set.words.length : 0 };
   });
 }
+/* バーの未達成の部分はテーマカラーではなく、そのバーの色の
+   薄いカラー（白に寄せたパステル）にする */
+function paleBarColor(color){
+  var n = parseInt(String(color).slice(1), 16);
+  var mix = 0.28;
+  function ch(v){ return Math.round(v * mix + 255 * (1 - mix)); }
+  return "rgb(" + ch((n >> 16) & 255) + "," + ch((n >> 8) & 255) +
+    "," + ch(n & 255) + ")";
+}
+/* Allのバーの下地は、段階ごとの幅で4色の薄いカラーを並べたもの。
+   達成した分はその上に濃い色が重なるので、未達成の部分だけが
+   薄い4色に見える（仕切り線は引かない） */
+function allBarTrackBackground(){
+  var start = 0;
+  var stops = WORD_SETS.map(function(set){
+    var end = start + (TOTAL_WORDS ? set.words.length / TOTAL_WORDS * 100 : 0);
+    var pale = paleBarColor(set.color);
+    var stop = pale + " " + start + "%," + pale + " " + end + "%";
+    start = end;
+    return stop;
+  });
+  return "linear-gradient(90deg," + stops.join(",") + ")";
+}
 /* Allのバーは段階ごとに4色（600ピンク→730ゴールド→860ミント→990ラベンダー）。
    覚えた総数を左から順に段階へ当てはめるので、総数が次の段階の
-   境目に届くまでは次の色は出ない（仕切り線も出ない）。
+   境目に届くまでは次の濃い色は出ない（仕切り線も出ない）。
    上のセットの単語を先に覚えていても、左端に細い線として出てこない。
    戻り値は段階ごとの幅の割合（バー全体を1とする） */
 function allBarSegRatios(totalMastered){
@@ -4527,21 +4559,26 @@ function renderHome(){
   var levelBtns = levelBtnsHtml(info);
 
   /* Allのバーは段階ごとに4色（ピンク・ゴールド・ミント・ラベンダー）。
-     覚えた総数が次の段階の境目に届くまでは次の色を出さないので、
+     覚えた総数が次の段階の境目に届くまでは次の濃い色を出さないので、
      まだ行っていない段階の仕切り線は出ない（allBarSegRatios）。
+     未達成の部分はテーマカラーではなく、4色それぞれの薄いカラーを
+     下地に並べる（allBarTrackBackground）。
      幅0の段階は要素自体を出さない */
   var allSegs = allBarSegRatios(mastered);
-  var allBar = '<div class="rainbow" role="img" aria-label="全'+TOTAL_WORDS+"語のうち "+mastered+' 語おぼえました">'+
+  var allBar = '<div class="rainbow" role="img" aria-label="全'+TOTAL_WORDS+"語のうち "+mastered+' 語おぼえました" '+
+    'style="background:'+allBarTrackBackground()+'">'+
     WORD_SETS.map(function(set, i){
       if(!(allSegs[i] > 0)) return "";
       return '<div class="fill" style="width:'+(allSegs[i] * 100)+
         "%;background:"+set.color+'"></div>';
     }).join("")+"</div>";
 
-  /* バーと語数は、選んだ範囲の中での進み具合 */
+  /* バーと語数は、選んだ範囲の中での進み具合。
+     未達成の部分は、そのバーの色の薄いカラーにする */
   var progressBar = isAll ? allBar :
     '<div class="single-bar" role="img" aria-label="'+info.scopeSet.targetScore+"点セット "+
-      info.scopePer.total+"語のうち "+info.scopePer.mastered+' 語おぼえました">'+
+      info.scopePer.total+"語のうち "+info.scopePer.mastered+' 語おぼえました" '+
+      'style="background:'+paleBarColor(scopeColor)+'">'+
       '<div class="fill" style="width:'+(info.scopePer.ratio * 100)+
       "%;background:"+scopeColor+'"></div></div>';
 
