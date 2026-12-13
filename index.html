@@ -6071,9 +6071,9 @@ function renderQuiz(){
           : s.score >= 7 ? "よくできました！この調子でいこう"
           : "おつかれさま！イメージフラッシュカードで復習すると定着するよ")+"</p>"+
       '<div class="two-btns" style="margin-top:1.25rem">'+
-        '<button type="button" class="btn btn-outline" data-act="quiz-retry" style="border-color:'+color+
-          ';color:'+color+'">つづける→</button>'+
-        '<button type="button" class="btn" data-act="home" style="background:'+color+'">お部屋にもどる</button>'+
+        '<button type="button" class="btn btn-outline" data-act="home" style="border-color:'+color+
+          ';color:'+color+'">お部屋にもどる</button>'+
+        '<button type="button" class="btn" data-act="quiz-retry" style="background:'+color+'">つづける→</button>'+
       "</div></div>";
   }else{
     var heroHtml = s.mode === "sentence" ? sentenceHeroHtml(q, color, s.picked) :
