@@ -3212,9 +3212,9 @@ function showAdvanceCertificate(fromScore, toScore){
     '<span style="color:var(--star);display:inline-flex">'+icon("party","icon-lg")+"</span>"+
     '<p class="levelup-title">Level Up! ✨</p>'+
     certPaperHtml(certOpts)+
+    '<div style="margin-top:.7rem">'+certShareButtonHtml()+"</div>"+
     levelUpBackupHtml()+
     '<div style="display:flex;flex-direction:column;gap:.5rem;margin-top:.9rem">'+
-      certShareButtonHtml()+
       '<button type="button" class="btn" data-lu="close" style="background:var(--btn-1)">'+
         "やったー！つづける</button>"+
     "</div></div>";
@@ -3315,6 +3315,7 @@ function showLevelUp(level, reward){
     '<p class="levelup-title">Level Up! ✨</p>'+
     atelierDesignPickerHtml(level, doorColorOf(me()))+
     '<div data-lu-cert>'+certPaperHtml(certOpts)+"</div>"+
+    '<div style="margin-top:.7rem">'+certShareButtonHtml()+"</div>"+
     (hasQuote
       ? '<div class="quote-card" style="margin-top:.85rem;cursor:default">'+
           '<p class="small xbold" style="opacity:.75">✨ 新しい名言をゲット！</p>'+
@@ -3329,20 +3330,11 @@ function showLevelUp(level, reward){
       : '<p class="bold" style="margin-top:.85rem;line-height:1.8">👑 名言も映画セリフも全部集めたよ！</p>')+
     levelUpBackupHtml()+
     '<div style="display:flex;flex-direction:column;gap:.5rem;margin-top:.9rem">'+
-      certShareButtonHtml()+
       (hasQuote
         ? '<button type="button" class="btn btn-outline" data-lu="display"'+
             (isDisplayed ? " disabled" : "")+">"+
             (isDisplayed ? "トップに表示中 ✨" : "トップにこの名言を表示する")+"</button>"
         : "")+
-      /* レベル判定の途中ではコレクションへ飛ぶボタンを出さない
-         （判定結果の確定前に判定が消えてしまわないように） */
-      (placeSession ? ""
-        : hasMovie
-        ? '<button type="button" class="btn btn-outline" data-lu="movie-collection">'+
-            "🎬 映画セリフコレクションを見る</button>"
-        : '<button type="button" class="btn btn-outline" data-lu="collection">'+
-            icon("sparkles","icon-sm")+"名言コレクションを見る</button>")+
       '<button type="button" class="btn" data-lu="close" style="background:var(--btn-1)">やったー！つづける</button>'+
     "</div></div>";
   document.body.appendChild(overlay);
@@ -3374,14 +3366,6 @@ function showLevelUp(level, reward){
       if(p){ p.data.quoteIndex = quoteIdx; saveDB(); }
       btn.disabled = true;
       btn.textContent = "トップに表示中 ✨";
-    }else if(act === "collection"){
-      closeLevelUp();
-      cardSession = quizSession = placeSession = null;
-      renderQuotes(); scrollTop();
-    }else if(act === "movie-collection"){
-      closeLevelUp();
-      cardSession = quizSession = placeSession = null;
-      renderQuotes("movie"); scrollTop();
     }
   });
   var closeBtn = overlay.querySelector("[data-lu='close']");
