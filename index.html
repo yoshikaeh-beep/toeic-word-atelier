@@ -4170,12 +4170,17 @@ function drawShareImageInner(done, roomImg, roomLevel){
     ctx.fillStyle = C.border;
     ctx.fillRect(ix, cy, iw, 52);
     if(info.isAll){
-      /* ホームと同じく、区切りなしで色をつないだ1本のバー */
+      /* ホームと同じく、段階ごとに4色。覚えた総数が次の段階の
+         境目に届くまでは次の色（仕切り線）は出さない */
       var barX = ix;
+      var shareSegs = allBarSegRatios(
+        per.reduce(function(n, s){ return n + s.mastered; }, 0));
       WORD_SETS.forEach(function(set, i){
-        var segW = TOTAL_WORDS ? iw * per[i].mastered / TOTAL_WORDS : 0;
-        ctx.fillStyle = set.color;
-        ctx.fillRect(barX, cy, segW, 52);
+        var segW = iw * shareSegs[i];
+        if(segW > 0){
+          ctx.fillStyle = set.color;
+          ctx.fillRect(barX, cy, segW, 52);
+        }
         barX += segW;
       });
     }else{
@@ -4284,6 +4289,19 @@ function perSetProgress(){
     var mastered = set.words.filter(function(w){ return levelOf(w.id) >= MASTERED_LEVEL; }).length;
     return { mastered:mastered, total:set.words.length,
              ratio:set.words.length ? mastered / set.words.length : 0 };
+  });
+}
+/* Allのバーは段階ごとに4色（600ピンク→730ゴールド→860ミント→990ラベンダー）。
+   覚えた総数を左から順に段階へ当てはめるので、総数が次の段階の
+   境目に届くまでは次の色は出ない（仕切り線も出ない）。
+   上のセットの単語を先に覚えていても、左端に細い線として出てこない。
+   戻り値は段階ごとの幅の割合（バー全体を1とする） */
+function allBarSegRatios(totalMastered){
+  var remaining = Math.max(0, totalMastered);
+  return WORD_SETS.map(function(set){
+    var seg = Math.min(set.words.length, remaining);
+    remaining -= seg;
+    return TOTAL_WORDS ? seg / TOTAL_WORDS : 0;
   });
 }
 /* 選んでいる練習範囲の情報（ホームとカテゴリ画面で共通） */
@@ -4508,13 +4526,15 @@ function renderHome(){
 
   var levelBtns = levelBtnsHtml(info);
 
-  /* Allのバーはセットごとの可愛い虹色（ピンク・ゴールド・ミント・ラベンダー）。
-     セットごとの区切り（仕切り線・隙間）は入れず、覚えた語数の分だけ
-     色をぴったりつないで1本のバーにする */
+  /* Allのバーは段階ごとに4色（ピンク・ゴールド・ミント・ラベンダー）。
+     覚えた総数が次の段階の境目に届くまでは次の色を出さないので、
+     まだ行っていない段階の仕切り線は出ない（allBarSegRatios）。
+     幅0の段階は要素自体を出さない */
+  var allSegs = allBarSegRatios(mastered);
   var allBar = '<div class="rainbow" role="img" aria-label="全'+TOTAL_WORDS+"語のうち "+mastered+' 語おぼえました">'+
     WORD_SETS.map(function(set, i){
-      return '<div class="fill" style="width:'+
-        (TOTAL_WORDS ? per[i].mastered / TOTAL_WORDS * 100 : 0)+
+      if(!(allSegs[i] > 0)) return "";
+      return '<div class="fill" style="width:'+(allSegs[i] * 100)+
         "%;background:"+set.color+'"></div>';
     }).join("")+"</div>";
 
