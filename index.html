@@ -809,18 +809,19 @@
   .result-sparkle .icon{width:var(--result-size,1.55rem);height:var(--result-size,1.55rem)}
   @keyframes result-twinkle{from{transform:scale(.8) rotate(-12deg);opacity:.55}
     to{transform:scale(1.22) rotate(14deg);opacity:1}}
-  /* コレクションのタブ（名言／映画セリフ）も、単語帳と同じ
+  /* コレクションのタブ（名言／映画セリフ／歌詞）も、単語帳と同じ
      ノートのインデックスタブ。リストのすぐ上に付けて、
      選んだタブが下のパネルと同じ色でつながる */
   .collection-tabs{margin-top:1.3rem}
-  .collection-tabs .book-tab{padding:.62rem .25rem .75rem;
-    font-size:clamp(.72rem,3.4vw,.92rem)}
-  /* All／名言／映画セリフの3つを1行に。ラベルの長さで幅を配分 */
-  .collection-tabs .book-tab[data-tab="all"]{flex-grow:.85}
-  .collection-tabs .book-tab[data-tab="quote"]{flex-grow:1.15}
-  .collection-tabs .book-tab[data-tab="movie"]{flex-grow:1.55}
+  .collection-tabs .book-tab{padding:.62rem .18rem .75rem;
+    font-size:clamp(.66rem,3.05vw,.9rem)}
+  /* All／名言／映画セリフ／歌詞の4つを1行に。ラベルの長さで幅を配分 */
+  .collection-tabs .book-tab[data-tab="all"]{flex-grow:.72}
+  .collection-tabs .book-tab[data-tab="quote"]{flex-grow:1}
+  .collection-tabs .book-tab[data-tab="movie"]{flex-grow:1.42}
+  .collection-tabs .book-tab[data-tab="song"]{flex-grow:.92}
   .collection-tabs .book-tab[aria-pressed="true"]{padding-top:.9rem}
-  /* Allタブの中の見出し（✨ 名言／🎬 映画セリフ） */
+  /* Allタブの中の見出し（✨ 名言／🎬 映画セリフ／🎵 歌詞） */
   .collection-group-title{display:flex;align-items:center;gap:.45rem;
     font-size:.98rem;font-weight:800;margin:1.35rem 0 .7rem}
   .collection-panel .collection-group-title:first-child{margin-top:.15rem}
@@ -1156,11 +1157,13 @@ function learningDayNumber(){
 /* pt（解いた問題数）と quoteIndex（トップに表示する名言）は追加項目。
    既存の progress / flagged / quizzes / startLevel の形式はそのまま。 */
 function emptyProfileData(){
-  /* 名言は最初に1つ持っていて（トップに表示する分）、映画セリフは0から。
-     Level Upのたびに、名言か映画セリフのどちらか1つがランダムで貰える */
+  /* 名言は最初に1つ持っていて（トップに表示する分）、映画セリフと歌詞は0から。
+     覚えた単語（スキップ分を除く）が25語増えるごとに、
+     名言・映画セリフ・歌詞のどれか1つがランダムで貰える */
   return { progress:{}, flagged:[], autoFlagged:[], quizzes:[], startLevel:null, pt:0, quoteIndex:null,
            lastPlacementScore:null,
-           normalQuotes:[0], movieQuotes:[], quoteRewardRandom:true, autoFlagWrong:true,
+           normalQuotes:[0], movieQuotes:[], songQuotes:[], quoteWordOffset:0,
+           quoteRewardRandom:true, autoFlagWrong:true,
            practiceScope:"level", modeLog:{}, atelierDesigns:{},
            startDay:effectiveDayKey(),
            daily:{ day:effectiveDayKey(), count:0 } };
@@ -1206,6 +1209,11 @@ function loadDB(){
       /* movieQuotes（映画セリフコレクションで貰ったセリフの番号）は追加項目。
          無い既存プロフィールは空から始めて、Levelの分だけランダムに貰う */
       if(!Array.isArray(p.data.movieQuotes)){ p.data.movieQuotes = []; db.repaired = true; }
+      /* songQuotes（歌詞コレクションで貰った歌詞の番号）は追加項目。
+         無い既存プロフィールは空から始める。quoteWordOffset（名言の
+         語数カウントの調整分）は、無い記録では初回チェック時に
+         今の所持数と覚えた単語数から計算するので、ここでは入れない */
+      if(!Array.isArray(p.data.songQuotes)){ p.data.songQuotes = []; db.repaired = true; }
       /* ptが無い既存プロフィールは、今まで解いた問題数（正解＋不正解）を
          そのままptとして引き継ぐ（レベル判定のスキップ分は0回なので入らない） */
       if(typeof p.data.pt !== "number" || !isFinite(p.data.pt) || p.data.pt < 0){
@@ -1445,9 +1453,9 @@ var setupState = { active:false, name:"", color:"#8ecfff", chairDesign:0 };
 /* 単語／文章のカテゴリ画面（練習画面の戻り先になる。ホームに戻ると消える） */
 var lastCategory = null;
 var cardSession = null, quizSession = null, placeSession = null;
-/* Level Up のお祝いは、クイズの途中で割り込まないよう貯めておいて、
-   そのクイズが終わってから（結果画面／ホーム）に出す */
-var pendingLevelUps = [];
+/* Level Up と名言ゲットのお祝いは、クイズの途中で割り込まないよう
+   貯めておいて、そのクイズが終わってから（結果画面／ホーム）に出す */
+var pendingCelebrations = [];
 var bookState = { filter:"all", openId:null, scope:null, backCat:null };
 var calState = null;
 
@@ -1603,10 +1611,13 @@ function recordAnswer(wordId, correct){
   }
   /* 正解・不正解に関わらず、解いた問題数がptになる */
   addSolvedPoint(p);
+  /* 覚えた単語（スキップ分を除く）が25語の区切りに届いたら名言を貰う */
+  checkQuoteRewards();
 }
 /* 解いた問題1問分をスコア（pt）と今日のカウントに反映する。
    イメージフラッシュカード・クイズ・文章クイズ・レベル判定共通で、
-   100問たまるごとに Level Up して名言か映画セリフを貰える */
+   100問たまるごとに Level Up する（家具と賞状のお祝い。
+   名言は Level ではなく、覚えた単語数で貰える） */
 function addSolvedPoint(p){
   ensureQuoteRewards();
   var ptBefore = (typeof p.data.pt === "number" && p.data.pt > 0) ? Math.floor(p.data.pt) : 0;
@@ -1615,10 +1626,8 @@ function addSolvedPoint(p){
   if(!p.data.daily || p.data.daily.day !== todayKey) p.data.daily = { day:todayKey, count:0 };
   p.data.daily.count++;
   var lvBefore = Math.floor(ptBefore / 100), lvAfter = Math.floor(p.data.pt / 100);
-  /* Level Upしたら、名言か映画セリフのどちらか1つをランダムで貰う */
-  var reward = lvAfter > lvBefore ? grantRandomQuoteReward() : null;
   saveDB();
-  if(lvAfter > lvBefore) queueLevelUp(lvAfter + 1, reward);
+  if(lvAfter > lvBefore) queueLevelUp(lvAfter + 1);
 }
 function setFlag(wordId, flagged){
   /* 自分でチェックをつけ外しする。自分でつけた分は自動チェック扱いに
@@ -1636,11 +1645,15 @@ function setFlag(wordId, flagged){
 function scrollTop(){ window.scrollTo(0, 0); }
 
 /* ===== pt・Level・名言コレクション =====
-   解いた問題数（pt）が100問たまるごとに Level Up して、
-   名言か映画セリフのどちらか1つがランダムで貰える（どっちになるかはお楽しみ）。
-   名言は順番に貰えて、映画セリフはまだ持っていない中からランダムに貰える。
-   Level 1（最初）から1つ目の名言を持っていて、トップページに英語のみで表示できる。
-   和訳は名言コレクション一覧で確認する。表示する名言は自分で選べる
+   解いた問題数（pt）が100問たまるごとに Level Up する（家具と賞状）。
+   名言のごほうびは Level ではなく、覚えた単語数で貰える：
+   レベル判定のスキップで覚えた扱いの単語を除いた「覚えた単語」が
+   25語増えるごとに、名言・映画セリフ・歌詞のどれか1つが
+   ランダムで貰える（どれになるかはお楽しみ）。
+   名言は順番に貰えて、映画セリフと歌詞はまだ持っていない中から
+   ランダムに貰える。最初から1つ目の名言を持っていて、
+   トップページに英語のみで表示できる。和訳は名言コレクション一覧で
+   確認する。表示する名言は自分で選べる
    （選んでいない間は、一番新しく貰った名言が表示される）。 */
 var QUOTES = [
   ["The journey of a thousand miles begins with a single step.","千里の道も一歩から。","Lao Tzu"],
@@ -1706,7 +1719,7 @@ var QUOTES = [
 ];
 /* ===== 映画セリフコレクション（名言とは別のコレクション） =====
    英語学習を応援してくれる、前向きな映画セリフだけ全50個
-   （挑戦・勇気・あきらめない・夢を追う系）。Level Upで映画セリフが
+   （挑戦・勇気・あきらめない・夢を追う系）。ごほうびで映画セリフが
    当たったら、まだ持っていないセリフの中からランダムで1つ貰える。
    各行: [セリフ(英), 和訳, 映画のタイトル(日), 映画のタイトル(英)] */
 var MOVIE_QUOTES = [
@@ -1761,10 +1774,36 @@ var MOVIE_QUOTES = [
   ["One step at a time. One punch at a time. One round at a time.","一歩ずつ。一発ずつ。一ラウンドずつ。","クリード チャンプを継ぐ男","Creed"],
   ["It's supposed to be hard. If it wasn't hard, everyone would do it. The hard is what makes it great.","難しいからいいんだ。簡単なら誰でもやる。難しさこそが素晴らしいんだ。","プリティ・リーグ","A League of Their Own"]
 ];
-/* 持っている名言・映画セリフの番号（それぞれ貰った順）。
-   Level Upのたびに、名言か映画セリフのどちらか1つがランダムで貰える。
-   名言は順番に、映画セリフはまだ持っていない中からランダムに貰える。
-   どちらかが全部集まったら、もう一方だけが貰えるようになる。 */
+
+/* ===== 歌詞コレクション（名言・映画セリフとは別のコレクション） =====
+   全3,148語を25語ごとに数えると、最初の1個と合わせて126個の
+   ごほうびが要る。名言60個＋映画セリフ50個＝110個では16個足りないので、
+   その分は素敵な歌の歌詞を短い一節だけ全16個ピックアップした。
+   ごほうびで歌詞が当たったら、まだ持っていない中からランダムで1つ貰える。
+   各行: [歌詞(英・短い一節), 和訳, 曲名, アーティスト] */
+var SONG_QUOTES = [
+  ["Here comes the sun.","太陽が昇ってくるよ。","Here Comes the Sun","The Beatles"],
+  ["Let it be.","あるがままでいいんだよ。","Let It Be","The Beatles"],
+  ["What a wonderful world.","なんて素晴らしい世界なんだろう。","What a Wonderful World","Louis Armstrong"],
+  ["Don't worry, be happy.","心配しないで、笑って。","Don't Worry Be Happy","Bobby McFerrin"],
+  ["Lean on me.","僕に寄りかかって。","Lean on Me","Bill Withers"],
+  ["We are the champions.","僕たちはチャンピオンだ。","We Are the Champions","Queen"],
+  ["I will survive.","私は生き抜く。","I Will Survive","Gloria Gaynor"],
+  ["Walking on sunshine.","陽の光の上を歩いてる気分。","Walking on Sunshine","Katrina and the Waves"],
+  ["Thank you for the music.","音楽をありがとう。","Thank You for the Music","ABBA"],
+  ["When you wish upon a star.","星に願いをかけるとき。","When You Wish Upon a Star","Cliff Edwards"],
+  ["Count on me.","頼ってね。","Count on Me","Bruno Mars"],
+  ["Shake it off.","振り払っちゃおう。","Shake It Off","Taylor Swift"],
+  ["This is me.","これが私。","This Is Me","Keala Settle"],
+  ["Best day of my life.","人生で最高の日。","Best Day of My Life","American Authors"],
+  ["Can't stop the feeling!","この気持ちは止められない！","Can't Stop the Feeling!","Justin Timberlake"],
+  ["Learning to love yourself\u2026","自分を愛することを学ぶこと\u2026","Greatest Love of All","Whitney Houston"]
+];
+/* 持っている名言・映画セリフ・歌詞の番号（それぞれ貰った順）。
+   覚えた単語（スキップ分を除く）が25語増えるごとに、
+   名言・映画セリフ・歌詞のどれか1つがランダムで貰える。
+   名言は順番に、映画セリフと歌詞はまだ持っていない中からランダムに貰える。
+   どれかが全部集まったら、残りの種類だけが貰えるようになる。 */
 function cleanOwnedList(list, total){
   var seen = {}, clean = [];
   if(Array.isArray(list)){
@@ -1776,11 +1815,13 @@ function cleanOwnedList(list, total){
   return clean;
 }
 /* 旧方式（Level Upで名言と映画セリフを両方貰う）からの移行は1回だけ。
-   今まで集めた分はそのまま全部残して、これからはどちらか1つをランダムに貰う */
+   今まで集めた分はそのまま全部残して、これからは覚えた単語数で
+   名言・映画セリフ・歌詞のどれか1つをランダムに貰う */
 function ensureQuoteRewards(){
   var p = me(); if(!p) return;
   var normal = cleanOwnedList(p.data.normalQuotes, QUOTES.length);
   var movie = cleanOwnedList(p.data.movieQuotes, MOVIE_QUOTES.length);
+  var song = cleanOwnedList(p.data.songQuotes, SONG_QUOTES.length);
   var migrated = !p.data.quoteRewardRandom;
   if(migrated){
     var level = ptLevel(myPt());
@@ -1803,9 +1844,11 @@ function ensureQuoteRewards(){
   }
   var changed = migrated ||
                 JSON.stringify(p.data.normalQuotes) !== JSON.stringify(normal) ||
-                JSON.stringify(p.data.movieQuotes) !== JSON.stringify(movie);
+                JSON.stringify(p.data.movieQuotes) !== JSON.stringify(movie) ||
+                JSON.stringify(p.data.songQuotes) !== JSON.stringify(song);
   p.data.normalQuotes = normal;
   p.data.movieQuotes = movie;
+  p.data.songQuotes = song;
   if(changed && !IS_FIRST_LAUNCH) saveDB();
 }
 function normalOwned(){
@@ -1818,31 +1861,117 @@ function movieOwned(){
   var p = me();
   return p ? p.data.movieQuotes : [];
 }
-/* Level Upのごほうび：名言か映画セリフのどちらか1つをランダムに貰う */
+function songOwned(){
+  ensureQuoteRewards();
+  var p = me();
+  return p ? p.data.songQuotes : [];
+}
+/* ごほうび：名言・映画セリフ・歌詞のうち、まだ残っている種類から
+   ランダムに1つ貰う。名言は順番に、映画セリフと歌詞は
+   まだ持っていない中からランダムに選ぶ */
 function grantRandomQuoteReward(){
   ensureQuoteRewards();
   var p = me(); if(!p) return null;
-  var normal = p.data.normalQuotes, movie = p.data.movieQuotes;
-  var canNormal = normal.length < QUOTES.length;
-  var canMovie = movie.length < MOVIE_QUOTES.length;
-  if(!canNormal && !canMovie) return null;
-  var giveMovie = canNormal && canMovie ? Math.random() < 0.5 : canMovie;
-  if(giveMovie){
-    var pool = [];
-    for(var i = 0; i < MOVIE_QUOTES.length; i++){
-      if(movie.indexOf(i) === -1) pool.push(i);
+  var pools = [
+    { type:"quote", owned:p.data.normalQuotes, total:QUOTES.length },
+    { type:"movie", owned:p.data.movieQuotes, total:MOVIE_QUOTES.length },
+    { type:"song", owned:p.data.songQuotes, total:SONG_QUOTES.length }
+  ].filter(function(pool){ return pool.owned.length < pool.total; });
+  if(!pools.length) return null;
+  var chosen = pools[Math.floor(Math.random() * pools.length)];
+  if(chosen.type === "quote"){
+    for(var j = 0; j < QUOTES.length; j++){
+      if(chosen.owned.indexOf(j) === -1){
+        chosen.owned.push(j);
+        return { type:"quote", index:j };
+      }
     }
-    var pick = pool[Math.floor(Math.random() * pool.length)];
-    movie.push(pick);
-    return { type:"movie", index:pick };
+    return null;
   }
-  for(var j = 0; j < QUOTES.length; j++){
-    if(normal.indexOf(j) === -1){
-      normal.push(j);
-      return { type:"quote", index:j };
-    }
+  var rest = [];
+  for(var i = 0; i < chosen.total; i++){
+    if(chosen.owned.indexOf(i) === -1) rest.push(i);
   }
-  return null;
+  var pick = rest[Math.floor(Math.random() * rest.length)];
+  chosen.owned.push(pick);
+  return { type:chosen.type, index:pick };
+}
+
+/* ===== 覚えた単語数で名言を貰う =====
+   数えるのは「覚えた！」になっていて、かつ一度でも正解した単語だけ。
+   レベル判定のスキップで覚えた扱いになった単語（correct が0）は数えない。
+   最初の1個に加えて、25語ごとに1個貰える。間違えて覚えた数が
+   一時的に減っても、貰った名言は消えず、同じ区切りで二重にも貰わない
+   （所持数が、語数から計算した貰える数に届くまでは次が来ないため）。 */
+var QUOTE_WORD_STEP = 25;
+function quoteTotalCount(){
+  return QUOTES.length + MOVIE_QUOTES.length + SONG_QUOTES.length;
+}
+function countedMasteredCount(){
+  var p = me(); if(!p) return 0;
+  var n = 0;
+  Object.keys(p.data.progress || {}).forEach(function(id){
+    var row = p.data.progress[id];
+    if(row && row.level >= MASTERED_LEVEL && row.correct > 0) n++;
+  });
+  return n;
+}
+function ownedQuoteCount(){
+  ensureQuoteRewards();
+  var p = me();
+  return p ? p.data.normalQuotes.length + p.data.movieQuotes.length +
+             p.data.songQuotes.length : 1;
+}
+/* quoteWordOffset は、Levelで名言を貰っていた頃の記録を引き継ぐための
+   調整分。旧方式で多めに貰っていた人は、その分だけ語数の区切りを
+   前倒しにして、次の名言が次の25語の区切りでちゃんと来るようにする
+   （貰った名言は減らさず、25語ごとのペースも守る）。
+   まだ無い記録では、初回に今の所持数と覚えた単語数から計算して保存する */
+function quoteWordOffset(p, counted, owned){
+  var v = p.data.quoteWordOffset;
+  if(typeof v === "number" && isFinite(v) && v >= 0) return Math.floor(v);
+  var aligned = counted - (counted % QUOTE_WORD_STEP);
+  var offset = Math.max(0, (owned - 1) * QUOTE_WORD_STEP - aligned);
+  p.data.quoteWordOffset = offset;
+  if(!IS_FIRST_LAUNCH) saveDB();
+  return offset;
+}
+/* 次の名言までの情報（コレクション画面とお祝い表示用） */
+function nextQuoteInfo(){
+  var p = me();
+  var counted = countedMasteredCount();
+  var owned = ownedQuoteCount();
+  var offset = p ? quoteWordOffset(p, counted, owned) : 0;
+  var total = quoteTotalCount();
+  var complete = owned >= total;
+  var nextAt = owned * QUOTE_WORD_STEP - offset;
+  return { counted:counted, owned:owned, total:total, complete:complete,
+           nextAt:nextAt, toNext:complete ? 0 : Math.max(0, nextAt - counted) };
+}
+/* 語数から計算して、まだ貰っていない分があれば渡してお祝いを貯める。
+   回答のたびとホーム表示のときに呼ぶ（旧方式からの移行で
+   覚えた単語数の分がまだ渡せていない人は、ここでまとめて貰える） */
+function checkQuoteRewards(){
+  var p = me(); if(!p) return [];
+  ensureQuoteRewards();
+  var counted = countedMasteredCount();
+  var owned = p.data.normalQuotes.length + p.data.movieQuotes.length +
+              p.data.songQuotes.length;
+  var offset = quoteWordOffset(p, counted, owned);
+  var entitled = Math.min(quoteTotalCount(),
+    1 + Math.floor((counted + offset) / QUOTE_WORD_STEP));
+  var granted = [];
+  while(owned < entitled){
+    var reward = grantRandomQuoteReward();
+    if(!reward) break;
+    granted.push(reward);
+    owned++;
+  }
+  if(granted.length){
+    saveDB();
+    queueQuoteReward(granted, counted);
+  }
+  return granted;
 }
 
 function myPt(){
@@ -2794,7 +2923,7 @@ function closeAtelierDesigns(){
 function showAtelierDesigns(){
   var p = me(); if(!p) return;
   closeAtelierDesigns();
-  closeLevelUp();
+  closeCelebration();
   var color = doorColorOf(p);
   var level = ptLevel(myPt());
   var pending = atelierPendingDesignKeys(level);
@@ -2863,7 +2992,7 @@ function showAtelierDesigns(){
     closeAtelierDesigns();
     renderHome();
     window.scrollTo(0, y);
-    flushPendingLevelUps();
+    flushPendingCelebrations();
   }
   overlay.addEventListener("click", function(ev){
     if(ev.target === overlay){ closeStudio(); return; }
@@ -3187,7 +3316,7 @@ function copyBackupFromLevelUp(btn, overlay){
 
 /* 点数レベルへ進んだときの賞状 */
 function showAdvanceCertificate(fromScore, toScore){
-  closeLevelUp();
+  closeCelebration();
   var overlay = document.createElement("div");
   overlay.id = "levelup-overlay";
   overlay.className = "levelup-overlay";
@@ -3220,11 +3349,11 @@ function showAdvanceCertificate(fromScore, toScore){
     "</div></div>";
   document.body.appendChild(overlay);
   overlay.addEventListener("click", function(ev){
-    if(ev.target === overlay){ closeLevelUp(); return; }
+    if(ev.target === overlay){ closeCelebration(); return; }
     var btn = ev.target.closest("[data-lu]");
     if(!btn || btn.disabled) return;
     var act = btn.getAttribute("data-lu");
-    if(act === "close") closeLevelUp();
+    if(act === "close") closeCelebration();
     else if(act === "share-cert") shareCertificate(certShare, btn, overlay);
     else if(act === "backup") copyBackupFromLevelUp(btn, overlay);
   });
@@ -3238,57 +3367,63 @@ function showAdvanceCertificate(fromScore, toScore){
   if(card) card.scrollTop = 0;
 }
 
-/* Level Up のお祝い表示（画面の上に重ねて出す）。
+/* お祝い表示（Level Up と名言ゲット。画面の上に重ねて出す）。
    クイズの途中では出さず、そのクイズが終わってから出す。
    単語・文章クイズとフラッシュカードは結果画面で、レベル判定は
    開始レベルを決めてホームに戻ったときに、途中でやめたときは
-   ホームに戻ったときに出す（flushPendingLevelUps の呼び出し先） */
-function closeLevelUp(){
+   ホームに戻ったときに出す（flushPendingCelebrations の呼び出し先） */
+function closeCelebration(){
   var el = document.getElementById("levelup-overlay");
   if(el && el.parentNode) el.parentNode.removeChild(el);
   /* 次のお祝いが貯まっていたら続けて出す */
-  flushPendingLevelUps();
+  flushPendingCelebrations();
 }
-function levelUpWaitingForQuiz(){
+function celebrationWaitingForQuiz(){
   if(quizSession && quizSession.index < quizSession.questions.length) return true;
   if(cardSession && cardSession.index < cardSession.deck.length) return true;
   /* レベル判定は開始レベルを決めるまで（placeSession が消えるまで）待つ */
   if(placeSession) return true;
   return false;
 }
-function flushPendingLevelUps(){
-  if(!pendingLevelUps.length || levelUpWaitingForQuiz()) return;
+function flushPendingCelebrations(){
+  if(!pendingCelebrations.length || celebrationWaitingForQuiz()) return;
   if(document.getElementById("levelup-overlay") ||
      document.getElementById("atelier-overlay")) return;
-  var next = pendingLevelUps.shift();
+  var next = pendingCelebrations.shift();
   /* 結果画面・ホームを少し見せてから出す */
   window.setTimeout(function(){
     /* 待っている間に次のクイズを始めた／別のお祝いやデザイン画面が
        開いたときは、割り込まずに貯め直す */
-    if(levelUpWaitingForQuiz() ||
+    if(celebrationWaitingForQuiz() ||
        document.getElementById("levelup-overlay") ||
        document.getElementById("atelier-overlay")){
-      pendingLevelUps.unshift(next);
+      pendingCelebrations.unshift(next);
       return;
     }
-    showLevelUp(next.level, next.reward);
+    if(next.kind === "quote") showQuoteReward(next);
+    else showLevelUp(next.level);
   }, 350);
 }
-function queueLevelUp(level, reward){
-  pendingLevelUps.push({ level:level, reward:reward });
-  flushPendingLevelUps();
+function queueLevelUp(level){
+  pendingCelebrations.push({ kind:"level", level:level });
+  flushPendingCelebrations();
 }
-function showLevelUp(level, reward){
-  closeLevelUp();
-  /* ごほうびは名言か映画セリフのどちらか1つ（ランダム） */
-  var hasQuote = !!reward && reward.type === "quote" &&
-                 reward.index >= 0 && reward.index < QUOTES.length;
-  var quoteIdx = hasQuote ? reward.index : -1;
-  var quote = hasQuote ? QUOTES[quoteIdx] : null;
-  var hasMovie = !!reward && reward.type === "movie" &&
-                 reward.index >= 0 && reward.index < MOVIE_QUOTES.length;
-  var movie = hasMovie ? MOVIE_QUOTES[reward.index] : null;
-  var isDisplayed = hasQuote && displayedQuoteIndex() === quoteIdx;
+function queueQuoteReward(rewards, counted){
+  pendingCelebrations.push({ kind:"quote", rewards:rewards, counted:counted });
+  flushPendingCelebrations();
+}
+function focusCelebrationClose(overlay){
+  var closeBtn = overlay.querySelector("[data-lu='close']");
+  if(closeBtn){
+    /* 一番下のボタンへ普通にフォーカスすると、カードが下まで
+       スクロールして途中から見えてしまう。一番上から見せる */
+    try{ closeBtn.focus({ preventScroll:true }); }catch(e){ closeBtn.focus(); }
+  }
+  var card = overlay.querySelector(".levelup-card");
+  if(card) card.scrollTop = 0;
+}
+function showLevelUp(level){
+  closeCelebration();
   var overlay = document.createElement("div");
   overlay.id = "levelup-overlay";
   overlay.className = "levelup-overlay";
@@ -3310,36 +3445,23 @@ function showLevelUp(level, reward){
     filenameBase: "word-atelier-certificate-level" + level
   };
   var certShare = prepareCertificateShare(certOpts);
+  var quoteNote = nextQuoteInfo().complete
+    ? "👑 名言も映画セリフも歌詞も全部集めたよ！"
+    : "✨ 名言は、覚えた単語が25語増えるごとに貰えるよ";
   overlay.innerHTML = '<div class="pop-in levelup-card">'+
     '<span style="color:var(--star);display:inline-flex">'+icon("party","icon-lg")+"</span>"+
     '<p class="levelup-title">Level Up! ✨</p>'+
     atelierDesignPickerHtml(level, doorColorOf(me()))+
     '<div data-lu-cert>'+certPaperHtml(certOpts)+"</div>"+
     '<div style="margin-top:.7rem">'+certShareButtonHtml()+"</div>"+
-    (hasQuote
-      ? '<div class="quote-card" style="margin-top:.85rem;cursor:default">'+
-          '<p class="small xbold" style="opacity:.75">✨ 新しい名言をゲット！</p>'+
-          '<p class="quote-en" style="margin-top:.45rem">“'+esc(quote[0])+'”</p>'+
-          '<p class="quote-author">— '+esc(quote[2])+"</p></div>"
-      : hasMovie
-      ? '<div class="quote-card" style="margin-top:.85rem;cursor:default;text-align:left">'+
-          '<p class="small xbold" style="opacity:.75">🎬 映画セリフをゲット！</p>'+
-          '<p class="quote-en" style="margin-top:.45rem">“'+esc(movie[0])+'”</p>'+
-          '<p class="quote-author">— '+esc(movie[2])+"</p>"+
-          '<p class="quote-ja">'+esc(movie[1])+"</p></div>"
-      : '<p class="bold" style="margin-top:.85rem;line-height:1.8">👑 名言も映画セリフも全部集めたよ！</p>')+
+    '<p class="small bold dim" style="margin-top:.85rem;line-height:1.75">'+quoteNote+"</p>"+
     levelUpBackupHtml()+
     '<div style="display:flex;flex-direction:column;gap:.5rem;margin-top:.9rem">'+
-      (hasQuote
-        ? '<button type="button" class="btn btn-outline" data-lu="display"'+
-            (isDisplayed ? " disabled" : "")+">"+
-            (isDisplayed ? "トップに表示中 ✨" : "トップにこの名言を表示する")+"</button>"
-        : "")+
       '<button type="button" class="btn" data-lu="close" style="background:var(--btn-1)">やったー！つづける</button>'+
     "</div></div>";
   document.body.appendChild(overlay);
   overlay.addEventListener("click", function(ev){
-    if(ev.target === overlay){ closeLevelUp(); return; }
+    if(ev.target === overlay){ closeCelebration(); return; }
     var designBtn = ev.target.closest("[data-design-key]");
     if(designBtn){
       /* デザインを選んだら、賞状のお部屋と共有画像もそのデザインに */
@@ -3356,26 +3478,95 @@ function showLevelUp(level, reward){
     if(!btn || btn.disabled) return;
     var act = btn.getAttribute("data-lu");
     if(act === "close"){
-      closeLevelUp();
+      closeCelebration();
     }else if(act === "share-cert"){
       shareCertificate(certShare, btn, overlay);
     }else if(act === "backup"){
       copyBackupFromLevelUp(btn, overlay);
-    }else if(act === "display" && hasQuote){
+    }
+  });
+  focusCelebrationClose(overlay);
+}
+/* 覚えた単語が25語の区切りに届いたときの名言ゲットのお祝い。
+   旧方式からの移行でまとめて届いたときは、全部並べて見せる */
+function showQuoteReward(entry){
+  closeCelebration();
+  var rewards = entry.rewards || [];
+  var counted = typeof entry.counted === "number" ? entry.counted
+    : countedMasteredCount();
+  var info = nextQuoteInfo();
+  var first = rewards[0] || { type:"quote", index:0 };
+  var title = rewards.length > 1 ? "ごほうびゲット！✨"
+    : first.type === "movie" ? "映画セリフゲット！🎬"
+    : first.type === "song" ? "歌詞ゲット！🎵"
+    : "名言ゲット！✨";
+  var subtitle = rewards.length > 1
+    ? "覚えた単語"+counted.toLocaleString("ja-JP")+"語のごほうびに、"+
+      rewards.length+"個届いたよ✨"
+    : "覚えた単語が"+counted.toLocaleString("ja-JP")+"語になったよ🎉";
+  var cards = rewards.map(function(reward){
+    if(reward.type === "movie" && MOVIE_QUOTES[reward.index]){
+      var movie = MOVIE_QUOTES[reward.index];
+      return '<div class="quote-card" style="margin-top:.85rem;cursor:default;text-align:left">'+
+        '<p class="small xbold" style="opacity:.75">🎬 映画セリフをゲット！</p>'+
+        '<p class="quote-en" style="margin-top:.45rem">“'+esc(movie[0])+'”</p>'+
+        '<p class="quote-author">— '+esc(movie[2])+"</p>"+
+        '<p class="quote-ja">'+esc(movie[1])+"</p></div>";
+    }
+    if(reward.type === "song" && SONG_QUOTES[reward.index]){
+      var song = SONG_QUOTES[reward.index];
+      return '<div class="quote-card" style="margin-top:.85rem;cursor:default;text-align:left">'+
+        '<p class="small xbold" style="opacity:.75">🎵 歌の歌詞をゲット！</p>'+
+        '<p class="quote-en" style="margin-top:.45rem">“'+esc(song[0])+'”</p>'+
+        '<p class="quote-author">— '+esc(song[2])+" / "+esc(song[3])+"</p>"+
+        '<p class="quote-ja">'+esc(song[1])+"</p></div>";
+    }
+    var quote = QUOTES[reward.index] || QUOTES[0];
+    var isDisplayed = displayedQuoteIndex() === reward.index;
+    return '<div class="quote-card" style="margin-top:.85rem;cursor:default">'+
+      '<p class="small xbold" style="opacity:.75">✨ 新しい名言をゲット！</p>'+
+      '<p class="quote-en" style="margin-top:.45rem">“'+esc(quote[0])+'”</p>'+
+      '<p class="quote-author">— '+esc(quote[2])+"</p>"+
+      '<button type="button" class="btn btn-outline" data-lu="display"'+
+        ' data-index="'+reward.index+'" style="margin-top:.7rem"'+
+        (isDisplayed ? " disabled" : "")+">"+
+        (isDisplayed ? "トップに表示中 ✨" : "トップにこの名言を表示する")+"</button></div>";
+  }).join("");
+  var footer = info.complete
+    ? "👑 名言も映画セリフも歌詞も全部集めたよ！"
+    : "次の名言は、覚えた単語が"+info.nextAt.toLocaleString("ja-JP")+
+      "語になったら貰えるよ✨";
+  var overlay = document.createElement("div");
+  overlay.id = "levelup-overlay";
+  overlay.className = "levelup-overlay";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", title+" "+subtitle);
+  overlay.innerHTML = '<div class="pop-in levelup-card">'+
+    '<span style="color:var(--star);display:inline-flex">'+icon("party","icon-lg")+"</span>"+
+    '<p class="levelup-title">'+title+"</p>"+
+    '<p class="bold" style="margin-top:.45rem;line-height:1.75">'+subtitle+"</p>"+
+    cards+
+    '<p class="small bold dim" style="margin-top:.9rem;line-height:1.75">'+footer+"</p>"+
+    '<div style="display:flex;flex-direction:column;gap:.5rem;margin-top:.9rem">'+
+      '<button type="button" class="btn" data-lu="close" style="background:var(--btn-1)">やったー！つづける</button>'+
+    "</div></div>";
+  document.body.appendChild(overlay);
+  overlay.addEventListener("click", function(ev){
+    if(ev.target === overlay){ closeCelebration(); return; }
+    var btn = ev.target.closest("[data-lu]");
+    if(!btn || btn.disabled) return;
+    var act = btn.getAttribute("data-lu");
+    if(act === "close"){
+      closeCelebration();
+    }else if(act === "display"){
       var p = me();
-      if(p){ p.data.quoteIndex = quoteIdx; saveDB(); }
+      if(p){ p.data.quoteIndex = Number(btn.getAttribute("data-index")); saveDB(); }
       btn.disabled = true;
       btn.textContent = "トップに表示中 ✨";
     }
   });
-  var closeBtn = overlay.querySelector("[data-lu='close']");
-  if(closeBtn){
-    /* 一番下のボタンへ普通にフォーカスすると、カードが下まで
-       スクロールして途中から見えてしまう。一番上（Level Up!）から見せる */
-    try{ closeBtn.focus({ preventScroll:true }); }catch(e){ closeBtn.focus(); }
-  }
-  var card = overlay.querySelector(".levelup-card");
-  if(card) card.scrollTop = 0;
+  focusCelebrationClose(overlay);
 }
 
 /* ===== ドアのページ（その日最初に開いたときだけ） =====
@@ -3708,6 +3899,7 @@ function buildProgressText(){
   if(attempts > 0) lines.push("・正答率：" + Math.round(totalCorrect / attempts * 100) + "%");
   lines.push("・名言コレクション：" + normalOwned().length + " / " + QUOTES.length);
   lines.push("・映画セリフコレクション：" + movieOwned().length + " / " + MOVIE_QUOTES.length);
+  lines.push("・歌詞コレクション：" + songOwned().length + " / " + SONG_QUOTES.length);
   lines.push("一緒にがんばろう！");
   return lines.join("\n");
 }
@@ -4499,6 +4691,9 @@ function renderCategory(cat){
 
 function renderHome(){
   var p = me(); if(!p) return;
+  /* 覚えた単語数の分、まだ渡せていない名言があればここで渡す
+     （旧方式からの移行直後や、バックアップ復元のあとなど） */
+  checkQuoteRewards();
   lastCategory = null;
   var data = p.data;
   var per = perSetProgress();
@@ -4512,9 +4707,9 @@ function renderHome(){
   var nextSet = curIdx < WORD_SETS.length - 1 ? WORD_SETS[curIdx + 1] : null;
   var pt = myPt();
   var pLevel = ptLevel(pt);
-  /* 名言コレクションのバッヂは、名言と映画セリフを合わせて
+  /* 名言コレクションのバッヂは、名言・映画セリフ・歌詞を合わせて
      持っている数だけ（「／全部」は出さない） */
-  var ownedQuotes = normalOwned().length + movieOwned().length;
+  var ownedQuotes = normalOwned().length + movieOwned().length + songOwned().length;
   var learningDays = learningDayNumber();
   var dispQuote = QUOTES[displayedQuoteIndex()];
 
@@ -4700,7 +4895,7 @@ function renderHome(){
         : '<span class="menu-badge">おすすめ</span>')+
       "</button>"+
     '<button type="button" class="menu-btn" data-act="quotes" '+
-      'aria-label="名言コレクションを見る。名言と映画セリフを合わせて'+
+      'aria-label="名言コレクションを見る。名言・映画セリフ・歌詞を合わせて'+
         ownedQuotes+'個持っています">'+
       '<span class="menu-main"><span class="menu-icon" style="color:var(--star)">'+icon("sparkles")+
       '</span><span class="menu-label">名言コレクション</span></span>'+
@@ -4716,7 +4911,7 @@ function renderHome(){
 
   var resetHtml = homeState.confirmReset ?
     '<div class="pop-in card center" style="margin-top:2rem">'+
-      '<p class="small bold">記録を全部消しますか？<br><span class="dim">おぼえた単語・pt・名言と映画セリフのコレクションが最初からになります。</span></p>'+
+      '<p class="small bold">記録を全部消しますか？<br><span class="dim">おぼえた単語・pt・名言・映画セリフ・歌詞のコレクションが最初からになります。</span></p>'+
       '<div style="display:flex;justify-content:center;gap:.5rem;margin-top:.8rem">'+
         '<button type="button" class="pill-btn" data-act="reset-cancel">やめておく</button>'+
         '<button type="button" class="pill-btn" data-act="reset-do" style="background:var(--danger);color:#fff">消す</button>'+
@@ -5918,8 +6113,8 @@ function renderCards(){
           ';padding:.9rem .5rem">'+icon("check")+"おぼえた！</button></div>";
   }
   app.innerHTML = "<main>"+screenHead(deckTitle(s.setId, "cards"), color, s.index, s.deck.length)+body+"</main>";
-  /* 最後の1枚まで終わった結果画面で、貯めていた Level Up を出す */
-  if(done && s.deck.length) flushPendingLevelUps();
+  /* 最後の1枚まで終わった結果画面で、貯めていたお祝いを出す */
+  if(done && s.deck.length) flushPendingCelebrations();
 }
 function answerCard(ok){
   var s = cardSession; if(!s || s.answering) return;
@@ -6148,8 +6343,8 @@ function renderQuiz(){
     "</div>";
   }
   app.innerHTML = "<main>"+screenHead(deckTitle(s.setId, s.mode === "word" ? "quiz" : s.mode), color, s.index, s.questions.length)+body+"</main>";
-  /* 最後の問題まで終わった結果画面で、貯めていた Level Up を出す */
-  if(done && s.questions.length) flushPendingLevelUps();
+  /* 最後の問題まで終わった結果画面で、貯めていたお祝いを出す */
+  if(done && s.questions.length) flushPendingCelebrations();
 }
 /* 「？」ヒント：ボタンだけを絵文字アイコンに差し替える。
    画面全体を再描画しないので、選択肢や単語がフラッシュしたり動いたりしない。
@@ -7147,7 +7342,9 @@ function sentenceHeroHtml(q, color, picked, hideFlag){
    「オフィス」などのカテゴリや問題タイプ名は画面に表示しない。
    回答は通常の練習と同じく、正解・不正解・「わからない」にかかわらず
    1問ごとにスコア（pt）と今日のカウントに反映され、
-   100問の区切りでは Level Up（名言・映画セリフ・家具・賞状）も起きる。
+   100問の区切りでは Level Up（家具・賞状）も起きる。
+   名言は判定の正解で覚えた単語が増えた分だけ、開始レベル確定時に渡す
+   （スキップ分は数えない）。
    単語ごとの定着度やチェックは判定では動かさない
    （スキップ／戻しの扱いを今までどおりにするため） */
 var PLACE_STREAK = 4, PLACE_MISS_OK = 2, PLACE_MAX = 12;
@@ -7420,7 +7617,8 @@ function renderPlacement(){
    ミスと連続正解の回数は裏でだけ数え、画面には出さない */
 function answerPlacement(correct){
   var s = placeSession; if(!s) return;
-  /* レベル判定の回答もスコア（pt）とLevel Upに反映する */
+  /* レベル判定の回答もスコア（pt）とLevel Upに反映する。
+     名言の語数カウントは、開始レベル確定時にまとめて見る */
   var p = me(); if(p) addSolvedPoint(p);
   /* 次の問題では固定順で次のタイプへ進む（nextPlacement で切り替える） */
   s.lastCorrect = correct;
@@ -7556,8 +7754,9 @@ function confirmPlacementStart(){
   placeSession = null;
   homeState.advancedTo = null;
   renderHome(); scrollTop();
-  /* レベル判定の途中で Level Up していたら、ここでお祝いを出す */
-  flushPendingLevelUps();
+  /* レベル判定の途中で Level Up していたら、ここでお祝いを出す。
+     正解した単語で名言の区切りに届いた分も、ホーム表示で渡して出す */
+  flushPendingCelebrations();
 }
 
 /* ===== 単語帳 ===== */
@@ -7784,41 +7983,51 @@ function renderCalendar(){
     "</section></main>";
 }
 
-/* ===== コレクション（All／名言／映画セリフ） =====
+/* ===== コレクション（All／名言／映画セリフ／歌詞） =====
    タイトルはどのタブでも共通で「名言コレクション」。
    開いたときはデフォルトでAllタブが選ばれていて、
-   名言と映画セリフを両方まとめて見る。
-   Level Upのたびに、名言か映画セリフのどちらか1つが
-   ランダムで貰える。名言はトップ表示を選べる。 */
+   名言・映画セリフ・歌詞を全部まとめて見る。
+   覚えた単語（スキップ分を除く）が25語増えるごとに、
+   どれか1つがランダムで貰える。名言はトップ表示を選べる。 */
 function renderQuotes(tab){
   var p = me(); if(!p) return;
-  var activeTab = (tab === "movie" || tab === "quote") ? tab : "all";
+  var activeTab = (tab === "movie" || tab === "quote" || tab === "song")
+    ? tab : "all";
   var isMovie = activeTab === "movie";
+  var isSong = activeTab === "song";
   var isAll = activeTab === "all";
   var pt = myPt();
   var level = ptLevel(pt);
   var normal = normalOwned();
   var unlocked = normal.length;
   var owned = movieOwned();
-  var totalOwned = unlocked + owned.length;
-  var totalAll = QUOTES.length + MOVIE_QUOTES.length;
-  var toNext = 100 - (pt % 100);
-  var bothRemain = unlocked < QUOTES.length && owned.length < MOVIE_QUOTES.length;
-  var bothComplete = unlocked >= QUOTES.length && owned.length >= MOVIE_QUOTES.length;
-  var rewardText = bothComplete
-    ? "名言も映画セリフも全部集めたよ 👑"
-    : bothRemain
-      ? "Level Upのたびに、名言か映画セリフのどちらかがランダムで1つ貰えるよ 🎲"
-      : "Level Upのたびに1つ貰えるよ ✨";
+  var song = songOwned();
+  var totalOwned = unlocked + owned.length + song.length;
+  var totalAll = quoteTotalCount();
+  var info = nextQuoteInfo();
+  var remainTypes = (unlocked < QUOTES.length ? 1 : 0) +
+                    (owned.length < MOVIE_QUOTES.length ? 1 : 0) +
+                    (song.length < SONG_QUOTES.length ? 1 : 0);
+  var rewardText = info.complete
+    ? "名言も映画セリフも歌詞も全部集めたよ 👑"
+    : remainTypes > 1
+      ? "覚えた単語が25語増えるごとに、名言・映画セリフ・歌詞のどれかがランダムで1つ貰えるよ 🎲"
+      : "覚えた単語が25語増えるごとに1つ貰えるよ ✨";
+  /* 次の名言までの進み具合（25語の区切りの中での割合） */
+  var wordPct = info.complete ? 100
+    : Math.max(0, Math.min(100,
+        (info.counted - (info.nextAt - QUOTE_WORD_STEP)) / QUOTE_WORD_STEP * 100));
 
   /* タブはリストのすぐ上。選んだタブが下のパネルにつながる */
   var tabs = '<div class="book-tabs collection-tabs" role="tablist" aria-label="コレクションの切り替え">'+
     '<button type="button" class="book-tab" role="tab" data-act="quotes-tab" data-tab="all"'+
-      ' aria-selected="'+isAll+'" aria-pressed="'+isAll+'">All '+totalOwned+" / "+totalAll+"</button>"+
+      ' aria-selected="'+isAll+'" aria-pressed="'+isAll+'">All '+totalOwned+"/"+totalAll+"</button>"+
     '<button type="button" class="book-tab" role="tab" data-act="quotes-tab" data-tab="quote"'+
-      ' aria-selected="'+(activeTab === "quote")+'" aria-pressed="'+(activeTab === "quote")+'">✨ 名言 '+unlocked+" / "+QUOTES.length+"</button>"+
+      ' aria-selected="'+(activeTab === "quote")+'" aria-pressed="'+(activeTab === "quote")+'">✨ 名言 '+unlocked+"/"+QUOTES.length+"</button>"+
     '<button type="button" class="book-tab" role="tab" data-act="quotes-tab" data-tab="movie"'+
-      ' aria-selected="'+isMovie+'" aria-pressed="'+isMovie+'">🎬 映画セリフ '+owned.length+" / "+MOVIE_QUOTES.length+"</button>"+
+      ' aria-selected="'+isMovie+'" aria-pressed="'+isMovie+'">🎬 映画セリフ '+owned.length+"/"+MOVIE_QUOTES.length+"</button>"+
+    '<button type="button" class="book-tab" role="tab" data-act="quotes-tab" data-tab="song"'+
+      ' aria-selected="'+isSong+'" aria-pressed="'+isSong+'">🎵 歌詞 '+song.length+"/"+SONG_QUOTES.length+"</button>"+
     "</div>";
 
   var dispIdx = displayedQuoteIndex();
@@ -7849,6 +8058,15 @@ function renderQuotes(tab){
       '<p class="quote-ja">'+esc(m[1])+"</p>"+
     "</section>";
   }
+  function songItem(idx){
+    var g = SONG_QUOTES[idx];
+    return '<section class="card quote-item">'+
+      '<p class="movie-title"><span aria-hidden="true">🎵</span>'+esc(g[2])+
+        '<span class="movie-en">'+esc(g[3])+"</span></p>"+
+      '<p class="quote-en" style="margin-top:.5rem">“'+esc(g[0])+'”</p>'+
+      '<p class="quote-ja">'+esc(g[1])+"</p>"+
+    "</section>";
+  }
   function quoteItems(){
     var html = "";
     for(var n = normal.length - 1; n >= 0; n--) html += quoteItem(normal[n]);
@@ -7859,12 +8077,17 @@ function renderQuotes(tab){
     for(var k = owned.length - 1; k >= 0; k--) html += movieItem(owned[k]);
     return html;
   }
+  function songItems(){
+    var html = "";
+    for(var k = song.length - 1; k >= 0; k--) html += songItem(song[k]);
+    return html;
+  }
   function lockedBox(remainText){
     return '<div class="quote-locked">'+
       '<span style="display:inline-flex;vertical-align:-.2em;margin-right:.35rem">'+icon("lock","icon-sm")+"</span>"+
       remainText+"<br>"+
       '<span class="small">'+rewardText+"<br>"+
-      "次のLevelまであと"+toNext+"問だよ ✨</span></div>";
+      "次の名言まであと"+info.toNext+"語だよ ✨</span></div>";
   }
 
   var items = "";
@@ -7880,13 +8103,19 @@ function renderQuotes(tab){
           '<span class="small bold dim">'+owned.length+" / "+MOVIE_QUOTES.length+"</span></h2>"+
         movieItems();
     }
-    if(bothComplete){
-      lockedHtml = '<div class="quote-locked">👑 名言も映画セリフもコンプリート！<br>'+
+    if(song.length){
+      items += '<h2 class="collection-group-title">🎵 歌詞'+
+          '<span class="small bold dim">'+song.length+" / "+SONG_QUOTES.length+"</span></h2>"+
+        songItems();
+    }
+    if(info.complete){
+      lockedHtml = '<div class="quote-locked">👑 名言も映画セリフも歌詞もコンプリート！<br>'+
         '<span class="small">全部で'+totalAll+"こ集めたよ</span></div>";
     }else{
       var remainParts = [];
       if(unlocked < QUOTES.length) remainParts.push("名言があと"+(QUOTES.length - unlocked)+"こ");
       if(owned.length < MOVIE_QUOTES.length) remainParts.push("セリフがあと"+(MOVIE_QUOTES.length - owned.length)+"こ");
+      if(song.length < SONG_QUOTES.length) remainParts.push("歌詞があと"+(SONG_QUOTES.length - song.length)+"こ");
       lockedHtml = lockedBox("まだ見ぬ"+remainParts.join("・")+"…");
     }
   }else if(isMovie){
@@ -7896,6 +8125,13 @@ function renderQuotes(tab){
       ? lockedBox("まだ見ぬセリフがあと"+(MOVIE_QUOTES.length - owned.length)+"こ…")
       : '<div class="quote-locked">👑 映画セリフコンプリート！<br>'+
           '<span class="small">全部で'+MOVIE_QUOTES.length+"このセリフを集めたよ</span></div>";
+  }else if(isSong){
+    statsLine = "歌詞 "+song.length+" / "+SONG_QUOTES.length;
+    items = songItems();
+    lockedHtml = song.length < SONG_QUOTES.length
+      ? lockedBox("まだ見ぬ歌詞があと"+(SONG_QUOTES.length - song.length)+"こ…")
+      : '<div class="quote-locked">👑 歌詞コンプリート！<br>'+
+          '<span class="small">全部で'+SONG_QUOTES.length+"この歌詞を集めたよ</span></div>";
   }else{
     statsLine = "名言 "+unlocked+" / "+QUOTES.length;
     items = quoteItems();
@@ -7910,18 +8146,21 @@ function renderQuotes(tab){
       icon("arrowLeft")+'</button><h1 style="font-size:1.15rem;margin:0;display:flex;align-items:center;gap:.45rem">'+
       '<span style="color:var(--star);display:inline-flex">'+icon("sparkles")+"</span>"+
       "名言コレクション</h1></div>"+
-    /* 上のLevelと解説は枠なしで置く */
+    /* 上のLevelと解説は枠なしで置く。バーは次の名言までの語数 */
     '<section style="margin-top:1.1rem;padding:0 .25rem">'+
       '<p class="level-line" style="margin-top:0">'+
         '<span style="color:var(--star);display:inline-flex">'+icon("trophy","icon-sm")+"</span>"+
         "<span>Level "+level+"</span>"+
         '<span class="dim">・ '+pt.toLocaleString("ja-JP")+"pt ・ "+statsLine+"</span></p>"+
-      '<div class="progress-track" style="margin-top:.8rem" role="img" aria-label="次のLevelまであと'+toNext+'問">'+
-        '<div class="progress-fill" style="width:'+(pt % 100)+'%;background:linear-gradient(90deg,#f2b84b,#ff8fab)"></div></div>'+
+      '<div class="progress-track" style="margin-top:.8rem" role="img" aria-label="'+
+        (info.complete ? "名言を全部集めました"
+          : "次の名言まであと"+info.toNext+"語")+'">'+
+        '<div class="progress-fill" style="width:'+wordPct+'%;background:linear-gradient(90deg,#f2b84b,#ff8fab)"></div></div>'+
       '<p class="center small bold dim" style="margin-top:.55rem;line-height:1.75">'+
-        (bothComplete
+        (info.complete
           ? rewardText
-          : "次のLevelまであと"+toNext+"問。"+rewardText)+"</p>"+
+          : "次の名言まであと"+info.toNext+"語（今"+info.counted+"語）。"+rewardText+
+            "<br>レベル判定のスキップで覚えた扱いの単語は数えないよ")+"</p>"+
     "</section>"+
     tabs+
     '<div class="collection-panel">'+items + lockedHtml+"</div>"+
@@ -8176,10 +8415,10 @@ app.addEventListener("click", function(ev){
     case "setup": renderSetup(); scrollTop(); break;
     case "category":
       /* 練習の途中から戻ってきたら、その練習はここで終わり。
-         貯めていた Level Up のお祝いもここで出す */
+         貯めていたお祝いもここで出す */
       cardSession = quizSession = null;
       renderCategory(btn.getAttribute("data-cat")); scrollTop();
-      flushPendingLevelUps(); break;
+      flushPendingCelebrations(); break;
     case "recommend": startRecommendation(); break;
     case "practice-scope":
       setPracticeScope(btn.getAttribute("data-scope"));
@@ -8232,8 +8471,8 @@ app.addEventListener("click", function(ev){
       homeState.shareText = null;
       clearShareImage();
       renderHome(); scrollTop();
-      /* クイズを途中でやめて戻ったときも、Level Up のお祝いを出す */
-      flushPendingLevelUps(); break;
+      /* クイズを途中でやめて戻ったときも、お祝いを出す */
+      flushPendingCelebrations(); break;
     case "cards": startCards(btn.getAttribute("data-set")); break;
     case "quiz": startQuiz(btn.getAttribute("data-set")); break;
     case "sentence":
