@@ -118,6 +118,57 @@
     box-shadow:inset 0 -4px 8px rgba(0,0,0,.12),inset 0 0 0 2px rgba(110,110,130,.28)}
   .color-dot[aria-pressed="true"]{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--dim);transform:scale(1.1)}
 
+  /* クリスマス仕様（毎年12月1日〜25日。26日から通常に戻る）。
+     飾りは常に出力しておいて、期間外は html のクラスで隠す
+     （日付が変わった瞬間に、開いたままの画面でも切り替わる）。
+     ミニアトリエの飾りだけは共有・賞状の画像にも入るので、
+     画像に期間外の飾りが残らないよう JS 側でも出し分ける */
+  html:not(.is-christmas) .christmas-decor{display:none !important}
+  /* 雪：ドアページ・ホーム・初回設定だけに降らせる（クイズ中は降らせない） */
+  .christmas-snow{position:fixed;inset:0;z-index:45;overflow:hidden;
+    pointer-events:none;display:none}
+  html.is-christmas:has(.door-page) .christmas-snow,
+  html.is-christmas:has(.home-title) .christmas-snow,
+  html.is-christmas:has(.setup-door) .christmas-snow{display:block}
+  .snowflake{position:absolute;top:-4vh;border-radius:999px;background:#ffffff;
+    box-shadow:0 0 6px rgba(140,190,230,.85);
+    animation:snow-fall linear infinite;will-change:transform}
+  .snowflake.flake-star{border-radius:0;box-shadow:none;
+    clip-path:polygon(50% 0,65% 35%,100% 50%,65% 65%,50% 100%,35% 65%,0 50%,35% 35%)}
+  @keyframes snow-fall{
+    from{transform:translate3d(0,-4vh,0)}
+    to{transform:translate3d(var(--drift,2rem),108vh,0)}}
+  /* ドアの飾り：リースはドアと一緒に開き、ツリーと雪は外に残る */
+  .door-wreath{position:absolute;left:50%;top:11%;width:48%;
+    transform:translateX(-50%);pointer-events:none;
+    filter:drop-shadow(0 3px 5px rgba(60,40,90,.28))}
+  .door-wreath svg,.door-tree svg,.door-snowcap svg,.avatar-wreath svg,
+  .christmas-lights svg,.christmas-hat svg,.title-holly svg,
+  .christmas-greeting svg{display:block;width:100%;height:auto}
+  .door-tree{position:absolute;bottom:.3rem;width:36%;pointer-events:none;
+    filter:drop-shadow(0 4px 6px rgba(60,40,90,.20))}
+  .door-tree.left{left:-31%}
+  .door-tree.right{right:-31%;transform:scaleX(-1)}
+  .door-snowcap{position:absolute;left:6%;right:6%;top:-.55rem;
+    pointer-events:none;filter:drop-shadow(0 2px 3px rgba(140,190,230,.55))}
+  .christmas-greeting{display:flex;align-items:center;justify-content:center;
+    gap:.45rem;margin-top:.55rem;font-size:.92rem;font-weight:800;
+    letter-spacing:.14em;color:#c94f63}
+  .christmas-greeting svg{width:1.35rem}
+  .title-holly{display:inline-block;width:.62em;margin-left:.18em;
+    vertical-align:-.08em}
+  /* ホームの飾り：小さいドアのリース、進捗カードのライト、メダルのサンタ帽 */
+  .avatar-wreath{position:absolute;left:50%;top:13%;width:76%;
+    transform:translateX(-50%);pointer-events:none;z-index:1}
+  .progress-card{position:relative}
+  .christmas-lights{position:absolute;left:.7rem;right:.7rem;top:-.55rem;
+    pointer-events:none;z-index:1}
+  .bulb{animation:bulb-twinkle 1.6s ease-in-out infinite alternate}
+  @keyframes bulb-twinkle{from{opacity:.45}to{opacity:1}}
+  .christmas-hat{position:absolute;top:-.9rem;right:-.55rem;width:2.05rem;
+    transform:rotate(14deg);pointer-events:none;z-index:2;
+    filter:drop-shadow(0 3px 4px rgba(60,40,90,.25))}
+
   /* home */
   /* ホームの並びは 名言→虹の線→タイトル→お部屋の名前→進捗カード。
      ミニアトリエは進捗カードの中、数字の右に少し横長で小さめに置く。
@@ -935,8 +986,9 @@
     padding:.6rem 1rem}
   @media (prefers-reduced-motion: reduce){
     .door-panel.opening,.door-panel.closing,.door-panel.knocking,.pop-in,.result-sparkle-inner,.atelier-new,
-    .door-exit-overlay,.door-exit-stage,.door-exit-stage::before,.door-glow,.review-sparkle{animation:none}
-    .burst-star{display:none}
+    .door-exit-overlay,.door-exit-stage,.door-exit-stage::before,.door-glow,.review-sparkle,
+    .bulb{animation:none}
+    .burst-star,.christmas-snow{display:none !important}
   .title-sparkle-star{animation-name:title-sparkle-fade}
     body,.card{transition:none}
     .flip-inner,.progress-fill,.rainbow .fill,.level-ring-fill{transition:none}
@@ -1109,6 +1161,18 @@ function effectiveDayKey(when){
   var d = when ? new Date(when) : new Date();
   d.setHours(d.getHours() - 7);
   return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+}
+/* クリスマス仕様の期間：毎年12月1日〜25日。26日から通常に戻る
+   （学習日の朝7時切り替えとは別に、カレンダーの日付で切り替える） */
+function isChristmasSeason(when){
+  var d = when ? new Date(when) : new Date();
+  return d.getMonth() === 11 && d.getDate() <= 25;
+}
+/* html にクラスを付け外しして飾りの表示を切り替える。
+   開いたまま日付が変わっても切り替わるよう、定期的に呼び直す */
+function applyChristmasClass(){
+  document.documentElement.classList.toggle("is-christmas",
+                                            isChristmasSeason());
 }
 /* 日キー（"2026-12-12"）を日数に直す。壊れた値は null */
 function dayKeyToNumber(key){
@@ -2073,6 +2137,201 @@ function atelierHeart(cx, cy, s, color){
     " C"+(cx + s * .72)+" "+(cy - s * .85)+" "+(cx + s * 1.15)+" "+(cy + s * .1)+
     " "+cx+" "+(cy + s * .85)+'Z" fill="'+color+'"/>';
 }
+/* ===== クリスマスの飾り（12月1日〜25日だけ） =====
+   ドア・ホーム・ミニアトリエに、平たい形だけの可愛い飾りを付ける。
+   色はお部屋のパステルに合わせて、緑・赤・金・ピンク・水色 */
+var CHRISTMAS_BULB_COLORS = ["#e05260", "#ffc93c", "#ff8fab", "#6ec6ff", "#57b87e"];
+function christmasWreathInner(){
+  var berries = [[50,14],[71,23],[84,44],[73,68],[27,68],[16,44],[29,23]];
+  var lights = [[61,17,"#ffc93c"],[80,33,"#ff8fab"],[80,57,"#6ec6ff"],
+                [20,57,"#ffc93c"],[20,33,"#ff8fab"],[39,17,"#6ec6ff"]];
+  var s = '<circle cx="50" cy="48" r="34" fill="none" stroke="#2f8f5f" '+
+      'stroke-width="15"/>' +
+    '<circle cx="50" cy="48" r="34" fill="none" stroke="#57b87e" '+
+      'stroke-width="15" stroke-dasharray="3 11" opacity=".75"/>';
+  berries.forEach(function(p){
+    s += '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4.2" fill="#e05260"/>' +
+      '<circle cx="'+(p[0] - 1.4)+'" cy="'+(p[1] - 1.4)+
+      '" r="1.3" fill="#ffffff" opacity=".85"/>';
+  });
+  lights.forEach(function(p, i){
+    s += '<circle class="bulb" cx="'+p[0]+'" cy="'+p[1]+'" r="3" fill="'+p[2]+
+      '" style="animation-delay:'+(i * 0.27)+'s"/>';
+  });
+  return s +
+    '<polygon points="50,86 33,75 35,95" fill="#e05260"/>' +
+    '<polygon points="50,86 67,75 65,95" fill="#e05260"/>' +
+    '<circle cx="50" cy="86" r="5.5" fill="#c94f63"/>';
+}
+function christmasWreathSvg(){
+  return '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">' +
+    christmasWreathInner() + "</svg>";
+}
+function christmasTreeSvg(){
+  return '<svg viewBox="0 0 80 112" aria-hidden="true" focusable="false">' +
+    '<ellipse cx="40" cy="106" rx="31" ry="6" fill="#ffffff" opacity=".95"/>' +
+    '<rect x="35" y="88" width="10" height="14" rx="2" fill="#a1764f"/>' +
+    '<polygon points="40,52 10,92 70,92" fill="#2b8455"/>' +
+    '<polygon points="40,34 16,68 64,68" fill="#35a06a"/>' +
+    '<polygon points="40,16 22,48 58,48" fill="#2f8f5f"/>' +
+    '<ellipse cx="29" cy="47" rx="7" ry="2.6" fill="#ffffff" opacity=".9"/>' +
+    '<ellipse cx="51" cy="67" rx="7" ry="2.6" fill="#ffffff" opacity=".9"/>' +
+    '<path d="M25 43 Q40 53 55 43" fill="none" stroke="#ffd166" '+
+      'stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 6"/>' +
+    '<path d="M20 63 Q40 74 60 63" fill="none" stroke="#ffd166" '+
+      'stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 6"/>' +
+    '<path d="M16 86 Q40 97 64 86" fill="none" stroke="#ffd166" '+
+      'stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 6"/>' +
+    '<circle cx="34" cy="38" r="3.4" fill="#e05260"/>' +
+    '<circle cx="47" cy="42" r="3.4" fill="#6ec6ff"/>' +
+    '<circle cx="29" cy="58" r="3.6" fill="#ffc93c"/>' +
+    '<circle cx="52" cy="59" r="3.6" fill="#ff8fab"/>' +
+    '<circle cx="24" cy="80" r="3.8" fill="#6ec6ff"/>' +
+    '<circle cx="42" cy="82" r="3.8" fill="#e05260"/>' +
+    '<circle cx="58" cy="79" r="3.8" fill="#ffc93c"/>' +
+    atelierSparkle(40, 12, 9, "#ffc93c") +
+    '<rect x="7" y="94" width="16" height="12" rx="2" fill="#ff8fab"/>' +
+    '<path d="M15 94 L15 106 M7 100 L23 100" stroke="#ffffff" stroke-width="2.5"/>' +
+    '<rect x="57" y="96" width="15" height="10" rx="2" fill="#6ec6ff"/>' +
+    '<path d="M64.5 96 L64.5 106 M57 101 L72 101" stroke="#ffffff" stroke-width="2.5"/>' +
+    "</svg>";
+}
+function christmasHollySvg(){
+  return '<svg viewBox="0 0 44 30" aria-hidden="true" focusable="false">' +
+    '<polygon points="22,1 27,13 22,20 17,13" fill="#2f8f5f"/>' +
+    '<polygon points="5,7 17,12 19,21 8,20" fill="#35a06a"/>' +
+    '<polygon points="39,7 27,12 25,21 36,20" fill="#2b8455"/>' +
+    '<circle cx="22" cy="20" r="4.6" fill="#e05260"/>' +
+    '<circle cx="15.5" cy="24" r="3.8" fill="#e05260"/>' +
+    '<circle cx="28.5" cy="24" r="3.8" fill="#c94f63"/>' +
+    '<circle cx="20.6" cy="18.6" r="1.4" fill="#ffffff" opacity=".85"/>' +
+    "</svg>";
+}
+function christmasSnowcapSvg(){
+  return '<svg viewBox="0 0 120 16" aria-hidden="true" focusable="false">' +
+    '<ellipse cx="26" cy="11" rx="25" ry="6" fill="#ffffff"/>' +
+    '<ellipse cx="60" cy="8" rx="32" ry="8" fill="#ffffff"/>' +
+    '<ellipse cx="94" cy="11" rx="25" ry="6" fill="#ffffff"/>' +
+    atelierSparkle(44, 6, 4, "#a8dcff") +
+    atelierSparkle(78, 5, 3.4, "#ffd9ec") +
+    "</svg>";
+}
+function christmasHatSvg(){
+  return '<svg viewBox="0 0 60 48" aria-hidden="true" focusable="false">' +
+    '<path d="M7 40 C10 18 27 6 45 8 C38 14 38 22 42 28 L46 40 Z" '+
+      'fill="#e05260"/>' +
+    '<circle cx="47" cy="9" r="7" fill="#ffffff"/>' +
+    '<rect x="4" y="37" width="47" height="9" rx="4.5" fill="#ffffff"/>' +
+    "</svg>";
+}
+/* 進捗カードの上に掛けるライトのガーランド */
+function christmasLightsSvg(){
+  var bulbs = [[18,5],[48,8],[80,10],[112,9],[144,7],
+               [176,7],[208,9],[240,10],[272,8],[302,5]];
+  var s = '<svg viewBox="0 0 320 16" aria-hidden="true" focusable="false">' +
+    '<path d="M2 2 Q80 13 160 6 Q240 13 318 2" fill="none" '+
+      'stroke="#2f8f5f" stroke-width="2" opacity=".8"/>';
+  bulbs.forEach(function(p, i){
+    s += '<line x1="'+p[0]+'" y1="'+(p[1] - 2)+'" x2="'+p[0]+'" y2="'+
+        (p[1] + 1)+'" stroke="#2f8f5f" stroke-width="1.6"/>' +
+      '<circle class="bulb" cx="'+p[0]+'" cy="'+(p[1] + 4)+'" r="3.2" fill="'+
+        CHRISTMAS_BULB_COLORS[i % CHRISTMAS_BULB_COLORS.length]+
+        '" style="animation-delay:'+(i * 0.19)+'s"/>';
+  });
+  return s + "</svg>";
+}
+/* 降る雪（ドアページ・ホーム・初回設定だけ。CSS で出し分ける）。
+   位置と速さは決まった並びにして、開き直しても同じ雪にする */
+function christmasSnowHtml(){
+  var flakes = "";
+  for(var i = 0; i < 30; i++){
+    var star = i % 5 === 0;
+    var size = star ? 9 : 4 + (i % 3) * 2;
+    flakes += '<span class="snowflake'+(star ? " flake-star" : "")+
+      '" style="left:'+((i * 37 + 13) % 100)+"%;width:"+size+"px;height:"+size+
+      "px;opacity:"+(0.45 + (i % 4) * 0.14).toFixed(2)+
+      ";--drift:"+(((i % 5) - 2) * 1.6).toFixed(1)+"rem"+
+      ";animation-duration:"+(9 + (i % 7) * 1.7).toFixed(1)+"s"+
+      ";animation-delay:"+(-((i * 1.37) % 12)).toFixed(2)+'s"></span>';
+  }
+  return '<div class="christmas-snow" aria-hidden="true">'+flakes+"</div>";
+}
+/* ミニアトリエの飾り。壁側（家具の後ろ）と手前（家具の前）に分ける。
+   左端にツリー、窓にリース、天井際にライト、床に雪とプレゼント。
+   バルコニーがあるときは、手すりのライトと夜空の雪も足す */
+function christmasAtelierDecor(hasBalcony){
+  var bulbXs = [20, 55, 90, 125, 160, 195, 230, 265, 300];
+  var bulbYs = [15, 20, 21, 19, 17, 19, 21, 20, 15];
+  var back = '<path d="M-6 10 Q80 28 160 16 Q240 28 326 10" fill="none" '+
+      'stroke="#2f8f5f" stroke-width="2" opacity=".75"/>';
+  bulbXs.forEach(function(x, i){
+    back += '<circle class="bulb" cx="'+x+'" cy="'+bulbYs[i]+'" r="3" fill="'+
+      CHRISTMAS_BULB_COLORS[i % CHRISTMAS_BULB_COLORS.length]+
+      '" style="animation-delay:'+(i * 0.23)+'s"/>';
+  });
+  [[18,38,2.4],[112,28,2],[214,26,2.4],[302,36,2],[66,98,2],[288,98,2.2]]
+    .forEach(function(p){
+      back += '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+p[2]+
+        '" fill="#ffffff" opacity=".85"/>';
+    });
+  back += '<g opacity=".9">'+atelierSparkle(96, 54, 5, "#ffffff")+
+    atelierSparkle(228, 82, 4.5, "#ffffff")+"</g>";
+  /* 窓（Lv.8〜）の真ん中にリース。窓がまだ無いお部屋では壁に掛ける */
+  back += '<g transform="translate(140 44) scale(.52) translate(-50 -50)">'+
+    christmasWreathInner()+"</g>";
+  if(hasBalcony){
+    back += '<path d="M324 110 Q400 124 476 110" fill="none" '+
+        'stroke="#57b87e" stroke-width="2" opacity=".85"/>' +
+      '<line x1="326" y1="115" x2="474" y2="115" stroke="#ffffff" '+
+        'stroke-width="5" stroke-linecap="round" opacity=".9"/>';
+    [340, 370, 400, 430, 460].forEach(function(x, i){
+      back += '<circle class="bulb" cx="'+x+'" cy="'+(114 + (i % 2) * 3)+
+        '" r="3" fill="'+
+        CHRISTMAS_BULB_COLORS[(i + 2) % CHRISTMAS_BULB_COLORS.length]+
+        '" style="animation-delay:'+(i * 0.31)+'s"/>';
+    });
+    [[344,30],[386,18],[428,34],[462,22],[360,64],[448,70],[404,52]]
+      .forEach(function(p){
+        back += '<circle cx="'+p[0]+'" cy="'+p[1]+
+          '" r="2.2" fill="#ffffff" opacity=".9"/>';
+      });
+  }
+  var front = '<ellipse cx="26" cy="176" rx="30" ry="7" fill="#ffffff" opacity=".95"/>' +
+    '<rect x="21" y="142" width="10" height="14" rx="2" fill="#a1764f"/>' +
+    '<polygon points="26,104 1,144 51,144" fill="#2b8455"/>' +
+    '<polygon points="26,84 6,118 46,118" fill="#35a06a"/>' +
+    '<polygon points="26,64 11,94 41,94" fill="#2f8f5f"/>' +
+    '<ellipse cx="18" cy="93" rx="6" ry="2.4" fill="#ffffff" opacity=".9"/>' +
+    '<ellipse cx="35" cy="117" rx="6" ry="2.4" fill="#ffffff" opacity=".9"/>' +
+    '<path d="M14 90 Q26 98 38 90" fill="none" stroke="#ffd166" '+
+      'stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 5.5"/>' +
+    '<path d="M10 112 Q26 121 42 112" fill="none" stroke="#ffd166" '+
+      'stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 5.5"/>' +
+    '<path d="M6 137 Q26 147 46 137" fill="none" stroke="#ffd166" '+
+      'stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 5.5"/>' +
+    '<circle cx="21" cy="80" r="3" fill="#e05260"/>' +
+    '<circle cx="32" cy="85" r="3" fill="#6ec6ff"/>' +
+    '<circle cx="16" cy="103" r="3.2" fill="#ffc93c"/>' +
+    '<circle cx="37" cy="104" r="3.2" fill="#ff8fab"/>' +
+    '<circle cx="12" cy="128" r="3.4" fill="#6ec6ff"/>' +
+    '<circle cx="27" cy="131" r="3.4" fill="#e05260"/>' +
+    '<circle cx="41" cy="127" r="3.4" fill="#ffc93c"/>' +
+    atelierSparkle(26, 57, 8, "#ffc93c") +
+    '<rect x="15" y="154" width="22" height="13" rx="3" fill="#e05260"/>' +
+    '<rect x="15" y="158" width="22" height="3.5" fill="#ffffff" opacity=".9"/>' +
+    '<rect x="1" y="158" width="15" height="12" rx="2" fill="#ff8fab"/>' +
+    '<path d="M8.5 158 L8.5 170 M1 164 L16 164" stroke="#ffffff" stroke-width="2.4"/>' +
+    '<rect x="38" y="160" width="14" height="11" rx="2" fill="#6ec6ff"/>' +
+    '<path d="M45 160 L45 171 M38 165.5 L52 165.5" stroke="#ffffff" stroke-width="2.4"/>' +
+    '<path d="M47 152 L47 135 Q47 127 54 129" fill="none" stroke="#e05260" '+
+      'stroke-width="5" stroke-linecap="round"/>' +
+    '<path d="M47 152 L47 135 Q47 127 54 129" fill="none" stroke="#ffffff" '+
+      'stroke-width="5" stroke-linecap="round" stroke-dasharray="3.5 5.5" opacity=".9"/>';
+  return {
+    back: '<g class="christmas-decor">'+back+"</g>",
+    front: '<g class="christmas-decor">'+front+"</g>"
+  };
+}
 var ATELIER_ITEMS = [
   { level:1, name:"イス", z:5, dx:28, crop:[110,82,100,102], variants:[
     { name:"小さなイス", svg:function(c){ return ''+
@@ -2778,6 +3037,7 @@ function miniAtelierSvg(level, color, highlightLevel, wide, overrides){
   var sceneTransform = wide ? ' transform="translate(0 6) scale(1 0.865) translate(0 -6)"' : "";
   var c = normalizeDoorColor(color || "#8ecfff");
   var clipId = "atelier-clip-" + (++atelierSvgSeq);
+  var christmas = isChristmasSeason() ? christmasAtelierDecor(hasBalcony) : null;
   function variantOf(key){
     if(overrides && Object.prototype.hasOwnProperty.call(overrides, key)){
       return overrides[key];
@@ -2829,7 +3089,11 @@ function miniAtelierSvg(level, color, highlightLevel, wide, overrides){
     '<rect x="-20" y="132" width="'+(hasBalcony ? 340 : 360)+
       '" height="70" fill="'+c+'" opacity=".20"/>'+
     (hasBalcony ? balconyBaseSvg(clipId) : "")+
+    /* クリスマスの飾りは期間中だけ入れる（共有・賞状の画像にも
+       そのまま入り、期間外の画像には残らない） */
+    (christmas ? christmas.back : "")+
     body + sparkles +
+    (christmas ? christmas.front : "")+
     "</g></g></svg>";
 }
 /* デザインえらびのプレビュー。家具だけを大きく見せる（キラキラはお部屋ごと） */
@@ -3585,13 +3849,23 @@ function showQuoteReward(entry){
 function doorVisual(color, opening, knocking, large){
   /* opening: true で開く動き（お部屋に入るとき。中が黄色く光る）、
      "closing" で閉まる動き（外に出るとき） */
+  /* クリスマスの飾り（期間外は CSS で隠れる）：リースはドアと一緒に
+     開き、両脇のツリーとアーチの雪は外に残る */
   return '<div class="door-wrap'+(large ? " large" : "")+'">'+
     (opening === true ? '<span class="door-glow" aria-hidden="true"></span>' : "")+
+    '<span class="christmas-decor door-tree left" aria-hidden="true">'+
+      christmasTreeSvg()+"</span>"+
+    '<span class="christmas-decor door-tree right" aria-hidden="true">'+
+      christmasTreeSvg()+"</span>"+
     '<div class="door-panel'+
     (opening === "closing" ? " closing" : opening ? " opening" : knocking ? " knocking" : "")+
     '" style="background:linear-gradient(160deg,'+color+' 0%,'+color+'cc 55%,'+color+'99 100%)">'+
     '<div class="door-inner"></div><div class="door-inner2"></div>'+
+    '<span class="christmas-decor door-wreath" aria-hidden="true">'+
+      christmasWreathSvg()+"</span>"+
     '<div class="door-knob" style="color:var(--title)">'+icon("key","icon-sm")+"</div></div>"+
+    '<span class="christmas-decor door-snowcap" aria-hidden="true">'+
+      christmasSnowcapSvg()+"</span>"+
     '<div class="door-shadow"></div></div>';
 }
 function doorColorOf(p){ return normalizeDoorColor((p && (p.doorColor || p.color)) || "#8ecfff"); }
@@ -3735,8 +4009,14 @@ function doorPageHtml(){
         '<span class="door-title-toeic" aria-hidden="true">'+
           '<span class="sparkle">'+icon("sparkles","icon-sm")+"</span>TOEIC"+
           '<span class="sparkle">'+icon("sparkles","icon-sm")+"</span></span>"+
-        '<span class="door-title-main" aria-hidden="true">Word Atelier</span>'+
+        '<span class="door-title-main" aria-hidden="true">Word Atelier'+
+          '<span class="christmas-decor title-holly">'+christmasHollySvg()+
+          "</span></span>"+
         '<span class="door-title-rule" aria-hidden="true"></span></button>'+
+      '<p class="christmas-decor christmas-greeting" aria-hidden="true">'+
+        christmasHollySvg()+"<span>Merry Christmas</span>"+
+        '<span style="display:inline-flex;width:1.35rem;transform:scaleX(-1)">'+
+        christmasHollySvg()+"</span></p>"+
     "</div>"+
     '<div class="door-stage">'+
       '<p class="door-knock-hint" aria-live="polite">'+hint+"</p>"+
@@ -4844,13 +5124,17 @@ function renderHome(){
       '<span class="level-medal-sparkle s6"></span>' +
       '<div class="level-medal-text">' +
         '<span class="level-medal-label">Lv.</span>' +
-        '<span class="level-medal-num">' + pLevel + "</span></div></div></div>";
+        '<span class="level-medal-num">' + pLevel + "</span></div></div>" +
+      '<span class="christmas-decor christmas-hat" aria-hidden="true">' +
+        christmasHatSvg() + "</span></div>";
   var ptHtml = '<div class="atelier-side">'+
     '<button type="button" class="atelier-room-btn" data-act="atelier-designs" '+
       'aria-label="ミニアトリエ。Level '+pLevel+
       (atelierHasBalcony(pLevel) ? " のお部屋とバルコニーで、家具は" : " のお部屋で、家具は")+
       atelierItemNames(pLevel).join("・")+
-      'です。押すと家具のデザインを選べます">'+
+      'です。'+(isChristmasSeason()
+        ? "クリスマスツリーとリースで飾られています。" : "")+
+      '押すと家具のデザインを選べます">'+
       '<span class="atelier-room" aria-hidden="true"'+
       (atelierHasBalcony(pLevel) ? ' style="max-width:17rem"' : "")+">"+
         miniAtelierSvg(pLevel, doorColorOf(p), 0, true)+"</span>"+
@@ -4967,6 +5251,8 @@ function renderHome(){
       'style="background:'+doorColorOf(p)+'">'+
       '<span class="avatar-door-inner" aria-hidden="true"></span>'+
       '<span class="avatar-door-inner2" aria-hidden="true"></span>'+
+      '<span class="christmas-decor avatar-wreath" aria-hidden="true">'+
+        christmasWreathSvg()+"</span>"+
       '<span class="avatar-door-knob" style="color:var(--title)" aria-hidden="true">'+
       icon("key")+"</span></button>"+
     '<div class="home-head-text"><p class="home-room-name">'+esc(p.name)+"'s Room</p>"+
@@ -5004,12 +5290,16 @@ function renderHome(){
         '<span class="door-title-toeic">'+
           '<span class="sparkle">'+icon("sparkles","icon-sm")+"</span>TOEIC"+
           '<span class="sparkle">'+icon("sparkles","icon-sm")+"</span></span>"+
-        '<span class="door-title-main">Word Atelier</span>'+
+        '<span class="door-title-main">Word Atelier'+
+          '<span class="christmas-decor title-holly">'+christmasHollySvg()+
+          "</span></span>"+
         '</span></button>'+
     "</h1>"+
     roomHeadHtml +
     editingHtml +
-    '<section class="card" style="margin-top:.9rem">'+
+    '<section class="card progress-card" style="margin-top:.9rem">'+
+      '<div class="christmas-decor christmas-lights" aria-hidden="true">'+
+        christmasLightsSvg()+"</div>"+
       '<div class="mastered-row"><div class="mastered-main">'+
         '<p class="mastered-label">'+
           '<span style="color:var(--accent);display:inline-flex">'+icon("sparkles","icon-sm")+
@@ -8761,6 +9051,13 @@ app.addEventListener("click", function(ev){
    その日（朝7時切り替え）最初に開いたときだけドアのページを表示し、
    2回目以降は直接ホームへ進む。 */
 (function init(){
+  /* クリスマス仕様（12月1日〜25日）：雪のレイヤーを置いて、
+     開いたまま12月26日になっても通常に戻るよう定期的に見直す */
+  applyChristmasClass();
+  var snow = document.createElement("div");
+  snow.innerHTML = christmasSnowHtml();
+  if(snow.firstChild) document.body.appendChild(snow.firstChild);
+  window.setInterval(applyChristmasClass, 30000);
   applyTheme(IS_FIRST_LAUNCH ? setupState.color : doorColorOf(me()));
   if(window.matchMedia){
     var mq = window.matchMedia("(prefers-color-scheme: dark)");
