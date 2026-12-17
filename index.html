@@ -168,6 +168,10 @@
   .christmas-hat{position:absolute;top:-.9rem;right:-.55rem;width:2.05rem;
     transform:rotate(14deg);pointer-events:none;z-index:2;
     filter:drop-shadow(0 3px 4px rgba(60,40,90,.25))}
+  /* たまにイスに座っているサンタさん。ゆっくり上下に揺れる */
+  .santa-visit{animation:santa-bob 2.6s ease-in-out infinite alternate}
+  @keyframes santa-bob{from{transform:translateY(0)}
+    to{transform:translateY(-1.6px)}}
 
   /* home */
   /* ホームの並びは 名言→虹の線→タイトル→お部屋の名前→進捗カード。
@@ -987,7 +991,7 @@
   @media (prefers-reduced-motion: reduce){
     .door-panel.opening,.door-panel.closing,.door-panel.knocking,.pop-in,.result-sparkle-inner,.atelier-new,
     .door-exit-overlay,.door-exit-stage,.door-exit-stage::before,.door-glow,.review-sparkle,
-    .bulb{animation:none}
+    .bulb,.santa-visit{animation:none}
     .burst-star,.christmas-snow{display:none !important}
   .title-sparkle-star{animation-name:title-sparkle-fade}
     body,.card{transition:none}
@@ -2224,6 +2228,85 @@ function christmasHatSvg(){
     '<rect x="4" y="37" width="47" height="9" rx="4.5" fill="#ffffff"/>' +
     "</svg>";
 }
+/* たまにイスに座っているサンタさん。開くたび（ページの読み込みと、
+   ドアをノックして入るとき）に10回に1回くらいの確率で来るかどうかを
+   決めて、その間はホームでもデザイン画面でも賞状・共有画像でも
+   同じにする（画面の描き直しで出たり消えたりしない）。
+   実際に描くのはクリスマス期間中だけ。
+   イスは dx で右に寄せてあるので、座る位置は中心 x=188・座面 y=150 */
+var santaVisiting = Math.random() < 0.1;
+function rollSantaVisit(){ santaVisiting = Math.random() < 0.1; }
+function christmasSantaSvg(chairVariant, color){
+  /* 小さなイスはサンタさんに隠れてしまうので、座面の前側と脚だけ
+     ひざの後ろ・ふくらはぎの前に描き足して、座っているのが分かるようにする
+     （ソファとおしゃれチェアはそのままでも見える） */
+  var seat = chairVariant === 0
+    ? '<rect x="164" y="152" width="48" height="7" rx="3.5" fill="'+color+'"/>'+
+      '<rect x="166" y="156" width="6" height="20" rx="3" fill="#c9a173"/>'+
+      '<rect x="204" y="156" width="6" height="20" rx="3" fill="#c9a173"/>'
+    : "";
+  return '<g class="christmas-decor santa-visit">'+
+    '<g transform="translate(188 150) scale(.92) translate(-188 -150)">'+
+    '<ellipse cx="188" cy="179" rx="26" ry="4" fill="#6b5a8a" opacity=".12"/>'+
+    /* 足：ひざを前に出して、ブーツをぶらんと下げる */
+    '<ellipse cx="175" cy="150" rx="10" ry="8" fill="#d64550"/>'+
+    '<ellipse cx="201" cy="150" rx="10" ry="8" fill="#d64550"/>'+
+    seat +
+    '<rect x="170" y="150" width="10" height="19" rx="5" fill="#d64550"/>'+
+    '<rect x="196" y="150" width="10" height="19" rx="5" fill="#d64550"/>'+
+    '<rect x="168" y="165" width="14" height="6" rx="3" fill="#ffffff"/>'+
+    '<rect x="194" y="165" width="14" height="6" rx="3" fill="#ffffff"/>'+
+    '<rect x="164" y="170" width="19" height="8" rx="4" fill="#5b4a42"/>'+
+    '<rect x="193" y="170" width="19" height="8" rx="4" fill="#5b4a42"/>'+
+    /* 体とベルト */
+    '<ellipse cx="188" cy="123" rx="22" ry="28" fill="#e05260"/>'+
+    '<rect x="185" y="102" width="6" height="46" rx="3" fill="#ffffff" opacity=".95"/>'+
+    '<rect x="167" y="128" width="42" height="8" fill="#5b4a42"/>'+
+    '<rect x="182" y="127" width="12" height="10" rx="2.5" fill="none" '+
+      'stroke="#ffc93c" stroke-width="3"/>'+
+    /* 腕と、ひざの上のプレゼント */
+    '<path d="M169 110 Q158 128 171 141" fill="none" stroke="#e05260" '+
+      'stroke-width="11" stroke-linecap="round"/>'+
+    '<path d="M207 110 Q218 128 205 141" fill="none" stroke="#e05260" '+
+      'stroke-width="11" stroke-linecap="round"/>'+
+    '<rect x="177" y="136" width="22" height="16" rx="3" fill="#35a06a"/>'+
+    '<rect x="186" y="136" width="4" height="16" fill="#ffd166"/>'+
+    '<rect x="177" y="142" width="22" height="3.5" fill="#ffd166" opacity=".9"/>'+
+    '<ellipse cx="183" cy="134" rx="4.5" ry="3" fill="#ffd166" '+
+      'transform="rotate(-20 183 134)"/>'+
+    '<ellipse cx="193" cy="134" rx="4.5" ry="3" fill="#ffd166" '+
+      'transform="rotate(20 193 134)"/>'+
+    '<circle cx="170" cy="140" r="6" fill="#ffffff"/>'+
+    '<circle cx="206" cy="140" r="6" fill="#ffffff"/>'+
+    '<circle cx="173" cy="142" r="5" fill="#ffd9c2"/>'+
+    '<circle cx="203" cy="142" r="5" fill="#ffd9c2"/>'+
+    /* 顔と白いひげ */
+    '<circle cx="171" cy="76" r="6" fill="#ffffff"/>'+
+    '<circle cx="205" cy="76" r="6" fill="#ffffff"/>'+
+    '<circle cx="188" cy="79" r="15" fill="#ffd9c2"/>'+
+    '<path d="M172 82 Q168 106 188 117 Q208 106 204 82 '+
+      'Q197 92 188 92 Q179 92 172 82 Z" fill="#ffffff"/>'+
+    '<ellipse cx="175" cy="86" rx="3.6" ry="2.4" fill="#ffb3c1" opacity=".85"/>'+
+    '<ellipse cx="201" cy="86" rx="3.6" ry="2.4" fill="#ffb3c1" opacity=".85"/>'+
+    '<circle cx="182" cy="79" r="1.8" fill="#4a4038"/>'+
+    '<circle cx="194" cy="79" r="1.8" fill="#4a4038"/>'+
+    '<path d="M178 74.5 Q182 72.5 186 74.5" fill="none" stroke="#ffffff" '+
+      'stroke-width="2.4" stroke-linecap="round"/>'+
+    '<path d="M190 74.5 Q194 72.5 198 74.5" fill="none" stroke="#ffffff" '+
+      'stroke-width="2.4" stroke-linecap="round"/>'+
+    '<circle cx="188" cy="87" r="3.2" fill="#f2a18a"/>'+
+    '<path d="M184 94 Q188 97 192 94" fill="none" stroke="#c97b63" '+
+      'stroke-width="2" stroke-linecap="round"/>'+
+    /* 帽子（左に垂らす） */
+    '<path d="M203 68 Q201 48 183 45 Q166 44 161 55 '+
+      'Q171 56 173 64 L173 68 Z" fill="#e05260"/>'+
+    '<circle cx="160" cy="56" r="6.5" fill="#ffffff"/>'+
+    '<rect x="170" y="63" width="36" height="9" rx="4.5" fill="#ffffff"/>'+
+    '<g class="bulb">'+atelierSparkle(153, 94, 4.5, "#ffc93c")+"</g>"+
+    '<g class="bulb" style="animation-delay:.7s">'+
+      atelierSparkle(223, 122, 4, "#ff8fab")+"</g>"+
+    "</g></g>";
+}
 /* 進捗カードの上に掛けるライトのガーランド */
 function christmasLightsSvg(){
   var bulbs = [[18,5],[48,8],[80,10],[112,9],[144,7],
@@ -3090,9 +3173,12 @@ function miniAtelierSvg(level, color, highlightLevel, wide, overrides){
       '" height="70" fill="'+c+'" opacity=".20"/>'+
     (hasBalcony ? balconyBaseSvg(clipId) : "")+
     /* クリスマスの飾りは期間中だけ入れる（共有・賞状の画像にも
-       そのまま入り、期間外の画像には残らない） */
+       そのまま入り、期間外の画像には残らない）。
+       サンタさんが来ているときは、イスに座った姿も同じ扱い */
     (christmas ? christmas.back : "")+
     body + sparkles +
+    (christmas && santaVisiting && level >= 1
+      ? christmasSantaSvg(variantOf("1"), c) : "") +
     (christmas ? christmas.front : "")+
     "</g></g></svg>";
 }
@@ -4064,6 +4150,7 @@ function knockDoor(){
     window.setTimeout(function(){
       try{ window.localStorage.setItem(DOOR_DAY_KEY, effectiveDayKey()); }catch(e){}
       doorPageState = { knocks:0, opening:false, quoteIndex:doorPageState.quoteIndex };
+      rollSantaVisit();
       renderHome(); scrollTop();
     }, 950);
   }else{
