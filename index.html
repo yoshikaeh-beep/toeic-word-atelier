@@ -109,6 +109,10 @@
   .field{margin-top:.35rem;width:100%;border-radius:1rem;border:2px solid var(--border);
     background:var(--bg);color:var(--text);padding:.7rem 1rem;font-size:1rem;outline:none;min-height:2.9rem}
   .field:focus{border-color:var(--accent)}
+  .request-types{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.45rem}
+  .request-type{border:2px solid var(--border);background:var(--bg);color:var(--text);
+    border-radius:999px;padding:.5rem .85rem;font-size:.88rem;font-weight:700;min-height:2.6rem}
+  .request-type[aria-pressed="true"]{background:#b93a6e;border-color:#b93a6e;color:#fff}
   .color-row{margin-top:.5rem;display:flex;flex-wrap:wrap;gap:.55rem}
   .color-dot{width:2.75rem;height:2.75rem;min-height:2.75rem;border-radius:999px;
     box-shadow:inset 0 -4px 8px rgba(0,0,0,.12),inset 0 0 0 2px rgba(110,110,130,.28)}
@@ -1363,6 +1367,7 @@ var ICON_PATHS = {
   x:'<path d="M6 6l12 12M18 6L6 18"/>',
   star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9L12 3.5z"/>',
   party:'<path d="M5 21L9.5 10.5M5 21l-1-6 6 1M5 21l6-1-1-6"/><circle cx="16" cy="5" r="1.4"/><circle cx="20" cy="10" r="1.2"/><circle cx="13" cy="9" r="1.1"/><path d="M17 13l2 2M20 4l1-2"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/>',
   share:'<circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="M8.3 10.8l6.9-4M8.3 13.2l6.9 4"/>',
   backup:'<rect x="3" y="4" width="18" height="5" rx="1.2"/><path d="M5 9v10a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V9"/><path d="M10 13.5h4"/>',
   pencil:'<path d="M17 3.5a2.8 2.8 0 0 1 4 4L8.5 20 3 21.5 4.5 16 17 3.5z"/><path d="M14.5 6l3.5 3.5"/>',
@@ -3328,8 +3333,8 @@ function showAdvanceCertificate(fromScore, toScore){
     dateLabel: certDateLabel(),
     headline: toScore + "点レベル",
     bodyLines: [
-      "あなたは"+fromScore+"点セットの単語を全部おぼえ、"+
-        toScore+"点レベルに進みました。",
+      "あなたは"+fromScore+"点セットの単語を全部おぼえ、",
+      toScore+"点レベルに進みました。",
       "新しい単語との出会いが待ってるよ✨"
     ],
     roomLevel: ptLevel(myPt()),
@@ -3436,7 +3441,8 @@ function showLevelUp(level){
     headline: "Level " + level,
     bodyLines: [
       "あなたは"+((level - 1) * 100).toLocaleString("ja-JP")+
-        "問の問題を解き、Level "+level+" に到達しました。",
+        "問の問題を解き、",
+      "Level "+level+" に到達しました。",
       "間違えた問題も、全部力になってるよ。"
     ],
     roomLevel: level,
@@ -4902,6 +4908,11 @@ function renderHome(){
       '<span class="menu-badge">'+ownedQuotes+"</span>"+
       "</button>"+
     '<div class="menu-pills">'+
+    '<button type="button" class="menu-btn share-btn" data-act="request" '+
+      'aria-label="単語の追加や、使いにくいところ、ほしい機能など、リクエストを送る">'+
+      '<span class="menu-main"><span class="menu-icon" style="color:#e06a9a">'+icon("mail")+
+      '</span><span class="menu-label">リクエスト</span></span>'+
+      "</button>"+
     '<button type="button" class="menu-btn share-btn" data-act="share-progress" '+
       'aria-label="進捗を画像で共有する">'+
       '<span class="menu-main"><span class="menu-icon" style="color:#35b5a0">'+icon("share")+
@@ -8391,6 +8402,170 @@ function renderBackup(){
   "</main>";
 }
 
+
+/* ===== リクエスト =====
+   単語の追加だけでなく、使いにくいところやほしい機能など、
+   いろんなリクエストをその場で書いて送れる画面。
+   送り先のアドレスは画面にもコードにも書かず、
+   Web3Forms 経由で先生のメールに届く形にする。
+   アクセスキーがアドレスの代わりになるので、
+   アドレスそのものはどこにも出てこない。 */
+var REQUEST_TYPES = [
+  { id:"word",    label:"単語を追加してほしい",
+    placeholder:"例：negotiate を追加してほしいです。見かけた文は…" },
+  { id:"trouble", label:"使いにくい・困った",
+    placeholder:"例：○○のボタンが押しにくいです／○○がうまく動きません" },
+  { id:"feature", label:"こんな機能がほしい",
+    placeholder:"例：○○できるようになると嬉しいです" },
+  { id:"other",   label:"その他",
+    placeholder:"自由に書いてね" }
+];
+function requestType(id){
+  for(var i = 0; i < REQUEST_TYPES.length; i++){
+    if(REQUEST_TYPES[i].id === id) return REQUEST_TYPES[i];
+  }
+  return REQUEST_TYPES[0];
+}
+var requestState = { type:"word", content:"", name:"", sending:false,
+                     sent:false, error:null };
+/* Web3Forms の送信先とアクセスキー（アドレスの代わりになる文字列） */
+var REQUEST_ENDPOINT = "https://api.web3forms.com/submit";
+var REQUEST_ACCESS_KEY = "054a0ac8-dc5b-478d-9383-f6aa64a1ff89";
+/* 画面に出ている入力を state に取り込む（種類の切り替えで消えないように） */
+function captureRequestFields(){
+  var contentEl = document.getElementById("request-content");
+  var nameEl = document.getElementById("request-name");
+  if(contentEl) requestState.content = contentEl.value.trim().slice(0, 1000);
+  if(nameEl) requestState.name = nameEl.value.trim().slice(0, 30);
+}
+function renderRequest(){
+  var p = me(); if(!p) return;
+  var color = "#e06a9a";
+  var type = requestType(requestState.type);
+  var body;
+  if(requestState.sent){
+    var preview = requestState.content.length > 120
+      ? requestState.content.slice(0, 120) + "…"
+      : requestState.content;
+    body = '<section class="pop-in card center" style="margin-top:1.25rem">'+
+      '<p class="xbold" role="status">リクエストを送ったよ✨</p>'+
+      '<p class="small bold dim" style="margin-top:.6rem;line-height:1.8;word-break:break-word">'+
+        "「"+esc(type.label)+"」だね。<br>"+
+        esc(preview)+"<br>"+
+        "先生に届くから、楽しみにしててね。ありがとう☺️</p>"+
+      '<div class="two-btns">'+
+        '<button type="button" class="btn btn-outline" data-act="request-again">'+
+          "もうひとつ送る</button>"+
+        '<button type="button" class="btn" data-act="home" '+
+          'style="background:linear-gradient(135deg,var(--btn-1),var(--btn-2))">'+
+          "お部屋にもどる</button>"+
+      "</div></section>";
+  }else{
+    var typeBtns = REQUEST_TYPES.map(function(t){
+      return '<button type="button" class="request-type" data-act="request-type" '+
+        'data-type="'+t.id+'" aria-pressed="'+(t.id === type.id ? "true" : "false")+'">'+
+        esc(t.label)+"</button>";
+    }).join("");
+    body = '<p class="small bold dim" style="margin-top:1rem;line-height:1.8">'+
+        "追加してほしい単語はもちろん、使いにくいところや「こんな機能がほしい」も、"+
+        "ここから先生に送れるよ✨ 気軽に書いてね。</p>"+
+      '<section class="card" style="margin-top:1.25rem">'+
+        '<span class="field-label" style="margin-top:0">どんなリクエスト？</span>'+
+        '<div class="request-types" role="group" aria-label="リクエストの種類">'+
+          typeBtns+
+        "</div>"+
+        '<label class="field-label" for="request-content">リクエストの内容</label>'+
+        '<textarea class="share-text" id="request-content" maxlength="1000" '+
+          'style="margin-top:.35rem;min-height:7rem" '+
+          'placeholder="'+esc(type.placeholder)+'">'+
+          esc(requestState.content)+"</textarea>"+
+        '<label class="field-label" for="request-name">お名前（任意）</label>'+
+        '<input class="field" id="request-name" type="text" maxlength="30" '+
+          'value="'+esc(requestState.name)+'" autocomplete="off" />'+
+        /* 人には見えない、自動送信よけの欄 */
+        '<input type="text" id="request-honey" tabindex="-1" '+
+          'autocomplete="off" aria-hidden="true" '+
+          'style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" />'+
+        (requestState.error
+          ? '<p class="pop-in small bold" role="alert" '+
+            'style="margin-top:.85rem;line-height:1.75;color:var(--danger)">'+
+            esc(requestState.error)+"</p>"
+          : "")+
+        '<button type="button" class="btn" data-act="request-send" '+
+          (requestState.sending ? "disabled " : "")+
+          'style="margin-top:1rem;background:linear-gradient(135deg,var(--btn-1),var(--btn-2))'+
+          (requestState.sending ? ";opacity:.6" : "")+'">'+
+          icon("mail","icon-sm")+
+          (requestState.sending ? "送ってるよ…" : "リクエストを送る")+
+        "</button>"+
+      "</section>";
+  }
+  app.innerHTML = "<main>"+
+    '<div class="screen-head"><button type="button" class="back-btn" data-act="home" '+
+      'aria-label="お部屋にもどる">'+
+      icon("arrowLeft")+'</button><h1 style="font-size:1.15rem;margin:0;display:flex;align-items:center;gap:.45rem">'+
+      '<span style="color:'+color+';display:inline-flex">'+icon("mail")+
+      "</span>リクエスト</h1></div>"+
+    body+
+  "</main>";
+}
+function sendRequest(){
+  if(requestState.sending) return;
+  captureRequestFields();
+  var honeyEl = document.getElementById("request-honey");
+  if(!requestState.content){
+    requestState.error = "リクエストの内容を書いてね。";
+    renderRequest();
+    var el = document.getElementById("request-content");
+    if(el) el.focus();
+    return;
+  }
+  requestState.error = null;
+  requestState.sending = true;
+  renderRequest();
+  var type = requestType(requestState.type);
+  var subjectLine = requestState.content.replace(/\s+/g, " ").slice(0, 40);
+  var senderName = requestState.name || "（なし）";
+  var payload = {
+    access_key: REQUEST_ACCESS_KEY,
+    subject: "【TOEIC Word Atelier】リクエスト（" + type.label + "）：" + subjectLine,
+    name: senderName,
+    message: "種類：" + type.label + "\n\n" +
+             "リクエスト内容：\n" + requestState.content + "\n\n" +
+             "お名前：" + senderName,
+    /* 人には見えない欄に入力があれば、自動送信として扱う */
+    botcheck: !!(honeyEl && honeyEl.value)
+  };
+  fetch(REQUEST_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json",
+               "Accept": "application/json" },
+    body: JSON.stringify(payload)
+  }).then(function(res){
+      return res.json().then(function(data){
+        return { ok: res.ok, data: data };
+      });
+    })
+    .then(function(result){
+      requestState.sending = false;
+      var ok = result.ok && result.data && result.data.success === true;
+      if(ok){
+        requestState.sent = true;
+        requestState.error = null;
+      }else{
+        requestState.error =
+          "うまく送れなかったみたい。少し待って、もう一度試してね。";
+      }
+      renderRequest(); scrollTop();
+    })
+    .catch(function(){
+      requestState.sending = false;
+      requestState.error =
+        "うまく送れなかったみたい。通信を確認して、もう一度試してね。";
+      renderRequest();
+    });
+}
+
 /* ===== 操作の振り分け ===== */
 app.addEventListener("click", function(ev){
   var btn = ev.target.closest("[data-act]");
@@ -8487,6 +8662,27 @@ app.addEventListener("click", function(ev){
                     backCat:btn.getAttribute("data-cat") || null };
       renderBook(); scrollTop(); break;
     case "calendar": startCalendar(); break;
+    case "request": {
+      var meReq = me();
+      requestState = { type:"word", content:"",
+                       name: meReq ? meReq.name : "",
+                       sending:false, sent:false, error:null };
+      renderRequest(); scrollTop();
+      break;
+    }
+    case "request-type":
+      captureRequestFields();
+      requestState.type = btn.getAttribute("data-type") || "word";
+      requestState.error = null;
+      renderRequest();
+      break;
+    case "request-send": sendRequest(); break;
+    case "request-again":
+      requestState.content = "";
+      requestState.sent = false;
+      requestState.error = null;
+      renderRequest(); scrollTop();
+      break;
     case "quotes": renderQuotes(); scrollTop(); break;
     case "quotes-tab": renderQuotes(btn.getAttribute("data-tab")); break;
     case "quote-select": selectQuote(Number(btn.getAttribute("data-index")), btn.getAttribute("data-tab")); break;
@@ -8586,6 +8782,6 @@ app.addEventListener("click", function(ev){
   }
 })();
 </script>
-<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}</script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script>
 </body>
 </html>
